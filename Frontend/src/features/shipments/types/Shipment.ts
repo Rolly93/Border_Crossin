@@ -1,15 +1,16 @@
 /** @format */
 
-import {
-  IBaseService,
-  PaginatedResponse,
-} from "@/components/service/IBaseService";
+import { IBaseService } from "@/components/service/IBaseService";
 import {
   TShipmentResponse,
   TShipmentUpdate,
   TShipmentRequest,
   TEventCategory,
   TConsolidateGuideItemResponse,
+  TShipmentPaginate,
+  TShipmentUpdateResponse,
+  TTypeOperation,
+  TServiceType,
 } from "../hooks/useShipments";
 
 export interface EventFieldConfig {
@@ -22,8 +23,8 @@ export interface EventFieldConfig {
 export interface TShipmentCreateFormValues {
   tracking_number: string;
   customer_tracking: string;
-  type_operation: "northbound" | "southbound";
-  service_type: "consolidated" | "trailer_53ft";
+  type_operation: TTypeOperation;
+  service_type: TServiceType;
   cliente: string;
   truck: string;
   trailer_number: string;
@@ -38,13 +39,11 @@ export interface TShipmentCreateFormValues {
 export interface IShipmentService extends IBaseService<
   TShipmentResponse,
   TShipmentUpdate,
-  TShipmentRequest
+  TShipmentRequest,
+  TShipmentUpdateResponse
 > {
   insert(data: TShipmentRequest): Promise<TShipmentResponse>;
-  getPaginated(
-    page: number,
-    limit: number,
-  ): Promise<PaginatedResponse<TShipmentResponse>>;
-  update(id: number, data: TShipmentUpdate): Promise<TShipmentResponse>;
+  getPaginated(page: number, limit: number): Promise<TShipmentPaginate>;
+  update(id: number, data: TShipmentUpdate): Promise<TShipmentUpdateResponse>;
   delete(id: number): Promise<TShipmentResponse>;
 }

@@ -10,9 +10,9 @@ export interface PaginatedResponse<T> {
 }
 
 
-export interface IBaseService<T, UpdateT = Partial<T>, CreateT = T> {
+export interface IBaseService<T, UpdateT = Partial<T>, CreateT = T, UpdateResT = T> {
   getAll(): Promise<T[]>;
-  update(id: number, data: UpdateT): Promise<T>;
+  update(id: number, data: UpdateT): Promise<UpdateResT>;
   insert(data: CreateT): Promise<T>;
   delete(id: number): Promise<T>;
 }

@@ -7,11 +7,9 @@ import {
   TShipmentEvent,
   TShipmentRequest,
   TShipmentResponse,
+  TTypeOperation,
 } from "../hooks/useShipments";
 import { TShipmentCreateFormValues } from "../types/Shipment";
-import { components } from "@/types/api";
-
-type TTypeOperation = components["schemas"]["TypeOperation"];
 
 export interface EventFieldConfig {
   key: TEventCategory;

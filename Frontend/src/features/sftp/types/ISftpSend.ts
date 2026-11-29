@@ -2,6 +2,7 @@ import { components } from "@/types/api";
 
 export type SftpSendStatus = "pending" | "sent" | "failed";
 
+// GET /sftp/sends and POST /sftp/resend declare no response_model, so api.d.ts has no schema for them.
 export interface ISftpSend {
   id: number;
   filename: string;
@@ -15,11 +16,7 @@ export interface ISftpSend {
   last_attempt_at?: string | null;
 }
 
-export interface ISftpTestResult {
-  ok: boolean;
-  message: string;
-  fingerprint: string | null;
-}
+export type ISftpTestResult = components["schemas"]["SftpTestResult"];
 
 export interface ISftpFileStatus {
   filename: string;

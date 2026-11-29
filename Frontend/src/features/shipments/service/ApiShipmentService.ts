@@ -1,15 +1,15 @@
 /** @format */
 
 import { BaseCrudApiService } from "@/components/service/BaseCrudApiService";
-import { PaginatedResponse } from "@/components/service/IBaseService";
 import { getErrorMessage, toApiError } from "@/components/utils/errorMessage";
 import {
+  TShipmentPaginate,
+  TServiceType,
   TShipmentRequest,
   TShipmentResponse,
   TShipmentUpdate,
+  TShipmentUpdateResponse,
 } from "../hooks/useShipments";
-
-type TServiceType = TShipmentRequest["service_type"];
 
 // api.d.ts solo aporta tipos (no existen en runtime). El Record obliga a listar
 // exactamente los service_type generados: si el backend agrega uno y se corre
@@ -24,7 +24,8 @@ const SERVICE_TYPE_TAGS = Object.keys(SERVICE_TYPE_TAGS_MAP) as TServiceType[];
 export class ApiShipmentService extends BaseCrudApiService<
   TShipmentResponse,
   TShipmentUpdate,
-  TShipmentRequest
+  TShipmentRequest,
+  TShipmentUpdateResponse
 > {
   constructor() {
     super("shipment");
@@ -45,9 +46,9 @@ export class ApiShipmentService extends BaseCrudApiService<
   async getPaginated(
     page: number = 1,
     limit: number = 10,
-  ): Promise<PaginatedResponse<TShipmentResponse>> {
+  ): Promise<TShipmentPaginate> {
     try {
-      const response = await this.api.get<PaginatedResponse<TShipmentResponse>>(
+      const response = await this.api.get<TShipmentPaginate>(
         `/${this.resourcePath}/`,
         { params: { page, limit } },
       );
@@ -63,7 +64,7 @@ export class ApiShipmentService extends BaseCrudApiService<
   override async update(
     id: number,
     data: TShipmentUpdate,
-  ): Promise<TShipmentResponse> {
+  ): Promise<TShipmentUpdateResponse> {
     try {
       // El formulario rellena las 9 categorías; las vacías no son eventos y el
       // backend las rechaza (dateTime es obligatorio).
@@ -71,7 +72,7 @@ export class ApiShipmentService extends BaseCrudApiService<
         ...data,
         events: (data.events ?? []).filter((e) => Boolean(e.dateTime)),
       };
-      const response = await this.api.put<TShipmentResponse>(
+      const response = await this.api.put<TShipmentUpdateResponse>(
         `/${this.resourcePath}/${id}/update`,
         payload,
       );

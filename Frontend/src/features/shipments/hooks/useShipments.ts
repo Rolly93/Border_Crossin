@@ -25,6 +25,12 @@ export type TShipmentUpdate =
   | components["schemas"]["ConsolidateResponse"]
   | components["schemas"]["TrailerResponse"];
 
+export type TShipmentUpdateResponse =
+  components["schemas"]["ShipmentUpdateResponse"];
+
+export type TTypeOperation = components["schemas"]["TypeOperation"];
+export type TServiceType = TShipmentRequest["service_type"];
+
 export type TConsolidateGuideItemRequest =
   components["schemas"]["ConsolidateGuideItem"];
 

@@ -33,6 +33,9 @@ services:
       - .env
     environment:
       # Database (overrides from .env for Docker networking)
+      # Empty DATABASE_URL: ./backend is mounted, so backend/.env would otherwise win over MySQL
+      DATABASE_URL: ""
+      DB_BACKEND: mysql
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ${MYSQL_DATABASE}

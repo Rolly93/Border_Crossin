@@ -10,7 +10,6 @@ import {
   TOperatorOption,
   TPaginatedEmployeeResponse,
 } from "../hook/useEmployee";
-import { TUnitType } from "@/features/unit/hook/useUnits";
 
 
 
@@ -21,12 +20,7 @@ export interface EmployeeFormProps {
   employee?: TEmployeeCreateUnion;
 }
 
-export interface IOperatorOption {
-  id: number;
-  firstName: string;
-  unit?: string;
-  typeUnit?: TUnitType;
-}
+export type IOperatorOption = TOperatorOption;
 
 export interface IEmployeeService extends IBaseService<
   TEmployeeCreateUnionResponse,

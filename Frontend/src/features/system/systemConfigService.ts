@@ -1,4 +1,7 @@
 import { createApiClient } from "@/service/api";
+import { components } from "@/types/api";
+
+type TScacRequest = components["schemas"]["ScacRequest"];
 
 const api = createApiClient();
 
@@ -17,7 +20,8 @@ export const systemConfigService = {
 
   async setScac(scac: string): Promise<string> {
     try {
-      const response = await api.put<{ scac: string }>("/system/config", { scac });
+      const body: TScacRequest = { scac };
+      const response = await api.put<TScacRequest>("/system/config", body);
       return response.data.scac;
 
 

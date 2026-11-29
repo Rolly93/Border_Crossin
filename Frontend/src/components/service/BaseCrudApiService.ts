@@ -2,8 +2,12 @@ import { AxiosInstance } from "axios";
 import { IBaseService } from "./IBaseService";
 import { apiClient } from "@/service/api";
 
-export class BaseCrudApiService<T, UpdateT = Partial<T>, CreateT = Partial<T>>
-  implements IBaseService<T, UpdateT, CreateT> {
+export class BaseCrudApiService<
+  T,
+  UpdateT = Partial<T>,
+  CreateT = Partial<T>,
+  UpdateResT = T,
+> implements IBaseService<T, UpdateT, CreateT, UpdateResT> {
   protected resourcePath: string;
   protected api: AxiosInstance;
 
@@ -17,8 +21,8 @@ export class BaseCrudApiService<T, UpdateT = Partial<T>, CreateT = Partial<T>>
     return response.data;
   }
 
-  async update(id: number, data: UpdateT): Promise<T> {
-    const response = await this.api.put<T>(`/${this.resourcePath}/${id}`, data);
+  async update(id: number, data: UpdateT): Promise<UpdateResT> {
+    const response = await this.api.put<UpdateResT>(`/${this.resourcePath}/${id}`, data);
     return response.data;
   }
 

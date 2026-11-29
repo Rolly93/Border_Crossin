@@ -1,6 +1,12 @@
 /** @format */
 
-import { TUnitStateOptions, TUnitType } from "../hook/useUnits";
+import {
+  TAssignResponse,
+  TUnitRequest,
+  TUnitRespose,
+  TUnitStateOptions,
+  TUnitType,
+} from "../hook/useUnits";
 
 
 export const UNIT_STATE_OPTIONS: { value: TUnitStateOptions; label: string }[] = [
@@ -23,46 +29,11 @@ export const UNIT_STATE_COLOR: Record<TUnitStateOptions, string> = {
 };
 
 /** Renglón de GET /unit/ (incluye el operador vigente, si lo hay). */
-
-export interface IUnitResponse {
-  id: number;
-  plates: string;
-  unitNumber: string | null;
-  typeUnit: TUnitType;
-  status: TUnitStateOptions;
-  tag: string | null;
-  driverId: number | null;
-  assignedAt: string | null;
-  driverName: string;
-}
-export interface IUnit {
-  id: number;
-  plates: string;
-  unitNumber: string | null;
-  typeUnit: TUnitType;
-
-  status: TUnitStateOptions;
-  tag: string | null;
-  driverId: number | null;
-  assignedAt: string | null;
-  driverName: string | null;
-}
+export type IUnitResponse = TUnitRespose;
+export type IUnit = TUnitRespose;
 
 /** Payload para crear o actualizar una unidad. */
-export interface IUnitInput {
-  plates: string;
-  unitNumber: string;
-  state: TUnitStateOptions;
-  typeUnit: TUnitType;
-  tag?: string;
-}
+export type IUnitInput = TUnitRequest;
 
 /** Registro del historial de asignaciones de una unidad. */
-export interface IUnitAssignment {
-  id: number;
-  driverId: number;
-  driverName: string;
-  assignedBy: number;
-  assignedAt: string;
-  releasedAt: string | null;
-}
+export type IUnitAssignment = TAssignResponse;

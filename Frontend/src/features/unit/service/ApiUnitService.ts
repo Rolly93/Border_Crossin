@@ -1,10 +1,6 @@
 /** @format */
 
 import { BaseApiService } from "@/components/service/BaseApiService";
-import {
-
-  IUnitAssignment,
-} from "../type/unit.interface";
 import { TAssignResponse, TUnitRequest, TUnitRespose } from "../hook/useUnits";
 
 export class ApiUnitService extends BaseApiService {
@@ -25,9 +21,9 @@ export class ApiUnitService extends BaseApiService {
     }
   }
 
-  async create(input: TUnitRequest): Promise<TUnitRequest> {
+  async create(input: TUnitRequest): Promise<TUnitRespose> {
     try {
-      const { data } = await this.api.post<TUnitRequest>(
+      const { data } = await this.api.post<TUnitRespose>(
         `${this.resourcePath}/create`,
         input,
       );
