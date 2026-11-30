@@ -18,7 +18,7 @@ const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000"; //http
 type JsonBody = Record<string, unknown>;
 
 // Mock data
-interface MockClient extends TClientResponse {}
+interface MockClient extends TClientResponse { }
 
 // Mismo contrato que GET /shipment/ (cliente = nombre, truck = número de unidad).
 type MockShipment = TShipmentResponse;
@@ -27,7 +27,7 @@ interface MockSftpConfig extends ISftpConfiguration {
   is_active: boolean;
 }
 
-interface MockSftpSend extends ISftpFileStatus {}
+interface MockSftpSend extends ISftpFileStatus { }
 
 interface MockUnit {
   id: number;
@@ -221,8 +221,8 @@ const mockEmployees: MockEmployee[] = [
     firstName: "John",
     lastName: "Doe",
     email: "john@test.com",
-    username: "nld-rolando",
-    password: "hunterX0369*",
+    username: "test-admin",
+    password: "test123456",
     isAdmin: true,
     role: "csr",
     rfc: "rfc32165181",
