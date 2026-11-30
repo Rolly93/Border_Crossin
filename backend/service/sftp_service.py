@@ -7,6 +7,7 @@ import socket
 import paramiko
 from paramiko.hostkeys import HostKeyEntry
 
+from config import environment
 from exeption.sftp_exception import SftpConnectionError
 from schema.sftp_schema import SftpConfigurationRequest
 
@@ -53,6 +54,9 @@ class SFTPService:
         return self._host if self._port == 22 else f"[{self._host}]:{self._port}"
 
     def connect(self, capture_host_key: bool = False) -> None:
+        if error := environment.sftp_host_error(self._host):
+            raise SftpConnectionError(error)
+
         client = paramiko.SSHClient()
         capture: _CaptureKeyPolicy | None = None
 

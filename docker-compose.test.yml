@@ -1,0 +1,115 @@
+# Entorno aislado para probar correos y WhatsApp (no usa AWS ni Meta; nada sale a internet).
+#   backend -> fake-lambda (handler.py real; SES y Meta simulados) -> MailHog
+#
+#   Levantar:  docker compose -f docker-compose.test.yml up -d --build --wait
+#   Probar:    docker compose -f docker-compose.test.yml run --rm e2e
+#   Bandeja:   http://localhost:18025      API: http://localhost:18000/docs
+#   Borrar:    docker compose -f docker-compose.test.yml down
+#
+# La base de datos es temporal y no se monta ./backend: así no se carga backend/.env.
+# Las llaves de abajo son solo de prueba.
+name: border_crossin_email_test
+
+x-backend-env: &backend-env
+  DATABASE_URL: sqlite:////tmp/email_test.db
+  JWT_SECRET_KEY: only-for-the-email-test-environment-not-a-secret
+  FERNET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  ENDPOINT_AWS: http://fake-lambda:9000/notify
+  APIKEY_AWS: test-full-key
+  INSTALLATION_NAME: email-test
+  JSON_LOGS: "false"
+  ALERT_EMAILS: ""
+  ALERT_WHATSAPP_ENABLED: "true"
+
+x-backend: &backend
+  image: border_crossin_email_test_backend
+  command: ["sh", "-c", "python -m scripts.init_db && uvicorn main:app --host 0.0.0.0 --port 8000"]
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+    interval: 3s
+    timeout: 5s
+    retries: 30
+  depends_on:
+    fake-lambda:
+      condition: service_healthy
+
+services:
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "127.0.0.1:18025:8025"
+
+  backend:
+    <<: *backend
+    build: ./backend
+    environment:
+      <<: *backend-env
+    ports:
+      - "127.0.0.1:18000:8000"
+
+  # Instalación sin alertas de WhatsApp
+  backend-no-whatsapp:
+    <<: *backend
+    pull_policy: never
+    environment:
+      <<: *backend-env
+      ALERT_WHATSAPP_ENABLED: ""
+
+  # Instalación que no contrató ningún servicio de AWS
+  backend-no-aws:
+    <<: *backend
+    pull_policy: never
+    environment:
+      <<: *backend-env
+      ENDPOINT_AWS: ""
+      APIKEY_AWS: ""
+
+  fake-lambda:
+    image: border_crossin_email_test_backend
+    pull_policy: never
+    command: ["python", "/email_test/bridge.py"]
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      LAMBDA_API_TOKEN: test-api-key
+      # Llaves: test-email-key (solo correo) y test-full-key (correo y WhatsApp)
+      TENANTS: >-
+        {"solo-correo": {"key_sha256": "933cd746a2ac2c7d082037e208dfe5616c93686fe98f9096c0adb29ff6f2691a", "services": ["email"]},
+        "completa": {"key_sha256": "9283f6fcfe262d766c605bbdcaaa8acd9ef027d72a6a7328e31f1c26dee56bf1", "services": ["email", "whatsapp"]}}
+      SES_SENDER_EMAIL: pruebas@example.com
+      WHATSAPP_TOKEN: test
+      WHATSAPP_PHONE_NUMBER_ID: "1"
+      WHATSAPP_TEMPLATE: server_error_alert
+      WHATSAPP_API_VERSION: v0
+      SUPPORT_WHATSAPP_TO: "520000000000"
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+    volumes:
+      - ./aws/assignation_notifier:/lambda:ro
+      - ./aws/email_test:/email_test:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:9000')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      - mailhog
+
+  e2e:
+    image: border_crossin_email_test_backend
+    pull_policy: never
+    profiles: ["e2e"]
+    command: ["python", "/email_test/e2e.py"]
+    environment:
+      <<: *backend-env
+      PYTHONUNBUFFERED: "1"
+      API: http://backend:8000
+      API_NO_WHATSAPP: http://backend-no-whatsapp:8000
+      API_NO_AWS: http://backend-no-aws:8000
+      LAMBDA: http://fake-lambda:9000/notify
+      MAILHOG: http://mailhog:8025
+    volumes:
+      - ./aws/email_test:/email_test:ro

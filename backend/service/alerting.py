@@ -21,7 +21,6 @@ from datetime import datetime, timedelta
 from config import Env
 from database import SessionLocal
 from integrations.deps.aws_dep import get_lambda_client
-from integrations.whatsapp_client import get_whatsapp_client
 from repository.app_error_repository import AppErrorRepository
 from repository.system_config_repository import SystemConfigRepository
 
@@ -124,7 +123,14 @@ def _notify(
 
     route = " ".join(p for p in (ctx.method, ctx.path) if p) or "-"
 
-    if env.ALERT_EMAILS and (lambda_client := get_lambda_client()):
+    # Sin servicio contratado (nada configurado) no se llama a AWS.
+    if not (env.ALERT_EMAILS or env.ALERT_WHATSAPP_ENABLED):
+        return
+    lambda_client = get_lambda_client()
+    if lambda_client is None:
+        return
+
+    if env.ALERT_EMAILS:
         body = (
             f"<h3>Error del servidor en {html.escape(installation)}</h3>"
             f"<p><b>Código:</b> {error_id}<br><b>Tipo:</b> {html.escape(kind)}<br>"
@@ -143,11 +149,8 @@ def _notify(
             # Solo se registra: una falla del canal de alertas no genera otra alerta.
             logger.exception("No se pudo enviar el correo de alerta %s", error_id)
 
-    if env.ALERT_WHATSAPP_TO and (wa := get_whatsapp_client()):
+    if env.ALERT_WHATSAPP_ENABLED:
         try:
-            wa.send_template(
-                to=env.ALERT_WHATSAPP_TO,
-                params=[installation, f"#{error_id} {title}", stamp],
-            )
+            lambda_client.send_whatsapp([installation, f"#{error_id} {title}", stamp])
         except Exception:
             logger.exception("No se pudo enviar el WhatsApp de alerta %s", error_id)

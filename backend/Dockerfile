@@ -1,22 +1,28 @@
 FROM python:3.11-slim
 
-# 1. Install system tools for Paramiko & C-based extensions
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    libssl-dev \
-    libffi-dev \
-    && rm -rf /var/lib/apt/lists/*
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 
-# 2. Set working directory
+# Usuario sin privilegios; /data/xml es la carpeta de los XML generados.
+RUN useradd --uid 10001 --no-create-home app \
+    && mkdir -p /data/xml && chown app:app /data/xml
+
 WORKDIR /app
 
-# 3. Install dependencies first (Optimization!)
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt constraints.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
 
-# 4. Copy the project files
 COPY . .
 
-# 5. Run FastAPI with Uvicorn
-# Replace 'main:app' with 'your_filename:your_fastapi_instance'
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
+LABEL org.opencontainers.image.version=$APP_VERSION
+
+USER app
+EXPOSE 8000
+
+HEALTHCHECK --interval=5s --timeout=5s --start-period=60s --retries=12 \
+    CMD ["python", "-c", "import json,urllib.request as u; assert json.load(u.urlopen('http://127.0.0.1:8000/health'))['database'] == 'connected'"]
+
+# Un solo proceso: los avisos en vivo (/events/stream) viven en memoria.
+# --forwarded-allow-ips: solo nginx llega al backend y fija la IP del cliente.
+CMD ["sh", "-c", "python -m scripts.init_db && exec uvicorn main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'"]

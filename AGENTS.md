@@ -34,7 +34,7 @@ npm run dev
 
 `VITE_API_URL`; `VITE_USE_MOCK=true` mock. `npm run prepare` installs husky; `lint-staged`. 
 
-Docker (root): `cp .env.example .env`; set `MYSQL_*`, `JWT_SECRET_KEY`, `FERNET_KEY`; `docker-compose up --build`. Backend `env_file: .env`, `DB_HOST=mysql`, `DB_PORT=3306`, `DB_DRIVER=mysql+pymysql`, `DB_NAME=$MYSQL_DATABASE`, `DB_USER`, `DB_PASSWORD`; MySQL healthcheck; `python -m scripts.init_db && uvicorn main:app ...`. No `sleep 5`.
+Docker: `docker compose up -d --build --wait` = **testing** (app `:18080`, API `:18000/docs`, MailHog `:18025`, fake Lambda `:19000`, SFTP simulator; own MySQL; reads no `.env`). `docker-compose.e2e.yml` = automated tests (`up -d --build --wait`, `run --rm e2e`, `down -v`). `docker-compose.prod.yml` = production, only through `deploy/` scripts (see `deploy/README.md`). Shared definitions in `docker-compose.base.yml` (`extends`). `backend/constraints.txt` pins image versions.
 
 ## Commands
 
@@ -58,6 +58,8 @@ Frontend from `Frontend/`:
 
 ## Environment / security
 
+- **`ENVIRONMENT`** (`backend/config/environment.py`, checked before the DB connection): `development` (default, no restrictions), `testing` (only `fake-lambda` and SFTP host `sftp`), `production` (refuses weak/test keys, SQLite, `CORS_ORIGINS=*`, non-https or simulator `ENDPOINT_AWS`; no `/docs`). `/health` returns `environment` + `version`; `EnvironmentBanner` shows PRUEBAS. `LOGIN_RATE_LIMIT` (default `10/minute`). 
+- **Schema changes must be additive** through idempotent `utility/schema_upgrade.py` (Alembic is not run at startup); `deploy/update.ps1` backs up, verifies, and rolls back. PowerShell scripts: 5.1-compatible, ASCII only. 
 - `backend/.env`: `JWT_SECRET_KEY`, `FERNET_KEY`, `ALGORITHM=HS256`, `ACCESS_TOKEN_EXPIRE_MINUTES=30`, `DATABASE_URL`, `DB_*`, SFTP/mail, `SQLITE_PATH`. `backend/.env.example`. 
 - JWT secret = `JWT_SECRET_KEY` or legacy `SECRET_KEY`. Fernet = `FERNET_KEY` or legacy `SECRET_KEY`. `SECRET_KEY` deprecated. Surrounding quotes stripped. Required for JWT + SFTP password encryption. Don’t print secrets. 
 - `FERNET_KEY` generate `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. `JWT_SECRET_KEY` generate `python -c "import secrets; print(secrets.token_urlsafe(32))"`. 
@@ -80,18 +82,18 @@ Frontend from `Frontend/`:
 ## Email notifications
 
 - **Assignment:** `ShipmentService.create_shipment` calls `ShipmentDispatchService.notify_assigment(...)` (misspelled) when client has `ClientServiceType.EMAIL` + active recipients. `NotificationType.NOTIFACTION` = `"notification"`; `PayloadAssginationNotificationEvent`; `dispatch_service` → `EmailNotificationDispatcher.send_assignation`. 
-- **Updated status:** `ShipmentService.update_shipment` calls `notify_status(...)` when `service.emailService` — **but `service` is fetched only with `ClientServiceType.SFTP`, so `emailService` is always `None` and status emails never send** (needs a second `get_client_service(..., ClientServiceType.EMAIL)` lookup); `NotificationType.STATUS`; `PayloadStatusTrailer`/`PayloadStatusConsolidate`; `send_status`. `notify_status` selects `template_export.html` for `northbound`, `template_Import.html` otherwise. 
-- `EmailNotificationDispatcher` uses Jinja + `AssignationLambdaClient.send_notice(to, subject, html)`, not `fastapi-mail`; `send_notice` POSTs `{to,subject,html}` to `ENDPOINT_AWS`, header `x-api-key=$APIKEY_AWS`, `Content-Type=application/json`, `httpx`, timeout 10. `get_lambda_client` returns `None` without `ENDPOINT_AWS`+`APIKEY_AWS`; `send_assignation`/`send_status` no-op if no valid emails or lambda `None`. `send_notice` errors logged, not re-raised inside try. 
-- **Backend ↔ Lambda contract aligned** (see Server-error alerts): `{to, subject, html}` + `x-api-key`; SES `SES_SENDER_EMAIL`. Deployed Lambda must be updated to match. 
+- **Updated status:** `ShipmentService.update_shipment` -> `_dispatch_sftp` then, **only if the update added new events**, `_notify_status` (looks up `ClientServiceType.EMAIL`; also runs when the SFTP config is unreadable); `NotificationType.STATUS`; `PayloadStatusTrailer`/`PayloadStatusConsolidate`; `template_export.html.jinja` for `northbound`, `template_Import.html.jinja` otherwise. 
+- `EmailNotificationDispatcher` uses Jinja (`backend/templates`) + `AssignationLambdaClient.send_notice(to, subject, html)`, not `fastapi-mail`; POSTs to `ENDPOINT_AWS`, header `x-api-key=$APIKEY_AWS`, `httpx`, timeout 10. `deps/service.get_shipment_service` injects the Lambda client (`None` without `ENDPOINT_AWS`+`APIKEY_AWS`). **No AWS call** if AWS is not configured, the client's emails are off/empty, or there are no new events. Email failures (payload, template, Lambda) are reported, never fail the shipment. Invalid recipients are skipped. 
+- `PUT /client/{id}` `emailService=false` only turns off the client's recipients (`is_active`); never touches `still_active`. 
 - `ClientEmailRecipient.is_active`; active `EmailConfigurationRequest.email` list. `backend/service/__init__.py` exports `EmailNotificationDispatcher`; `ShipmentDispatchService` lazy-imports it to avoid the `deps.auth` ↔ `service.email` cycle. 
 - **Services do not query directly.** `utility/*_service.py` and `service/*` orchestrate; `repository/*` owns SQLAlchemy queries/commits/refreshes. `ClientRuleRepository` owns reference-rule queries; `DriverRepository` owns driver lookups; `UnitRepository` owns unit/assignment writes; `Sftp_Send_Repository` owns send status commits; `ShipmentRepository.refresh` refreshes shipments. 
-- **Source-level works ≠ runtime-verified.** `ClienteService.get_client_service` uses `ClientServiceType.SFTP` / `ClientServiceType.EMAIL` and `ClienteRepository.get_active_emails`. Email template path is `backend/service/templates`, but actual templates are `backend/templates` + `.html.jinja`, while code asks `.html`; `_preparate_template` runs before `try`. `_validate_emails` builds `cleaned` but validates original `emails`. `send_assignation` subject has typo `f{payload.tracking_number}` (literal "f"). `update_shipment` email bug + Lambda mismatch above. `NotificationManager` `/events/stream` SSE is separate from email. 
+- **Test env:** `docker-compose.e2e.yml` (real handler, fake SES/Meta, MailHog, SFTP simulator, MySQL). `NotificationManager` `/events/stream` SSE (`data: <json>`) is separate from email; single uvicorn worker required (in-memory). 
 
 ## Server-error alerts
 
-- `service/alerting.py` `report(kind, title, detail, location, ctx)` → `app_error` row (`repository/app_error_repository.py`); same fingerprint within 15 min only bumps `count` (anti-flood); otherwise notifies in a daemon thread: email via `AssignationLambdaClient.send_notice` to `ALERT_EMAILS`, WhatsApp via `integrations/whatsapp_client.MetaWhatsAppClient` (approved template, 3 params) to `ALERT_WHATSAPP_TO`. Missing env = no-op. Never raises; channel failures only logged. 
+- `service/alerting.py` `report(kind, title, detail, location, ctx)` → `app_error` row (`repository/app_error_repository.py`); same fingerprint within 15 min only bumps `count` (anti-flood); otherwise notifies in a daemon thread: email via `AssignationLambdaClient.send_notice` to `ALERT_EMAILS`, WhatsApp via `AssignationLambdaClient.send_whatsapp` (3 params) if `ALERT_WHATSAPP_ENABLED=true`. Missing env = no-op. Never raises; channel failures only logged. 
 - **Only server errors:** unhandled exceptions (caught in `main.py` `log_requests` middleware, inside CORS → `500 {"detail": "... Código: <id>"}`), `HTTPException` ≥500, SFTP final failure, client-email failure, SFTP decrypt failure. **Never 4xx.** Admin list: `GET /system/errors`. Sanitizes SQL parameters; no passwords/tokens/bodies. 
-- Lambda `aws/assignation_notifier/handler.py` contract now matches backend: header `x-api-key` (or `x-api-token`) = `LAMBDA_API_TOKEN`, body `{to:[...], subject, html}`, SES Html+Text. Redeploy manually. 
+- Lambda `aws/assignation_notifier/handler.py`: header `x-api-key`; per-company keys in `TENANTS` (`key_sha256` + `services`; create with `python aws/create_tenant_key.py <company> email whatsapp`), legacy `LAMBDA_API_TOKEN` = all services. Email `{to:[...], subject, html}` (SES); WhatsApp `{channel:"whatsapp", params:[3]}` (Meta; token and recipient `SUPPORT_WHATSAPP_TO` live only in the Lambda). Service not contracted -> 403. Env vars max 4 KB total. Redeploy manually. 
 
 ## Shipment domain
 
@@ -106,7 +108,7 @@ Frontend from `Frontend/`:
 3. `npm test` chains; `npm run build` fails if `tsc` fails; `npx vite build` can build despite TS; no Vitest tests → Vitest exits 1; no stylelint/oxfmt config currently; `stylelint-config-standard-scss` installed but no config. `npm run stylelint` quoted `**/*.css` can fail on Windows/npm-cmd; `npx stylelint **/*.css` checks. 
 4. `oxlint` `Frontend/oxlint.config.ts`: `no-console`, `curly`, `eqeqeq`, `no-unused-vars`, `no-alert`, `prefer-template`; `no-console` off `*.story.tsx`. `oxfmt` `*.{ts,tsx,css}`; `format:write` mutates. 
 5. `npm run generate:api` needs backend; `VITE_USE_MOCK`; `VITE_API_URL`. 
-6. Docker `name=border_crossin`; `docker-compose`; root `.env`; MySQL `3307:3306`, backend `8000`, frontend `5173:80`, SFTP `2222:22`, MailHog `1025`+`8025`; MySQL init `./backend/scripts`; frontend nginx proxy. `CORS_ORIGINS`, `LOG_LEVEL`, `JSON_LOGS`. 
+6. Docker projects: `border_crossin_testing`, `border_crossin_e2e`, production `xborder` (data in `external` volumes `<project>_mysql_data`/`_xml_data`). MySQL pinned (8.4.8). Every `String` column needs a length (MySQL). Frontend nginx proxies the API on the same origin; no `VITE_API_URL` in images. 
 7. `npm install` package lock; `packageManager=npm@10.8.2`. `husky`. `.env`, `.venv`, `node_modules`, `dist`, `*.db`, logs, `sftp_data` not source. 
 
 ## References

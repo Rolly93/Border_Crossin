@@ -1,5 +1,5 @@
 """
-Carga las reglas de referencia de Expeditors (12B importación, 82B/92B exportación).
+Carga las reglas de referencia de Expeditors (12B southbound, 82B/92B northbound).
 
 Uso (desde la carpeta backend):
     python -m scripts.seed_reference_rules
@@ -13,9 +13,9 @@ from model.db_model import Client, ClientReferenceRule
 
 CLIENT_NAME = "Expeditors"
 RULES = [
-    ("importacion", "12B", 10),
-    ("exportacion", "82B", 10),
-    ("exportacion", "92B", 10),
+    ("southbound", "12B", 10),
+    ("northbound", "82B", 10),
+    ("northbound", "92B", 10),
 ]
 
 

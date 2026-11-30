@@ -12,7 +12,12 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
-from database import engine
+from config import environment
+
+# Antes de tocar la base de datos: no arranca si la configuración no es del ambiente.
+environment.check()
+
+from database import engine  # noqa: E402
 from model.db_model import Base
 from routes.client_route import router as client_router
 from routes.employee_route import router as employee_router
@@ -55,12 +60,14 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(lifespan=lifespan)
+# La documentación de la API no se publica en producción.
+_docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if environment.is_production() else {}
+app = FastAPI(lifespan=lifespan, **_docs)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Log startup
-logger.info("application_starting", environment=os.getenv("ENVIRONMENT", "development"))
+logger.info("application_starting", environment=environment.current())
 
 
 # Request logging middleware
@@ -132,15 +139,9 @@ async def report_server_http_errors(request: Request, exc: StarletteHTTPExceptio
 
 
 # CORS configuration - configurable via env for production
-cors_origins = os.getenv("CORS_ORIGINS", "*")
-if cors_origins == "*":
-    allow_origins = ["*"]
-else:
-    allow_origins = [o.strip() for o in cors_origins.split(",")]
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allow_origins,
+    allow_origins=environment.cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["Content-Type", "Authorization"],

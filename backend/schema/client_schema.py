@@ -38,7 +38,8 @@ class ClientRequest(BaseModel):
 
 
 class EmailConfigurationRequest(BaseModel):
-    email: list[EmailStr]
+    # Interno: cada dirección se valida al enviar (EmailNotificationDispatcher).
+    email: list[str]
 
 
 class ClienteServiceResponse(BaseModel):

@@ -5,6 +5,7 @@ from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from database import get_db
+from integrations.deps.aws_dep import LambdaClientDep
 from repository.system_config_repository import SystemConfigRepository
 from utility.app_error_service import AppErrorService
 from utility.cliente_service import ClienteService
@@ -35,9 +36,11 @@ def get_service(service_class: type[T]) -> Callable[[DBSession], T]:
     return _dependency
 
 
-ShipmentSvc = Annotated[
-    ShipmentService, Depends(dependency=get_service(service_class=ShipmentService))
-]
+def get_shipment_service(db: DBSession, aws_client: LambdaClientDep) -> ShipmentService:
+    return ShipmentService(db=db, aws_client=aws_client)
+
+
+ShipmentSvc = Annotated[ShipmentService, Depends(get_shipment_service)]
 UserSvc = Annotated[
     UserService, Depends(dependency=get_service(service_class=UserService))
 ]

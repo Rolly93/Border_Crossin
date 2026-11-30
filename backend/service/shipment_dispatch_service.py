@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -49,41 +50,53 @@ class ShipmentDispatchService:
         assigment: UnitAssignment,
     ):
 
-        payload = PayloadAssginationNotificationEvent(
-            target_email=emails,
-            customer_tracking=data.customer_tracking,
-            tracking_number=data.tracking_number,
-            type_operation=TypeOperation(data.type_operation),
-            tag=unit.tag_id or "ANAM2025LOTE0T0000000001",
-            cfdi="N/A",
-            gafet="ANAM2025LOTE0T0000000001",
-            notification_type=NotificationType.NOTIFACTION,
-        )
-        self.dispatch_service(payload)
+        def build() -> UnifyNotification:
+            return PayloadAssginationNotificationEvent(
+                target_email=emails,
+                customer_tracking=data.customer_tracking,
+                tracking_number=data.tracking_number,
+                type_operation=TypeOperation(data.type_operation),
+                tag=unit.tag_id or "ANAM2025LOTE0T0000000001",
+                cfdi="N/A",
+                gafet=assigment.driver.gafet_id or "N/A",
+                notification_type=NotificationType.NOTIFACTION,
+            )
+
+        self._notify(build, f"asignación {data.tracking_number}")
 
     def notify_status(
         self,
         *,
         emails: list[str],
         client_name: str,
-        shipment_response: TrailerResponse | ConsolidateResponse,
+        build_response: Callable[[], TrailerResponse | ConsolidateResponse],
     ) -> None:
-        payload_data = shipment_response.model_dump()
-        common_fields: dict[str, Any] = {
-            "client_name": client_name,
-            "target_email": emails,
-            "notification_type": NotificationType.STATUS,
-        }
+        def build() -> UnifyNotification:
+            shipment_response = build_response()
+            fields: dict[str, Any] = {
+                **shipment_response.model_dump(),
+                "client_name": client_name,
+                "target_email": emails,
+                "notification_type": NotificationType.STATUS,
+            }
+            if isinstance(shipment_response, TrailerResponse):
+                return PayloadStatusTrailer.model_validate(fields)
+            return PayloadStatusConsolidate.model_validate(fields)
 
-        payload: UnifyNotification
-        if isinstance(shipment_response, TrailerResponse):
-            payload = PayloadStatusTrailer.model_validate(
-                {**payload_data, **common_fields}
-            )
-        else:
-            payload = PayloadStatusConsolidate.model_validate(
-                {**payload_data, **common_fields}
-            )
+        self._notify(build, "estatus")
+
+    def _notify(self, build: Callable[[], UnifyNotification], what: str) -> None:
+        """El embarque ya se guardó: un fallo al armar el correo se reporta, no se lanza."""
+        from service.email import _report_email_failure
+
+        if not self._email_service.enabled:
+            return
+        try:
+            payload = build()
+        except Exception as err:
+            logger.exception("No se pudo armar el correo de %s", what)
+            _report_email_failure(err, what)
+            return
         self.dispatch_service(payload)
 
     def dispatch_service(self, data_service: UnifyNotification):

@@ -360,3 +360,8 @@ __marimo__/
 
 *.opencode/
 *.env
+
+# Despliegue: secretos fuera, valores comunes dentro
+.env.production*
+backups/*.sql.gz
+!deploy/defaults.env

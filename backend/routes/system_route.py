@@ -1,7 +1,10 @@
+import os
+
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 
+from config import environment
 from database import engine
 from deps.auth import CurrentUser, get_current_user, require_admin
 from deps.service import AppErrorSvc, SystemConfigService
@@ -30,6 +33,8 @@ def health_check():
     return {
         "status": "ok" if db_status == "connected" else "degraded",
         "database": db_status,
+        "environment": environment.current(),
+        "version": os.getenv("APP_VERSION", "dev"),
     }
 
 

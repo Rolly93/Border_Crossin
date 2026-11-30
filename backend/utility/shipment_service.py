@@ -7,6 +7,7 @@ from exeption.sftp_exception import SftpConfigUnreadable
 from integrations.deps.aws_dep import LambdaClientDep
 from model.db_model import (
     ShipmentAssign,
+    ShipmentEventModel,
     Trailer,
 )
 from repository import ShipmentRepository
@@ -267,7 +268,16 @@ class ShipmentService:
             shipment_id, shipment_data, user_id
         )
 
-        pending_send_ids: list[int] = []
+        pending_send_ids = self._dispatch_sftp(shipment, new_events)
+        # Sin eventos nuevos no hay nada que avisar: no se gasta un correo.
+        if new_events:
+            self._notify_status(shipment)
+
+        return shipment, pending_send_ids
+
+    def _dispatch_sftp(
+        self, shipment: ShipmentAssign, new_events: list[ShipmentEventModel]
+    ) -> list[int]:
         try:
             service = self._client_service.get_client_service(
                 shipment.client_id,
@@ -277,17 +287,21 @@ class ShipmentService:
             # El embarque ya se guardó: los envíos quedan fallidos y se alerta a soporte.
             alerting.report("sftp_config_unreadable", str(err), location=f"sftp_config:{err.config_id}")
             self._dispatchService.dispatch_events(new_events, err.config_id, unavailable_reason=str(err))
-            return shipment, pending_send_ids
+            return []
 
-        if service.sftService:
-            sends = self._dispatchService.dispatch_events(new_events, service.sftService.id)
-            pending_send_ids = [s.id for s in sends if s.status == "pending"]
+        if not service.sftService:
+            return []
+        sends = self._dispatchService.dispatch_events(new_events, service.sftService.id)
+        return [s.id for s in sends if s.status == "pending"]
+
+    def _notify_status(self, shipment: ShipmentAssign) -> None:
+        service = self._client_service.get_client_service(
+            shipment.client_id,
+            ClientServiceType.EMAIL,
+        )
         if service.emailService:
-            either_trailer_consolidate = self._build_service_response(shipment=shipment)
             self._dispatchService.notify_status(
                 emails=service.emailService.email,
                 client_name=shipment.client.name,
-                shipment_response=either_trailer_consolidate,
+                build_response=lambda: self._build_service_response(shipment=shipment),
             )
-
-        return shipment, pending_send_ids

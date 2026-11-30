@@ -87,7 +87,7 @@ async def new_client(
 
 
 @router.put(
-    "/update/{id}",
+    "/{id}",
     status_code=status.HTTP_200_OK,
     dependencies=[Depends(require_admin)],
 )

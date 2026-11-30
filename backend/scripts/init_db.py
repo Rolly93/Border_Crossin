@@ -10,6 +10,10 @@ import sys
 # Add the parent directory to the path so we can import from the app
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from config import environment
+
+environment.check()
+
 from sqlalchemy import func, inspect, select
 from sqlalchemy.orm import Session
 

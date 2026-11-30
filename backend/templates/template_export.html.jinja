@@ -145,8 +145,8 @@
                     <td class="label">Consolidate Guide:</td>
 
                     <td class="value">
-                        {% if consolidated_guide %}
-                        {% for g in consolidated_guide %}
+                        {% if consolidate_guide %}
+                        {% for g in consolidate_guide %}
                         <div>{{ g.guide_number }}</div>
                         {% endfor %}
                         {% else %}
@@ -157,39 +157,39 @@
                 </tr>
                 <tr>
                     <td class="label">Pick Up:</td>
-                    <td class="value">{{ events_dates.pick_up.date or default(pending) }}</td>
+                    <td class="value">{{ events_dates.pick_up.date or 'Pending' }}</td>
                 </tr>
                 <tr>
                     <td class="label">Departure:</td>
-                    <td class="value">{{ events_dates.departure.date or default(pending) }}</td>
+                    <td class="value">{{ events_dates.departure.date or 'Pending' }}</td>
                 </tr>
                 <tr>
                     <td class="inspection-label">Mex Inspection:</td>
-                    <td class="inspection-value">{{ events_dates.mex_inspeccion.date | default(na) }}</td>
+                    <td class="inspection-value">{{ events_dates.mex_inspeccion.date or 'N/A' }}</td>
                     <td class="inspection-label">Mex New Seal:</td>
-                    <td class="inspection-value">{{ events_dates.mex_inspeccion.notes | default(na) }}</td>
+                    <td class="inspection-value">{{ events_dates.mex_inspeccion.notes or 'N/A' }}</td>
                 </tr>
                 <tr>
                     <td class="label">Mex Clearance:</td>
-                    <td class="value">{{ events_dates.clear_mex.date | default(pending) }}</td>
+                    <td class="value">{{ events_dates.clear_mex.date or 'Pending' }}</td>
                 </tr>
                 <tr>
                     <td class="inspection-label">USA Inspection:</td>
-                    <td class="inspection-value">{{ events_dates.usa_inspeccion.date | default(na) }}</td>
+                    <td class="inspection-value">{{ events_dates.usa_inspeccion.date or 'N/A' }}</td>
                     <td class="inspection-label">USA New Seal:</td>
-                    <td class="inspection-value">{{ events_dates.usa_inspeccion.notes | default(na) }}</td>
+                    <td class="inspection-value">{{ events_dates.usa_inspeccion.notes or 'N/A' }}</td>
                 </tr>
                 <tr>
                     <td class="label">USA Clearance:</td>
-                    <td class="value">{{ events_dates.clear_usa.date | default(pending) }}</td>
+                    <td class="value">{{ events_dates.clear_usa.date or 'Pending' }}</td>
                 </tr>
                 <tr>
                     <td class="label">Delivery:</td>
-                    <td class="value">{{ events_dates.deliver | default(pending) }}</td>
+                    <td class="value">{{ events_dates.deliver.date or 'Pending' }}</td>
                 </tr>
                 <tr>
                     <td class="label">Receive:</td>
-                    <td class="value">{{ events_dates.notes | default(pending) }}</td>
+                    <td class="value">{{ events_dates.deliver.notes or 'Pending' }}</td>
                 </tr>
             </table>
         </div>

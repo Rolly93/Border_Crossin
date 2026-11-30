@@ -11,17 +11,17 @@ class AssignationLambdaClient:
         self.timeout = timeout
 
     def send_notice(self, to: list[str], subject: str, html: str) -> None:
-        payload = {
-            "to": to,
-            "subject": subject,
-            "html": html,
-        }
-
         logger.info(
             "Sending email notification to %d recipients",
             len(to),
         )
+        self._post({"to": to, "subject": subject, "html": html})
 
+    def send_whatsapp(self, params: list[str]) -> None:
+        """Alerta a soporte. El destinatario y el token de Meta viven en la Lambda."""
+        self._post({"channel": "whatsapp", "params": params})
+
+    def _post(self, payload: dict) -> None:
         headers = {
             "x-api-key": self.api_key,
             "Content-Type": "application/json",

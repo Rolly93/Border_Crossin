@@ -104,11 +104,7 @@ class ClienteRepository(BaseRepository[Client]):
         formatted_clients: list[ClientPaginateData] = []
 
         for client in clients_orm:
-            active_emails = [
-                rec.email
-                for rec in client.email_recipients
-                if getattr(rec, "is_active", True)
-            ]
+            recipients = client.email_recipients
 
             formatted_clients.append(
                 ClientPaginateData(
@@ -116,8 +112,9 @@ class ClienteRepository(BaseRepository[Client]):
                     still_active=client.still_active,
                     name=client.name,
                     phonenumber=str(client.phonenumber) if client.phonenumber else None,
-                    email=active_emails,
-                    emailService=bool(active_emails),
+                    # Incluye los apagados: si no, al editar se perderían.
+                    email=[rec.email for rec in recipients],
+                    emailService=any(rec.is_active for rec in recipients),
                     sftService=any(s.is_active for s in client.sftp_services),
                 )
             )

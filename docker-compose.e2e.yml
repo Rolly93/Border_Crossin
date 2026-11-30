@@ -1,0 +1,89 @@
+# PRUEBAS AUTOMÁTICAS: entorno desechable, separado del de docker-compose.yml.
+#
+#   docker compose -f docker-compose.e2e.yml up -d --build --wait
+#   docker compose -f docker-compose.e2e.yml run --rm e2e
+#   docker compose -f docker-compose.e2e.yml down -v
+name: border_crossin_e2e
+
+x-env: &env
+  ENVIRONMENT: testing
+  DB_USER: root
+  DB_PASSWORD: test-root
+  JWT_SECRET_KEY: only-for-the-testing-environment-not-a-secret
+  FERNET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  ENDPOINT_AWS: http://fake-lambda:9000/notify
+  APIKEY_AWS: test-full-key
+  INSTALLATION_NAME: e2e
+  JSON_LOGS: "false"
+  LOGIN_RATE_LIMIT: 60/minute
+  ALERT_WHATSAPP_ENABLED: "true"
+
+x-backend: &backend
+  extends: { file: docker-compose.base.yml, service: backend }
+  build: ./backend
+  image: border_crossin_backend:e2e
+  depends_on:
+    mysql: { condition: service_healthy }
+    fake-lambda: { condition: service_healthy }
+
+services:
+  mysql:
+    extends: { file: docker-compose.base.yml, service: mysql }
+    environment:
+      MYSQL_ROOT_PASSWORD: test-root
+    volumes:
+      - ./aws/email_test/e2e.sql:/docker-entrypoint-initdb.d/e2e.sql:ro
+
+  backend:
+    <<: *backend
+    environment:
+      <<: *env
+      DB_NAME: main
+
+  # Instalación sin alertas de WhatsApp
+  backend-no-whatsapp:
+    <<: *backend
+    environment:
+      <<: *env
+      DB_NAME: no_whatsapp
+      ALERT_WHATSAPP_ENABLED: ""
+
+  # Instalación que no contrató ningún servicio de AWS
+  backend-no-aws:
+    <<: *backend
+    environment:
+      <<: *env
+      DB_NAME: no_aws
+      ENDPOINT_AWS: ""
+      APIKEY_AWS: ""
+
+  sftp:
+    extends: { file: docker-compose.yml, service: sftp }
+    ports: !reset []
+
+  mailhog:
+    extends: { file: docker-compose.yml, service: mailhog }
+    ports: !reset []
+
+  fake-lambda:
+    extends: { file: docker-compose.yml, service: fake-lambda }
+    image: border_crossin_backend:e2e
+    ports: !reset []
+    depends_on:
+      - mailhog
+
+  e2e:
+    image: border_crossin_backend:e2e
+    pull_policy: never
+    profiles: ["e2e"]
+    command: ["python", "/email_test/e2e.py"]
+    environment:
+      <<: *env
+      DATABASE_URL: "sqlite://"
+      API: http://backend:8000
+      API_NO_WHATSAPP: http://backend-no-whatsapp:8000
+      API_NO_AWS: http://backend-no-aws:8000
+      LAMBDA: http://fake-lambda:9000/notify
+      MAILHOG: http://mailhog:8025
+    volumes:
+      - ./aws/email_test:/email_test:ro

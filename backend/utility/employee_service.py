@@ -36,7 +36,8 @@ class EmployeeService:
     @staticmethod
     def validate_rfc(rfc_value: str) -> str:
         clean_rfc = rfc_value.strip().upper()
-        if not rfc_validator.validate(clean_rfc):
+        # is_valid y no validate: validate lanza excepciones propias (500) si es inválido.
+        if not rfc_validator.is_valid(clean_rfc):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid RFC format: {rfc_value}",

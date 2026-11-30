@@ -213,7 +213,7 @@ class UnitTruck(Base):
         String(24), nullable=True, unique=True, default="N/A"
     )
     type_unit: Mapped[str] = mapped_column(
-        String, nullable=False, default=TypeUnit.TRAILER
+        String(50), nullable=False, default=TypeUnit.TRAILER
     )
     assigned_day: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=text("CURRENT_TIMESTAMP")

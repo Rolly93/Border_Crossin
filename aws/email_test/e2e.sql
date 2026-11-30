@@ -1,0 +1,3 @@
+CREATE DATABASE main;
+CREATE DATABASE no_whatsapp;
+CREATE DATABASE no_aws;

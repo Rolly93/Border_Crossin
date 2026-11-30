@@ -1,99 +1,111 @@
-name: border_crossin
+# PRUEBAS (por defecto). Todo local y simulado: no usa AWS, Meta ni el SFTP de clientes,
+# y no lee ningún .env real. Las llaves de abajo son solo de prueba.
+#
+#   Levantar:  docker compose up -d --build --wait
+#   App:       http://localhost:18080     (primer administrador: /onetime)
+#   Correos:   http://localhost:18025
+#   WhatsApp:  http://localhost:19000     (mensajes que se habrían enviado)
+#   API:       http://localhost:18000/docs
+#   SFTP:      en la app usa servidor "sftp", puerto 22, usuario "prueba",
+#              contraseña "prueba", carpeta remota "/upload", local "/data/xml"
+#              Archivos recibidos: docker compose exec sftp ls /home/prueba/upload
+#   Apagar:    docker compose down        (agrega -v para borrar los datos de prueba)
+#
+# PRODUCCIÓN: docker-compose.prod.yml, con deploy/install.ps1.
+name: border_crossin_testing
+
 services:
-  # MySQL Database
   mysql:
-    image: mysql:8.0
-    container_name: border_crossing_mysql
+    extends: { file: docker-compose.base.yml, service: mysql }
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-    ports:
-      - "3307:3306"
+      MYSQL_ROOT_PASSWORD: test-root
+      MYSQL_DATABASE: shipments
+      MYSQL_USER: border
+      MYSQL_PASSWORD: test
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./backend/scripts:/docker-entrypoint-initdb.d
-    healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$${MYSQL_USER}\" -p\"$${MYSQL_PASSWORD}\" --silent"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-    networks:
-      - border_network
 
-  # Backend API
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: border_crossing_backend
-    env_file:
-      - .env
+    extends: { file: docker-compose.base.yml, service: backend }
+    build: ./backend
+    image: border_crossin_backend:testing
     environment:
-      # Database (overrides from .env for Docker networking)
-      # Empty DATABASE_URL: ./backend is mounted, so backend/.env would otherwise win over MySQL
-      DATABASE_URL: ""
-      DB_BACKEND: mysql
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_NAME: ${MYSQL_DATABASE}
-      DB_USER: ${MYSQL_USER}
-      DB_PASSWORD: ${MYSQL_PASSWORD}
-      DB_DRIVER: mysql+pymysql
-    ports:
-      - "8000:8000"
+      ENVIRONMENT: testing
+      DB_NAME: shipments
+      DB_USER: border
+      DB_PASSWORD: test
+      JWT_SECRET_KEY: only-for-the-testing-environment-not-a-secret
+      FERNET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      ENDPOINT_AWS: http://fake-lambda:9000/notify
+      APIKEY_AWS: test-full-key
+      ALERT_WHATSAPP_ENABLED: "true"
+      INSTALLATION_NAME: Pruebas
+      JSON_LOGS: "false"
     volumes:
-      - ./backend:/app
-    depends_on:
-      mysql:
-        condition: service_healthy
-    networks:
-      - border_network
-    command: >
-      sh -c "python -m scripts.init_db && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
-
-  # Frontend UI
-  frontend:
-    build:
-      context: ./Frontend
-      dockerfile: Dockerfile
-    container_name: border_crossing_frontend
+      - xml_data:/data/xml
     ports:
-      - "5173:80"
+      - "127.0.0.1:18000:8000"
     depends_on:
-      - backend
-    networks:
-      - border_network
+      mysql: { condition: service_healthy }
+      fake-lambda: { condition: service_healthy }
 
-  # SFTP Server (optional - for testing)
+  frontend:
+    extends: { file: docker-compose.base.yml, service: frontend }
+    build: ./Frontend
+    image: border_crossin_frontend:testing
+    ports:
+      - "127.0.0.1:18080:80"
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # ---------------- Simuladores ----------------
   sftp:
     image: atmoz/sftp:latest
-    container_name: sftp_server-test
-    environment:
-      SFTP_USERS: "sftp_test:hunterX0369*:1001:100:upload"
+    command: ["prueba:prueba:1001:100:upload"]
     ports:
-      - "2222:22"
-    volumes:
-      - ./sftp_data:/home/sftp_test/upload
-    networks:
-      - border_network
+      - "127.0.0.1:12222:22"
 
-  # MailHog for email testing
   mailhog:
     image: mailhog/mailhog:latest
-    container_name: border_crossing_mailhog
     ports:
-      - "1025:1025"  # SMTP
-      - "8025:8025"  # Web UI
-    networks:
-      - border_network
+      - "127.0.0.1:18025:8025"
+
+  # Ejecuta el handler.py real de la Lambda; SES entrega a MailHog y Meta es falso.
+  fake-lambda:
+    build: ./backend
+    image: border_crossin_backend:testing
+    command: ["python", "/email_test/bridge.py"]
+    environment:
+      ENVIRONMENT: testing
+      LAMBDA_API_TOKEN: test-api-key
+      # Llaves: test-email-key (solo correo) y test-full-key (correo y WhatsApp)
+      TENANTS: >-
+        {"solo-correo": {"key_sha256": "933cd746a2ac2c7d082037e208dfe5616c93686fe98f9096c0adb29ff6f2691a", "services": ["email"]},
+        "completa": {"key_sha256": "9283f6fcfe262d766c605bbdcaaa8acd9ef027d72a6a7328e31f1c26dee56bf1", "services": ["email", "whatsapp"]}}
+      SES_SENDER_EMAIL: pruebas@example.com
+      WHATSAPP_TOKEN: test
+      WHATSAPP_PHONE_NUMBER_ID: "1"
+      WHATSAPP_TEMPLATE: server_error_alert
+      WHATSAPP_API_VERSION: v0
+      SUPPORT_WHATSAPP_TO: "520000000000"
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+    volumes:
+      - ./aws/assignation_notifier:/lambda:ro
+      - ./aws/email_test:/email_test:ro
+    ports:
+      - "127.0.0.1:19000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9000')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      - mailhog
 
 volumes:
   mysql_data:
-  sftp_data:
-
-networks:
-  border_network:
-    driver: bridge
+  xml_data:

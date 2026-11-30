@@ -40,6 +40,7 @@ class ClienteService:
         emails_to_add = data.email if data.email else []
         if emails_to_add:
             self._db.add_emails_to_client(new_client.id, emails_to_add)
+            self._email_repo.toggle_client_emails(new_client.id, data.emailService)
         return new_client
 
     def update_client_info(self, client_id: int, data: ClientRequest) -> Client:
@@ -54,7 +55,8 @@ class ClienteService:
         client.phonenumber = data.phonenumber
         if data.email:
             self._db.add_emails_to_client(client_id, data.email)
-        self._db.toggle_client_status(client_id, status=bool(data.emailService))
+        # Solo enciende/apaga los correos; el cliente sigue activo y las direcciones se conservan.
+        self._email_repo.toggle_client_emails(client_id, data.emailService)
 
         return self._db.save(client)
 
@@ -78,7 +80,9 @@ class ClienteService:
 
         if service_type == ClientServiceType.EMAIL:
             active_emails = self._db.get_active_emails(client.id)
-            email_service = EmailConfigurationRequest(email=active_emails)
+            # Sin correos activos no hay servicio: no se intenta ningún envío.
+            if active_emails:
+                email_service = EmailConfigurationRequest(email=active_emails)
 
         return ClienteServiceResponse(
             id=client.id,

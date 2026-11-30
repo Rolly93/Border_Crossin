@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
-from pydantic import EmailStr, TypeAdapter
+from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from integrations.deps.aws_dep import LambdaClientDep
 from schema.email_schema import (
@@ -15,7 +15,7 @@ from schema.email_schema import (
 from schema.shipment_shcema import EventCategory, TypeOperation
 
 logger = logging.getLogger(__name__)
-_EMAILS_ADAPTER = TypeAdapter(list[EmailStr])
+_EMAIL_ADAPTER = TypeAdapter(EmailStr)
 
 
 def _report_email_failure(err: Exception, what: str) -> None:
@@ -30,25 +30,32 @@ class EmailNotificationDispatcher:
     def __init__(self, lambda_client: LambdaClientDep | None = None) -> None:
         self._lambda_client = lambda_client
 
-        template_path = Path(__file__).parent / "templates"
+        template_path = Path(__file__).resolve().parent.parent / "templates"
         self._jinja_env = Environment(
             loader=FileSystemLoader(template_path), autoescape=True
         )
 
+    @property
+    def enabled(self) -> bool:
+        return self._lambda_client is not None
+
     @staticmethod
     def _validate_emails(emails: list[str]) -> list[str]:
-        cleaned = [str(e).strip().lower() for e in emails if e and e.strip()]
-        if not cleaned:
-            return []
-
-        return [e for e in _EMAILS_ADAPTER.validate_python(emails)]
+        """Un correo inválido se omite; no impide avisar a los demás."""
+        valid: list[str] = []
+        for email in emails:
+            try:
+                valid.append(str(_EMAIL_ADAPTER.validate_python(str(email or "").strip().lower())))
+            except ValidationError:
+                logger.warning("Correo de cliente inválido, se omite")
+        return valid
 
     def _type_status(self, typeService: TypeOperation) -> str:
 
         if typeService == TypeOperation.NORTHBOUND:
-            return "template_export.html"
+            return "template_export.html.jinja"
         else:
-            return "template_Import.html"
+            return "template_Import.html.jinja"
 
     def _preparate_template(self, data_email: UnifyNotification) -> str:
         type_template = ""
@@ -60,7 +67,7 @@ class EmailNotificationDispatcher:
                 )
 
             case NotificationType.NOTIFACTION:
-                type_template = "template_assignation.html"
+                type_template = "template_assignation.html.jinja"
 
         context = data_email.model_dump(mode="json")
 
@@ -93,13 +100,12 @@ class EmailNotificationDispatcher:
         if not validated_emails or self._lambda_client is None:
             return
 
-        html_body = self._preparate_template(payload)
-
         subject = (
-            f"{payload.type_operation}: Assignation Notice: f{payload.tracking_number} "
+            f"{payload.type_operation}: Assignation Notice: {payload.tracking_number}"
         )
 
         try:
+            html_body = self._preparate_template(payload)
             logger.info(
                 "Preparando notificación de asignacion '%s' para referencia=%s a %d destinatarios",
                 payload.type_operation,
@@ -124,12 +130,10 @@ class EmailNotificationDispatcher:
         if not validated_emails or self._lambda_client is None:
             return
 
-        html_body = self._preparate_template(payload)
-
         subject = f"{payload.type_operation}: Shipment Notice Reference {payload.tracking_number}"
 
         try:
-
+            html_body = self._preparate_template(payload)
             logger.info(
                 "Preparando notificación de estatus '%s' para referencia=%s a %d destinatarios",
                 payload.type_operation,
