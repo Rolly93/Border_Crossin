@@ -13,7 +13,7 @@ import { AtomButton } from '@/components/atoms/AtomButton';
 import { useNavigate, Link } from 'react-router-dom';
 import { FormEvent } from 'react';
 import { IconTruck, IconLock } from '@tabler/icons-react';
-
+const mock_vite = import.meta.env.VITE_USE_MOCK;
 export function LoginForm() {
   const {
     userData, setUserData,
@@ -71,7 +71,7 @@ export function LoginForm() {
 
             <TextInput
               label="Usuario"
-              placeholder="admin@test.com"
+              placeholder={!mock_vite ? "username" : 'test-admin'}
               value={userData.username}
               onChange={(e) => setUserData((prev) => ({ ...prev, username: e.target.value }))}
               required
@@ -81,7 +81,7 @@ export function LoginForm() {
 
             <PasswordInput
               label="Contraseña"
-              placeholder="••••••••"
+              placeholder={!mock_vite ? "*********" : 'test123456'}
               value={userData.password}
               onChange={(e) => setUserData((prev) => ({ ...prev, password: e.target.value }))}
               required
