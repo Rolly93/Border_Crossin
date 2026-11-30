@@ -365,3 +365,5 @@ __marimo__/
 .env.production*
 backups/*.sql.gz
 !deploy/defaults.env
+*.db
+*.sqbpro
