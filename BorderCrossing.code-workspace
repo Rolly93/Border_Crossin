@@ -1,0 +1,57 @@
+{
+    "folders": [
+        {
+            "name": "Backend (Python)",
+            "path": "backend"
+        },
+        {
+            "name": "Frontend",
+            "path": "Frontend"
+        },
+        {
+            "name": "AWS",
+            "path": "aws"
+        },
+        {
+            "name": "Docker & Configs",
+            "path": "."
+        }
+    ],
+    "settings": {
+        "js/ts.tsserver.experimental.enableProjectDiagnostics": true,
+        "js/ts.validate.enabled": true,
+
+        "files.exclude": {
+            "Frontend": true,
+            ".agents": true,
+            ".fastapicloud": true,
+
+            ".firebase": true,
+            "backend": true,
+            "aws": true
+        },
+
+        "python.defaultInterpreterPath": "${workspaceFolder:Backend (Python)}/.venv/Scripts/python.exe",
+
+        "python.analysis.extraPaths": [
+            "${workspaceFolder:Backend (Python)}",
+            "${workspaceFolder:AWS}"
+        ],
+        "python.analysis.autoSearchPaths": true,
+
+        "console-ninja.toolsToEnableSupportAutomaticallyFor": {
+            "live-server-extension": true,
+            "live-preview-extension": true
+        },
+        "js/ts.tsdk.path": "Frontend\\node_modules\\typescript\\lib",
+        "reactSnippets.settings.prettierEnabled": false,
+        "terminal.integrated.suggest.insertTrailingSpace": true,
+        "terminal.integrated.suggest.runOnEnter": "exactMatch",
+        "terminal.integrated.suggest.selectionMode": "always",
+        "terminal.integrated.suggest.quickSuggestions": {
+            "arguments": "on",
+            "commands": "on"
+        },
+        "python.analysis.inlayHints.callArgumentNames": "partial"
+    }
+}
