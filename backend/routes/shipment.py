@@ -1,30 +1,73 @@
-from typing import List
-from fastapi import APIRouter, Depends
-from fastapi_utils.cbv import cbv
-from schema.shipment_shcema import Shipment, ShipmentCreate, ShipmentUpdate
-from sqlalchemy.orm import Session
-from databse import get_db
-from utility.shipment_service import ShipmentService
+from fastapi import APIRouter, BackgroundTasks, status
 
-router = APIRouter(prefix="/shipment", tags=["shipment"])
+from deps.auth import CurrentUser, get_user_id
+from deps.service import ShipmentSvc
+from schema.shipment_shcema import (
+    PaginatedShipmentResponse,
+    ServiceTypeUnionRequest,
+    ServiceTypeUnionRequestUpdate,
+    ShipmentUpdateResponse,
+    UpdateShipment,
+)
+from service.sftp_dispatcher import process_sends
+
+router = APIRouter(
+    prefix="/shipment",
+    tags=["Shipments"],
+)
 
 
-@cbv(router)
-class RShipment:
+@router.get("/", response_model=PaginatedShipmentResponse)
+async def shipment_dashboard(
+    service: ShipmentSvc,
+    current_user: CurrentUser,
+    page: int = 1,
+    limit: int = 10,
+):
+    return service.get_all_shipments(page=page, limit=limit)
 
-    def __init__(self, db: Session = Depends(get_db)):
-        self._service = ShipmentService(db)
 
-    @router.get("/", response_model=List[Shipment])
-    async def shipment_dashboard(self):
-        return self._service.get_all_shipments()
+@router.post(
+    "/create",
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_shipment(
+    shipment: ServiceTypeUnionRequest,
+    current_user: CurrentUser,
+    service: ShipmentSvc,
+):
+    service.create_shipment(shipment, get_user_id(current_user))
 
-    @router.post("/create")
-    async def create_shipment(self, shipment: ShipmentCreate):
-        created = self._service.create_shipment(shipment)
-        return {"status": "success", "data": created}
 
-    @router.put("/{id}/update")
-    async def update_shipment(self, id: int, shipment_data: ShipmentUpdate):
-        updated = self._service.update_shipment(id, shipment_data)
-        return {"status": "success", "data": updated}
+@router.put("/{id}/update")
+async def update_trip(
+    id: int,
+    shipment_data: ServiceTypeUnionRequestUpdate,
+    current_user: CurrentUser,
+    service: ShipmentSvc,
+    background: BackgroundTasks,
+) -> ShipmentUpdateResponse:
+    updated, pending_send_ids = service.update_shipment(
+        id, shipment_data, int(current_user.sub)
+    )
+    if pending_send_ids:
+        # Los XML se suben después de responder (4 intentos con espera).
+        background.add_task(process_sends, pending_send_ids)
+
+    return ShipmentUpdateResponse(
+        status="success",
+        data=UpdateShipment(
+            id=updated.id,
+            tracking_number=updated.tracking_number,
+            events_total=len(list(updated.events)),
+        ),
+    )
+
+
+@router.patch("/{id}/delete", status_code=status.HTTP_202_ACCEPTED)
+async def delete_shipment(
+    id: int,
+    current_user: CurrentUser,
+    service: ShipmentSvc,
+):
+    service.delete_shipmnet(id, int(current_user.sub))

@@ -7,10 +7,16 @@ paramiko
 fastapi-mail
 fastapi-utils
 typing-inspect
+pyjwt
 
 pydantic
 pydantic-settings
 sqlalchemy
-psycopg2
+psycopg2-binary
+pymysql
 
 python-stdnum
+fastapi-restful
+boto3
+slowapi
+structlog

@@ -1,60 +1,37 @@
-from fastapi import APIRouter, Depends
-from utility.user_service import UserService
-from fastapi_utils.cbv import cbv
+import os
+
+from fastapi import APIRouter, Request, status
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+from deps.auth import CurrentUser, get_client_ip
+from deps.service import UserSvc
 from schema.user_schema import (
     LoginRequest,
     LoginResponse,
-    NewUser,
-    NewUserResponse,
 )
-from schema.employee_schema import EmployeeRequest
-from sqlalchemy.orm import Session
-from databse import get_db
+
+limiter = Limiter(key_func=get_remote_address)
+# Con Docker Desktop todos los usuarios comparten IP: en producción se sube el límite.
+LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT") or "10/minute"
 
 router = APIRouter(prefix="/user", tags=["user"])
 
 
-@cbv(router)
-class LoginRoute:
+@router.post("/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
+@limiter.limit(LOGIN_RATE_LIMIT)  # type: ignore
+async def login_post(
+    data: LoginRequest,
+    request: Request,
+    service: UserSvc,
+):
+    ip = get_client_ip(request)
+    return service.login(data=data, ip=ip)
 
-    def __init__(self, db: Session = Depends(get_db)):
-        self._auth = UserService(db)
 
-    @router.post("/login", response_model=LoginResponse)
-    async def login_post(self, data: LoginRequest):
-        self._auth.autenticar(data)
+@router.post("/logout", status_code=status.HTTP_200_OK)
+async def logout(
+    current_user: CurrentUser,
+):
 
-        return {
-            "status": "200 Success",
-            "detail": "Login Success",
-        }
-
-    @router.post("/new_user", response_model=NewUserResponse)
-    async def new_user(self, data: NewUser, rfc: str, admin: int = 0):
-
-        user_exist = self._auth.user_already_exists()
-
-        if user_exist:
-            self._auth.verify_admin(admin)
-
-        new_user = self._auth.create_newuser(
-            data, admin, rfc, is_bootstrap=not user_exist
-        )
-
-        return {
-            "status": "201 Created",
-            "detail": "User Created Successfully",
-            "email": new_user.email,
-        }
-
-    @router.post("/register_employee")
-    async def register_employee(self, data: EmployeeRequest, admin: int):
-
-        self._auth.verify_admin(admin)
-        new_employee = self._auth.create_employee(data)
-
-        return {
-            "status": "201",
-            "detail": "Employee registered successfully",
-            "name": new_employee.name,
-        }
+    return {"status": "success", "detail": "Logged out successfully"}

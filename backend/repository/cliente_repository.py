@@ -1,92 +1,131 @@
-from sqlalchemy import and_, exists
+from enum import StrEnum
 
-from sqlalchemy.orm import Session, joinedload
-from fastapi import HTTPException, status
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from model.db_model import Client, SftpService
 from repository.base_repository import BaseRepository
-from model.db_model import Client
-from schema import ClientRequest, ClientResponse
+from repository.email_repository import EmailRepository
+from schema import ClientRequest
+from schema.client_schema import ClientPaginateData, PaginatedClientResponse
+
+
+class ClientServiceType(StrEnum):
+    SFTP = "sftService"
+    EMAIL = "emailService"
 
 
 class ClienteRepository(BaseRepository[Client]):
     def __init__(self, db: Session):
         super().__init__(db, Client)
-        self._db = db
+        self._emailrepo = EmailRepository(db)
 
-    def get_clients_email(self) -> list[ClientResponse]:
-        clients = (
-            self._db.query(Client).options(joinedload(Client.email_recipients)).all()
+    def get_clients_names(self) -> list[dict[str, str | int | bool]]:
+        has_sftp = (
+            select(SftpService.id)
+            .where(
+                SftpService.client_id == Client.id,
+                SftpService.is_active.is_(True),
+            )
+            .exists()
+        )
+        stmt = select(Client.id, Client.name, has_sftp.label("has_sftp")).where(
+            Client.still_active == True
+        )
+        results = self._db.execute(stmt).all()
+        return [
+            {"id": row.id, "name": row.name, "has_sftp": bool(row.has_sftp)}
+            for row in results
+        ]
+
+    def toggle_client_status(self, id: int, status: bool):
+        self._db.query(Client).where(Client.id == id).update(
+            {"still_active": status}, synchronize_session=False
         )
 
-        result = []
-        for client in clients:
-            active_emails = [
-                rec.email for rec in client.email_recipients if rec.is_active
-            ]
+    def add_emails_to_client(self, client_id: int, client_emails: list[str]):
 
-            result.append(
-                ClientResponse(
+        self._emailrepo.sync_client_emails(client_id, client_emails)
+
+    def create_new_client(self, client_data: ClientRequest) -> Client:
+        """
+        Creates a client and handles initial email recipient setup cleanly.
+        """
+        client_dict = client_data.model_dump(
+            exclude={"email", "sftService", "emailService"}
+        )
+        new_client = Client(**client_dict)
+
+        saved_client = self.save(new_client)
+        self._db.refresh(saved_client)
+
+        return saved_client
+
+    def get_client_by_id(self, id_val: int) -> Client | None:
+        return self.get_by_id(id_val)
+
+    def get_active_emails(self, client_id: int) -> list[str]:
+        client = self.get_client_by_id(client_id)
+        if not client:
+            return []
+        return [
+            rec.email for rec in client.email_recipients if rec.is_active
+        ]
+
+    def toggle_service(
+        self, client_id: int, service: ClientServiceType, is_active: bool = False
+    ) -> Client:
+        client = self.get_client_by_id(client_id)
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+
+        setattr(client, service.value, is_active)
+        return self.save(client)
+
+    def get_all_clients(
+        self, page: int = 1, limit: int = 10
+    ) -> PaginatedClientResponse:
+        offset = (page - 1) * limit
+        total_records = self._db.query(Client).count()
+
+        stmt = (
+            select(Client)
+            .options(
+                selectinload(Client.email_recipients),
+                selectinload(Client.sftp_services),
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+        clients_orm = self._db.scalars(stmt).all()
+
+        has_next_page = (offset + limit) < total_records
+        formatted_clients: list[ClientPaginateData] = []
+
+        for client in clients_orm:
+            recipients = client.email_recipients
+
+            formatted_clients.append(
+                ClientPaginateData(
                     id=client.id,
+                    still_active=client.still_active,
                     name=client.name,
-                    sftp_service=client.is_ftp,
-                    email_service=client.is_email_service,
-                    email=active_emails if active_emails else None,
+                    phonenumber=str(client.phonenumber) if client.phonenumber else None,
+                    # Incluye los apagados: si no, al editar se perderían.
+                    email=[rec.email for rec in recipients],
+                    emailService=any(rec.is_active for rec in recipients),
+                    sftService=any(s.is_active for s in client.sftp_services),
                 )
             )
 
-        return result
-
-    def _client_exist(self, id: int) -> None | Client:
-        client = self._db.query(Client).filter(Client.id == id).first()
-        if not client:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"client with id {id} not found",
-            )
-
-        return client
-
-    def get_clients(self):
-        return self._db.query(Client).all()
-
-    def it_has_email(self, id: int):
-        return (
-            self._db.query(Client)
-            .filter(exists().where(and_(Client.id == id, Client.is_email_service)))
-            .scalar()
+        return PaginatedClientResponse(
+            data=formatted_clients,
+            totalRecords=total_records,
+            hasNextPage=has_next_page,
+            page=page,
+            limit=limit,
         )
 
-    def it_has_sftp_service(self, id: int):
-        return (
-            self._db.query(Client)
-            .filter(exists().where(and_(Client.id == id, Client.is_ftp)))
-            .scalar()
-        )
-
-    def create_new_client(self, data: Client) -> Client:
-        data_client = Client(**data.dump_json())
-        self.save(data_client)
-        return data_client
-
-    def update_client(self, cliente_id: int, cliente_data: ClientRequest) -> Client:
-        client = self._client_exist(cliente_id)
-
-        update_data = cliente_data.model_dump(exclude_unset=True)
-
-        for k, v in update_data.items():
-            setattr(client, k, v)
-        self._db.commit()
-        self._db.refresh(client)
-        return client
-
-    def delete_client(self, client_id: int) -> None:
-        client = self._client_exist(client_id)
-        self._db.delete(client)
-        self._db.commit()
-
-    def client_exist(self, name: str) -> list[Client]:
-        db_client = self._db.query(Client).filter(Client.name == name).all()
-        if db_client:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT, detail="Cliente Duplicado"
-            )
-        return db_client
+    def get_data_of_client(self, client_id: int) -> Client | None:
+        return self._db.get(Client, client_id)

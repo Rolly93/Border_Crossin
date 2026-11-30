@@ -1,20 +1,55 @@
-from pydantic import BaseModel, field_validator, Field
-from typing import Text, Optional
-from .sftp_schema import SftpResponse
-from pydantic import EmailStr
-import re
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from .sftp_schema import SftpConfigurationRequest
+
+
+class MetricsClientResponse(BaseModel):
+    totalClients: int
+    emailService: int
+    sftpService: int
+
+
+class ClientOptionResponse(BaseModel):
+    id: int
+    name: str
+    has_sftp: bool = False
+
+    class Config:
+        from_attributes = True
 
 
 class ClientModel(BaseModel):
+    id: int
+    name: str = Field(..., min_length=2, max_length=100)
+    phonenumber: str | None
+    sftService: bool
+    emailService: bool
+    email: list[EmailStr] | None = None
+    still_active: bool = True
+    model_config = ConfigDict(from_attributes=True)
 
+
+class ClientRequest(BaseModel):
+    phonenumber: str | None = "N/A"
+    sftService: bool = False
+    emailService: bool = False
+    email: list[EmailStr] | None = None
+    name: str = Field(min_length=2, max_length=100)
+
+
+class EmailConfigurationRequest(BaseModel):
+    # Interno: cada dirección se valida al enviar (EmailNotificationDispatcher).
+    email: list[str]
+
+
+class ClienteServiceResponse(BaseModel):
+    id: int
     name: str
-    sftp_service: bool = False
-    email_service: bool = False
+    sftService: SftpConfigurationRequest | None
+    emailService: EmailConfigurationRequest | None
 
 
 class ClientResponse(ClientModel):
-    id: int
-    email: Optional[list[EmailStr]] = None
 
     class Config:
         from_attributes = True
@@ -31,24 +66,26 @@ class ClientResponse(ClientModel):
             return v
 
 
-class ClientRequest(ClientModel):
-    """
-    Client Request Schema
+class ClientPaginateData(ClientModel): ...
 
-    Fields:
-    - name (str): Full name of the client
-    - email (str): Contact email address
-    - sftp_service (bool) : contract SFTP service?
-    - email_service (bool) : contract email service?
-    """
 
-    email: Optional[list[EmailStr]] = None
-    name: str = Field(..., min_length=2, max_length=100)
+class PaginatedClientResponse(BaseModel):
+    data: list[ClientPaginateData]
+    totalRecords: int
+    hasNextPage: bool
+    page: int
+    limit: int
 
-    @field_validator("name")
-    @classmethod
-    def validate_company_name(cls, v: str) -> str:
-        v = re.sub(r"/s+", " ", v)
-        if not re.search(r"[a-zA-Z0-9\u00C0-\u024F]", v):
-            raise ValueError("Company name must contain letters or numbers")
-        return v
+
+class ClientNameResponse(BaseModel):
+    id: int
+    name: str
+
+
+class ReferenceRuleOut(BaseModel):
+    id: int
+    operation_type: str
+    prefix: str
+    reference_length: int | None = None
+
+    model_config = ConfigDict(from_attributes=True)

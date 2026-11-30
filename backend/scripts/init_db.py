@@ -1,0 +1,84 @@
+#!/usr/bin/env python
+"""
+Database initialization script for Docker.
+Creates all tables and seeds initial data.
+"""
+
+import os
+import sys
+
+# Add the parent directory to the path so we can import from the app
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from config import environment
+
+environment.check()
+
+from database import engine
+from model.db_model import Base, Client, User
+from sqlalchemy import func, inspect, select
+from sqlalchemy.orm import Session
+
+
+def init_database():
+    """Initialize the database by creating all tables."""
+    print("Initializing database...")
+
+    # Check if tables already exist
+    inspector = inspect(engine)
+    existing_tables = inspector.get_table_names()
+
+    if existing_tables:
+        print(f"Database already has tables: {existing_tables}")
+        print("Skipping table creation.")
+    else:
+        print("Creating tables...")
+        Base.metadata.create_all(bind=engine)
+        print("Tables created successfully!")
+
+    # Create session for seeding data
+    db = Session(bind=engine)
+    try:
+        # Create default client (Expeditors) if not exists
+        client = db.scalar(
+            select(Client).where(func.lower(Client.name) == "expeditors")
+        )
+        if client is None:
+            print("Creating default client 'Expeditors'...")
+            client = Client(name="Expeditors", still_active=True, phonenumber="N/A")
+            db.add(client)
+            db.commit()
+            db.refresh(client)
+            print(f"Client created with ID: {client.id}")
+        else:
+            print(f"Client 'Expeditors' already exists (ID: {client.id})")
+
+        # El administrador NO se crea aquí: la primera cuenta se registra una sola
+        # vez desde la pantalla de alta inicial (/onetime) mientras no haya usuarios.
+        users = db.scalar(select(func.count()).select_from(User)) or 0
+        if users == 0:
+            print("No users yet: create the first admin from the /onetime screen.")
+        else:
+            print(f"Users already exist ({users}); first-time setup is closed.")
+
+    except Exception as e:
+        print(f"Warning: Could not seed initial data: {e}")
+        db.rollback()
+    finally:
+        db.close()
+
+    # Seed reference rules if needed
+    try:
+        from database import SessionLocal
+        from scripts.seed_reference_rules import main as seed_reference_rules
+
+        db = SessionLocal()
+        seed_reference_rules()
+        db.close()
+        print("Reference rules seeded!")
+    except Exception as e:
+        print(f"Warning: Could not seed reference rules: {e}")
+
+
+if __name__ == "__main__":
+    init_database()

@@ -1,69 +1,153 @@
-import os
-from fastapi_mail import  MessageSchema , ConnectionConfig, MessageType ,FastMail
-from pydantic import EmailStr
-from config.config import EmailConfig
-from jinja2 import Environment , FileSystemLoader
+import logging
+from pathlib import Path
 
-class EmailService:
-    def __init__(self, config: EmailConfig):
-        self.conf = ConnectionConfig(
-            MAIL_USERNAME=config.USERNAME,
-            MAIL_PASSWORD=config.PASSWORD,
-            MAIL_FROM=config.MAIL_FROM,
-            MAIL_PORT=config.PORT,
-            MAIL_SERVER=config.SERVER,
-            MAIL_STARTTLS=False,
-            MAIL_SSL_TLS=False,
-            USE_CREDENTIALS=False,
-            VALIDATE_CERTS=False
-        )
-        template_path = os.path.join(os.path.dirname(__file__),'..','templates')
-        self.jinja_env = Environment(loader=FileSystemLoader(template_path))
+from jinja2 import Environment, FileSystemLoader
+from pydantic import EmailStr, TypeAdapter, ValidationError
 
-    async def send_notification(self, subject: str, recipient: str, body: str):
-        """Notificacion EMAIL
+from integrations.deps.aws_dep import LambdaClientDep
+from schema.email_schema import (
+    NotificationType,
+    PayloadAssginationNotificationEvent,
+    PayloadStatusConsolidate,
+    PayloadStatusTrailer,
+    UnifyNotification,
+)
+from schema.shipment_shcema import EventCategory, TypeOperation
 
-        Args:
-            subject (str): Email Subject
-            recipient (list): Send to
-            body (dic): track_num , shipment_num , trailer,pick_time
-            departure_time , mex_inspection , mex_clear , usa_inspection
+logger = logging.getLogger(__name__)
+_EMAIL_ADAPTER = TypeAdapter(EmailStr)
 
-        """
 
-        template = self.jinja_env.get_template("status_email.html")
-        html_content =  template.render(body)
-        message = MessageSchema(
-            subject=subject,
-            recipients=[recipient],  # Debe ser una lista
-            body=html_content,
-            subtype=MessageType.html # O MessageType.plain
+def _report_email_failure(err: Exception, what: str) -> None:
+    """El correo a clientes falló (Lambda/SES): es un error del servidor, se alerta."""
+    from service import alerting
+
+    title, detail, _ = alerting.describe_exception(err)
+    alerting.report("email_failed", f"Correo de {what} no enviado: {title}", detail, location="email:lambda")
+
+
+class EmailNotificationDispatcher:
+    def __init__(self, lambda_client: LambdaClientDep | None = None) -> None:
+        self._lambda_client = lambda_client
+
+        template_path = Path(__file__).resolve().parent.parent / "templates"
+        self._jinja_env = Environment(
+            loader=FileSystemLoader(template_path), autoescape=True
         )
 
-        fm = FastMail(self.conf)
+    @property
+    def enabled(self) -> bool:
+        return self._lambda_client is not None
+
+    @staticmethod
+    def _validate_emails(emails: list[str]) -> list[str]:
+        """Un correo inválido se omite; no impide avisar a los demás."""
+        valid: list[str] = []
+        for email in emails:
+            try:
+                valid.append(str(_EMAIL_ADAPTER.validate_python(str(email or "").strip().lower())))
+            except ValidationError:
+                logger.warning("Correo de cliente inválido, se omite")
+        return valid
+
+    def _type_status(self, typeService: TypeOperation) -> str:
+
+        if typeService == TypeOperation.NORTHBOUND:
+            return "template_export.html.jinja"
+        else:
+            return "template_Import.html.jinja"
+
+    def _preparate_template(self, data_email: UnifyNotification) -> str:
+        type_template = ""
+
+        match data_email.notification_type:
+            case NotificationType.STATUS:
+                type_template = self._type_status(
+                    TypeOperation(data_email.type_operation)
+                )
+
+            case NotificationType.NOTIFACTION:
+                type_template = "template_assignation.html.jinja"
+
+        context = data_email.model_dump(mode="json")
+
+        if isinstance(data_email, (PayloadStatusConsolidate, PayloadStatusTrailer)):
+            events_dates: dict[str, dict[str, str | None] | None] = {
+                EventCategory.PICK_UP.value: None,
+                EventCategory.DEPARTURE.value: None,
+                EventCategory.DELAY.value: None,
+                EventCategory.MEX_INSPECCION.value: None,
+                EventCategory.CLEAR_MEX.value: None,
+                EventCategory.USA_INSPECCION.value: None,
+                EventCategory.CLEAR_USA.value: None,
+                EventCategory.SAFETY_YARD.value: None,
+                EventCategory.DELIVERY.value: None,
+            }
+            for e in data_email.events or []:
+                events_dates[e.category.value] = {
+                    "date": e.dateTime.strftime("%m/%d/%Y %H:%M"),
+                    "notes": e.notes,
+                }
+
+            context["events_dates"] = events_dates
+
+        template = self._jinja_env.get_template(type_template)
+
+        return template.render(**context)
+
+    def send_assignation(self, payload: PayloadAssginationNotificationEvent) -> None:
+        validated_emails = self._validate_emails(payload.target_email)
+        if not validated_emails or self._lambda_client is None:
+            return
+
+        subject = (
+            f"{payload.type_operation}: Assignation Notice: {payload.tracking_number}"
+        )
+
         try:
-            await fm.send_message(message)
-            print(f"📧 Notificación enviada a {recipient}")
+            html_body = self._preparate_template(payload)
+            logger.info(
+                "Preparando notificación de asignacion '%s' para referencia=%s a %d destinatarios",
+                payload.type_operation,
+                payload.customer_tracking,
+                len(validated_emails),
+            )
+            self._lambda_client.send_notice(
+                to=validated_emails, subject=subject, html=html_body
+            )
+
         except Exception as e:
-            print(f"❌ Error al enviar email: {e}")
-import asyncio
+            logger.exception(
+                "Error al enviar notificación de asignación vía Lambda para tag=%s",
+                payload.tag,
+            )
+            _report_email_failure(e, f"asignación {payload.tracking_number}")
 
-async def send_templated_email():
-    # 1. Simular la configuración
-    config = EmailConfig() # Asegúrate de que cargue los datos de Mailhog
+    def send_status(
+        self, payload: PayloadStatusTrailer | PayloadStatusConsolidate
+    ) -> None:
+        validated_emails = self._validate_emails(payload.target_email)
+        if not validated_emails or self._lambda_client is None:
+            return
 
-    # 2. Instanciar el servicio
-    service = EmailService(config)
+        subject = f"{payload.type_operation}: Shipment Notice Reference {payload.tracking_number}"
 
-    shipment = {
-        "track_num" : "tr1234567",
-        "shipment_num" : "92B1234567"
-    }
-    await service.send_notification(
-        subject="STATUS UPDATE",
-        recipient="rolando@ejemplo.com",
-        body=shipment
-    )
+        try:
+            html_body = self._preparate_template(payload)
+            logger.info(
+                "Preparando notificación de estatus '%s' para referencia=%s a %d destinatarios",
+                payload.type_operation,
+                payload.customer_tracking,
+                len(validated_emails),
+            )
 
-if __name__ == "__main__":
-    asyncio.run(send_templated_email())
+            self._lambda_client.send_notice(
+                to=validated_emails, subject=subject, html=html_body
+            )
+
+        except Exception as e:
+            logger.exception(
+                "Error sending status notification for tracking=%s",
+                payload.tracking_number,
+            )
+            _report_email_failure(e, f"estatus {payload.tracking_number}")
