@@ -367,4 +367,4 @@ backups/*.sql.gz
 !deploy/defaults.env
 *.db
 *.sqbpro
-*.sql
+*/*.sql
