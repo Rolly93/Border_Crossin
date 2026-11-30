@@ -1,68 +1,89 @@
-import { useState } from 'react';
-import { Table } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import { Shipment } from '@/features/shipments/types/Shipment';
-import ShipmentRow from './ShipmentRow';
-import { shipmentService } from '@/features/shipments/service/shipmentService';
-import { useTranslation } from 'react-i18next';
-import { EmbarqueModal } from './EmbarqueModalProps';
+/** @format */
+
+import { useState } from "react";
+import { Alert, Table, Text } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
+import { useDisclosure } from "@mantine/hooks";
+import { ShipmentRow } from "./ShipmentRow";
+import { useTranslation } from "react-i18next";
+import { EmbarqueModal } from "./EmbarqueModalProps";
+import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
+import { TShipmentResponse, TShipmentUpdate } from "../hooks/useShipments";
 
 interface ShipmentTableProps {
-  shipments: Shipment[];
+  shipments: TShipmentResponse[];
   loading: boolean;
   error: string | null;
-  updateLocalShipment: (id: number, data: Shipment) => void;
+  onUpdateShipment: (id: number, data: TShipmentUpdate) => Promise<unknown>;
+  onLastElement?: (node: HTMLTableRowElement | null) => void;
 }
 
-export default function ShipmentTable({ shipments, loading, error, updateLocalShipment }: ShipmentTableProps) {
-  const { t, i18n } = useTranslation()
+export default function ShipmentTable({
+  shipments,
+  loading,
+  error,
+  onUpdateShipment,
+  onLastElement,
+}: ShipmentTableProps) {
+  const { t } = useTranslation();
   const [opened, { open, close }] = useDisclosure(false);
-  const [selectedElement, setSelectedElement] = useState<Shipment | null>(null);
+  const [selectedElement, setSelectedElement] =
+    useState<TShipmentResponse | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleRowDoubleClick = (element: Shipment): void => {
+  const handleRowDoubleClick = (element: TShipmentResponse): void => {
     setSelectedElement(element);
 
     open();
   };
 
-
-  const handleUpdateSubmit = async (updatedValues: Shipment) => {
+  const handleUpdateSubmit = async (updatedValues: TShipmentUpdate) => {
     try {
       setIsSaving(true);
-      await shipmentService.update(updatedValues.id, updatedValues);
 
-      updateLocalShipment(updatedValues.id, updatedValues);
-
+      await onUpdateShipment(updatedValues.id, updatedValues);
       close();
     } catch (err) {
-      console.error("Error saving:", err);
+      notifications.show({
+        title: "No se pudo actualizar el embarque",
+        message: err instanceof Error ? err.message : "Ocurrió un error",
+        color: "red",
+      });
     } finally {
       setIsSaving(false);
     }
   };
 
-
-
+  const COLUMN_COUNT = 19;
+  const isEmpty = !loading && !error && shipments.length === 0;
 
   return (
     <>
-      <Table.ScrollContainer minWidth={1400} maxHeight={500} >
+      {error && (
+        <Alert color="red" title="No se pudieron cargar los embarques" mb="sm">
+          {error}
+        </Alert>
+      )}
+      <Table.ScrollContainer minWidth={1400} maxHeight={500} h={500}>
         <Table
           highlightOnHover
-          horizontalSpacing={'md'}
-          verticalSpacing={'sm'}
-          layout='fixed' >
+          horizontalSpacing="md"
+          verticalSpacing="sm"
+          layout="fixed">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th w={100}>{t('shipment.table.trackingNumber')}</Table.Th>
-              <Table.Th w={130} >{t('shipment.table.customer_tracking')}</Table.Th>
-              <Table.Th w={120} >{t('shipment.table.trailer')}</Table.Th>
-              <Table.Th w={100} >Tractosr</Table.Th>
-              <Table.Th w={180} >Cliente</Table.Th>
-              <Table.Th w={140} >Tipo Operacion</Table.Th>
-              <Table.Th w={160} >Origen</Table.Th>
-              <Table.Th w={160} >Destino</Table.Th>
+              <Table.Th w={100}>{t("shipment.table.trackingNumber")}</Table.Th>
+              <Table.Th w={130}>
+                {t("shipment.table.customer_tracking")}
+              </Table.Th>
+              <Table.Th w={120}>{t("shipment.table.trailer")}</Table.Th>
+              <Table.Th w={120}>Cliente</Table.Th>
+              <Table.Th w={100}>Tractor</Table.Th>
+              <Table.Th w={180}>asignacion</Table.Th>
+
+              <Table.Th w={140}>Tipo Operacion</Table.Th>
+              <Table.Th w={160}>Origen</Table.Th>
+              <Table.Th w={160}>Destino</Table.Th>
 
               <Table.Th w={140}>Recoleccion</Table.Th>
               <Table.Th w={140}>Salida de Patio</Table.Th>
@@ -80,13 +101,35 @@ export default function ShipmentTable({ shipments, loading, error, updateLocalSh
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            <ShipmentRow shipments={shipments}
-              loading={loading}
-              error={error}
-              onRowDoubleClick={handleRowDoubleClick} />
+            {loading && shipments.length === 0 ? (
+              <TableSkeletonRows rows={5} columns={15} />
+            ) : (
+              shipments.map((shipment, index) => {
+                const isLastElement = shipments.length === index + 1;
+                return (
+                  <ShipmentRow
+                    ref={isLastElement ? onLastElement : null}
+                    key={shipment.id}
+                    shipment={shipment}
+                    onRowDoubleClick={handleRowDoubleClick}
+                  />
+                );
+              })
+            )}
+            {loading && shipments.length > 0 && (
+              <TableSkeletonRows rows={3} columns={15} />
+            )}
+            {isEmpty && (
+              <Table.Tr>
+                <Table.Td colSpan={COLUMN_COUNT}>
+                  <Text size="sm" c="dimmed" ta="center" py="md">
+                    No hay embarques activos.
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            )}
           </Table.Tbody>
         </Table>
-
       </Table.ScrollContainer>
 
       <EmbarqueModal

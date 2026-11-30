@@ -1,23 +1,10 @@
+import { AxiosInstance } from "axios";
 import { createApiClient } from "@/service/api";
-import { IBaseService } from "./IBaseService";
 
-export abstract class BaseApiService<T extends { id?: number }> implements IBaseService<T> {
-  protected api = createApiClient(import.meta.env.VITE_API_URL)
-  constructor(protected resourcePath: string) { }
+export abstract class BaseApiService {
+  protected api: AxiosInstance;
 
-  async getAll(): Promise<T[]> {
-    const response = await this.api.get<T[]>(`/${this.resourcePath}/`);
-    return response.data
-
+  constructor(protected resourcePath: string) {
+    this.api = createApiClient();
   }
-  async update(id: number, data: T): Promise<T> {
-    const response = await this.api.put<T>(`/${this.resourcePath}/${id}/update/`, data)
-    return response.data
-  }
-  async insert(data: T): Promise<T> {
-    const response = await this.api.post<T>(`/${this.resourcePath}/create`, data)
-
-    return response.data
-  }
-
 }

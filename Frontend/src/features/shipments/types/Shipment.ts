@@ -1,41 +1,49 @@
+/** @format */
 
+import { IBaseService } from "@/components/service/IBaseService";
+import {
+  TShipmentResponse,
+  TShipmentUpdate,
+  TShipmentRequest,
+  TEventCategory,
+  TConsolidateGuideItemResponse,
+  TShipmentPaginate,
+  TShipmentUpdateResponse,
+  TTypeOperation,
+  TServiceType,
+} from "../hooks/useShipments";
 
-export interface Shipment extends ShipmentCreate {
-    id: number;
-    status?: string;
-    events: ShipmentEvent[];
+export interface EventFieldConfig {
+  key: TEventCategory;
+  showNotes?: boolean;
+  maxNotesLength?: number;
+  notesLable?: string;
 }
 
-
-
-export interface ShipmentEvent {
-    category: EventCategory;
-    dateTime: Date | null;
-    notes?: string;
-}
-export type EventCategory =
-    | "pick_up"
-    | "departure"
-    | "delay"
-    | "mex_inspeccion"
-    | "clear_mex"
-    | "usa_inspeccion"
-    | "clear_usa"
-    | "safety_yard"
-    | "deliver";
-
-
-export interface ShipmentCreate {
-
-    tracking_number: string;
-    customer_tracking: string;
-    cliente: string;
-    truck: string;
-    vehicle_type: string;
-    trailer: string;
-    origen: string,
-    destino: string,
-    type_operation: string,
-
+export interface TShipmentCreateFormValues {
+  tracking_number: string;
+  customer_tracking: string;
+  type_operation: TTypeOperation;
+  service_type: TServiceType;
+  cliente: string;
+  truck: string;
+  trailer_number: string;
+  seal: string;
+  plates: string;
+  state: string;
+  consolidate_guide: TConsolidateGuideItemResponse[];
+  origen: string;
+  destination: string;
 }
 
+export interface IShipmentService extends IBaseService<
+  TShipmentResponse,
+  TShipmentUpdate,
+  TShipmentRequest,
+  TShipmentUpdateResponse
+> {
+  insert(data: TShipmentRequest): Promise<TShipmentResponse>;
+  getPaginated(page: number, limit: number): Promise<TShipmentPaginate>;
+  update(id: number, data: TShipmentUpdate): Promise<TShipmentUpdateResponse>;
+  delete(id: number): Promise<TShipmentResponse>;
+}

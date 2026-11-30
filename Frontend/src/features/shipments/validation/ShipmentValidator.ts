@@ -1,95 +1,82 @@
-import { EventCategory, Shipment } from "@/features/shipments/types/Shipment";
+/** @format */
 
-const EVENT_SEQUENCE_ORDER: EventCategory[] = [
-  "pick_up",
-  "departure",
-  "delay",
-  "mex_inspeccion",
-  "clear_mex",
-  "usa_inspeccion",
-  "clear_usa",
-  "safety_yard",
-  "deliver"
-]
+import { getEventSequence } from "../domain/shipmentModel";
+import { TEventCategory, TShipmentEvent } from "../hooks/useShipments";
 
-const REQUIERE_EVENTS = new Set<EventCategory>([
+const REQUIERE_EVENTS = new Set<TEventCategory>([
   "pick_up",
   "departure",
   "clear_mex",
   "clear_usa",
-  "deliver"
-])
+  "deliver",
+]);
+type TValidatorInput = {
+  tracking_number?: string;
+  customer_tracking?: string;
+  truck?: string;
+  origen?: string;
+  destination?: string;
+  type_operation?: string;
+  events?: TShipmentEvent[] | null;
+};
+
 export class ShipmentValidator {
-
-  private data: Partial<Shipment>;
-  constructor(formData: Partial<Shipment>) {
+  private data: TValidatorInput;
+  constructor(formData: TValidatorInput) {
     this.data = formData;
   }
 
-  private get client() { return this.data.cliente?.trim().toLocaleUpperCase() || ''; }
-  private get tracking() { return this.data.customer_tracking?.trim().toLocaleUpperCase() || ''; }
-  private get opretationType() { return this.data.type_operation?.trim().toLocaleUpperCase() || ''; }
-  /**
-   * validateCliente
-   */
-  public validateCliente(): string | null {
-    if (!this.client) return 'Este campo no puede estar Vacio'
-    if (this.client.length < 3) return 'Nombre de cliente invalido'
-
-    return null
+  /** Orden cronológico esperado: depende del sentido (north/southbound). */
+  private get eventSequence(): TEventCategory[] {
+    return getEventSequence(this.data.type_operation);
   }
-  /**
-   * validateCustomertracking    */
-  public validateCustomertracking(): string | null {
-
-    if (this.client === 'EXPEDITORS') {
-      if (!this.tracking) return 'Referencia del cliente requerida'
-      if (this.opretationType === 'IMPORTACION' && !this.tracking.startsWith('12B')) {
-        return 'Referecia de Expeditors empieza con "12B" para importaciones'
-      }
-      if (this.opretationType === 'EXPORTACION' && !this.tracking.startsWith('82B') && !this.tracking.startsWith('92B')) {
-        return 'Referecia de Expeditors empieza con "82B" o "92B" para Exportacion'
-      }
-      if (this.tracking.length !== 10) { return 'Referecia de Expeditors debe de contener 10 Characters' }
-    }
-    return null
-  }
-
 
   public validateTrackingNumber(): string | null {
-    return (this.data.tracking_number?.trim().length || 0) < 5 ? 'No. Embarque Invalido' : null;
+    return (this.data.tracking_number?.trim().length || 0) < 5
+      ? "No. Embarque Invalido"
+      : null;
+  }
+
+  public validateCustomerTracking(): string | null {
+    return (this.data.customer_tracking?.trim().length || 0) < 5
+      ? "No. Cliente Invalido"
+      : null;
   }
 
   public validateTruck(): string | null {
-    return (this.data.truck?.trim().length || 0) < 2 ? 'Undiad Invalida' : null;
+    return (this.data.truck?.trim().length || 0) === 0
+      ? "Undiad Invalida"
+      : null;
   }
 
   public validateOrigin(): string | null {
-    return (this.data.origen?.trim().length || 0) < 5 ? 'Origen Invalido' : null;
+    return (this.data.origen?.trim().length || 0) < 5
+      ? "Origen Invalido"
+      : null;
   }
 
   public validateDestination(): string | null {
-    return (this.data.destino?.trim().length || 0) < 3 ? 'Destino Invalido' : null;
-  }
-
-  public validateTrailer(): string | null {
-    return (this.data.trailer?.trim().length || 0) < 3 ? 'Trailer Invalido' : null;
+    return (this.data.destination?.trim().length || 0) < 3
+      ? "Destino Invalido"
+      : null;
   }
 
   public validateTypeOperation(): string | null {
-    return (this.data.type_operation?.trim().length || 0) < 3 ? 'Pick Southbound or Northbound' : null;
+    return (this.data.type_operation?.trim().length || 0) < 3
+      ? "Pick Southbound or Northbound"
+      : null;
   }
   public validateEventChronology(): Record<string, string> {
-
     const currentEvents = this.data?.events || [];
 
     return {
       ...this.ValidateMissingRequiereEvents(currentEvents),
-      ...this.validateChronologicalOrder(currentEvents)
-
-    }
+      ...this.validateChronologicalOrder(currentEvents),
+    };
   }
-  private validateChronologicalOrder(currentEvents: any[]): Record<string, string> {
+  private validateChronologicalOrder(
+    currentEvents: any[],
+  ): Record<string, string> {
     const errors: Record<string, string> = {};
 
     if (!currentEvents || !Array.isArray(currentEvents)) {
@@ -97,12 +84,14 @@ export class ShipmentValidator {
     }
 
     const activeEvents = currentEvents
-      .filter((event): event is typeof event & { dateTime: string | Date } =>
-        !!event.dateTime && !!event.category
+      .filter(
+        (event): event is typeof event & { dateTime: string | Date } =>
+          !!event.dateTime && !!event.category,
       )
       .sort((a, b) => {
-        const indexA = EVENT_SEQUENCE_ORDER.indexOf(a.category as EventCategory);
-        const indexB = EVENT_SEQUENCE_ORDER.indexOf(b.category as EventCategory);
+        const sequence = this.eventSequence;
+        const indexA = sequence.indexOf(a.category as TEventCategory);
+        const indexB = sequence.indexOf(b.category as TEventCategory);
         return indexA - indexB;
       });
 
@@ -113,12 +102,17 @@ export class ShipmentValidator {
       const currentDate = new Date(currentEvent.dateTime!).getTime();
       const nextDate = new Date(nextEvent.dateTime!).getTime();
 
-      if (isNaN(currentDate) || isNaN(nextDate)) continue;
+      if (isNaN(currentDate) || isNaN(nextDate)) {
+        continue;
+      }
 
       if (nextDate < currentDate) {
-        const realIndex = currentEvents.findIndex(e => e.category === nextEvent.category);
+        const realIndex = currentEvents.findIndex(
+          (e) => e.category === nextEvent.category,
+        );
         if (realIndex !== -1) {
-          errors[`events.${realIndex}.dateTime`] = `Evento "${this.FieldsName(nextEvent.category)}" no puede ser antes "${this.FieldsName(currentEvent.category)}"`;
+          errors[`events.${realIndex}.dateTime`] =
+            `Evento "${this.FieldsName(nextEvent.category)}" no puede ser antes "${this.FieldsName(currentEvent.category)}"`;
         }
       }
     }
@@ -126,7 +120,9 @@ export class ShipmentValidator {
     return errors;
   }
 
-  private ValidateMissingRequiereEvents(currentEvents: any[]): Record<string, string> {
+  private ValidateMissingRequiereEvents(
+    currentEvents: any[],
+  ): Record<string, string> {
     const errors: Record<string, string> = {};
 
     if (!currentEvents || !Array.isArray(currentEvents)) {
@@ -139,9 +135,10 @@ export class ShipmentValidator {
       eventMap.set(event.category, dateVal);
     }
 
+    const sequence = this.eventSequence;
     let latestFillIndex = -1;
-    for (let i = EVENT_SEQUENCE_ORDER.length - 1; i >= 0; i--) {
-      const category = EVENT_SEQUENCE_ORDER[i];
+    for (let i = sequence.length - 1; i >= 0; i--) {
+      const category = sequence[i];
       if (eventMap.get(category)) {
         latestFillIndex = i;
         break;
@@ -150,16 +147,19 @@ export class ShipmentValidator {
 
     if (latestFillIndex !== -1) {
       for (let i = 0; i < latestFillIndex; i++) {
-        const category = EVENT_SEQUENCE_ORDER[i];
+        const category = sequence[i];
         const isRequire = REQUIERE_EVENTS.has(category);
         const hasDate = !!eventMap.get(category);
 
         if (isRequire && !hasDate) {
-          const latestCategoryFilled = EVENT_SEQUENCE_ORDER[latestFillIndex];
-          const realIndex = currentEvents.findIndex(e => e.category === latestCategoryFilled);
+          const latestCategoryFilled = sequence[latestFillIndex];
+          const realIndex = currentEvents.findIndex(
+            (e) => e.category === latestCategoryFilled,
+          );
 
           if (realIndex !== -1) {
-            errors[`events.${realIndex}.dateTime`] = `No puedes registrar "${this.FieldsName(latestCategoryFilled)}" si hace falta llenar el campo obligatorio anterior "${this.FieldsName(category)}"`;
+            errors[`events.${realIndex}.dateTime`] =
+              `No puedes registrar "${this.FieldsName(latestCategoryFilled)}" si hace falta llenar el campo obligatorio anterior "${this.FieldsName(category)}"`;
           }
         }
       }
@@ -168,56 +168,39 @@ export class ShipmentValidator {
     return errors;
   }
 
-  private FieldsName(fieldNAme: string): string {
-    switch (fieldNAme) {
+  private FieldsName(fieldName: string): string {
+    let displayName = fieldName;
+    switch (fieldName) {
       case "pick_up":
-        fieldNAme = " Recoleccion"
-
+        displayName = " Recoleccion";
         break;
-
       case "departure":
-        fieldNAme = " Salida de patio"
-
+        displayName = " Salida de patio";
         break;
-
       case "delay":
-        fieldNAme = " retraso"
-
+        displayName = " retraso";
         break;
-
       case "mex_inspeccion":
-        fieldNAme = " inspeccion Mexican"
-
+        displayName = " inspeccion Mexican";
         break;
-
       case "clear_mex":
-        fieldNAme = "Liberacion Aduana Mexicana"
-
+        displayName = "Liberacion Aduana Mexicana";
         break;
-
       case "usa_inspeccion":
-        fieldNAme = "Inspeccion Aduana Usa"
-
+        displayName = "Inspeccion Aduana Usa";
         break;
-
       case "clear_usa":
-        fieldNAme = "Liberacion Aduana Americana"
-
+        displayName = "Liberacion Aduana Americana";
         break;
-
       case "safety_yard":
-        fieldNAme = "Resguardo de yarda"
-
+        displayName = "Resguardo de yarda";
         break;
-
       case "deliver":
-        fieldNAme = "Entrega"
-
+        displayName = "Entrega";
         break;
-
       default:
         break;
     }
-    return fieldNAme
+    return displayName;
   }
 }

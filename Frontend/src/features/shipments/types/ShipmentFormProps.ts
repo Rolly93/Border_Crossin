@@ -1,7 +1,12 @@
-import { Shipment } from '@/features/shipments/types/Shipment';
+/** @format */
+
+import { TShipmentResponse } from "../hooks/useShipments";
+import { TShipmentCreateFormValues } from "./Shipment";
 
 export interface ShipmentFormProps {
-  initialData?: Partial<Shipment>;
-  onSubmit: (values: Omit<Shipment, 'id' | 'events'>) => void;
+  initialData?: TShipmentResponse;
+  opened: boolean;
+  /** Debe rechazar (throw) si el backend falla, para que el formulario muestre el error. */
+  onSubmit: (values: TShipmentCreateFormValues) => Promise<void>;
   onCancel: () => void;
 }

@@ -1,64 +1,104 @@
-// pages/Home.page.tsx
-import Headers from '@/components/Header/Header';
-import { Container } from '@mantine/core';
+/** @format */
 
+import Headers from "@/components/Header/Header";
+import { Container, Stack, Title, Text } from "@mantine/core";
 
-import { useShipments } from '@/hooks/useShipments';
-import { Shipment } from '@/types/Shipment';
-import { useMemo, useState } from 'react';
-import { shipmentService } from '@/features/shipments/service/shipmentService';
-import ShipmentTable from '@/features/shipments/components/ShipmentTable';
+import { useShipments } from "@/features/shipments/hooks/useShipments";
+import { useCallback, useMemo, useRef, useState } from "react";
+import ShipmentTable from "@/features/shipments/components/ShipmentTable";
+import { TShipmentCreateFormValues } from "@/features/shipments/types/Shipment";
+import { ShipmentModel } from "@/features/shipments/domain/shipmentModel";
 
-export function DashBoard() {
-
-  const { shipments, loading, error, updateLocalShipment, addLocalShipment } = useShipments();
+function DashBoard() {
+  const {
+    shipments,
+    loading,
+    error,
+    addShipment,
+    updateShipment,
+    hasMore,
+    fetchNextPage,
+  } = useShipments();
   const [isCreating, setIsCreating] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
+  const observer = useRef<IntersectionObserver | null>(null);
 
   const filterShipments = useMemo(() => {
     const query = search.toLocaleLowerCase().trim();
-    if (!query) return shipments;
+    if (!query) {
+      return shipments;
+    }
 
-    return (shipments.filter((shipment) => {
+    return shipments.filter((shipment) => {
       return (
-        shipment.status?.toString().toLocaleLowerCase().includes(query) ||
         shipment.cliente?.toString().toLocaleLowerCase().includes(query) ||
-        shipment.trailer?.toString().toLocaleLowerCase().includes(query) ||
+        shipment.tracking_number?.toString().toLocaleLowerCase().includes(query) ||
         shipment.truck?.toString().toLocaleLowerCase().includes(query)
       );
-    }));
-  }, [search, shipments])
+    });
+  }, [search, shipments]);
 
-  const handleCreateSubmit = async (newValues: Shipment) => {
+  const lastElementRef = useCallback(
+    (node: HTMLTableRowElement | null) => {
+      if (loading || search.trim().length > 0) {
+        return;
+      }
+
+      if (observer.current) {
+        observer.current.disconnect();
+      }
+
+      observer.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasMore) {
+          fetchNextPage();
+        }
+      });
+
+      if (node) {
+        observer.current.observe(node);
+      }
+    },
+    [loading, hasMore, fetchNextPage, search],
+  );
+
+  // Se espera la respuesta: si el backend rechaza, el error sube hasta el
+  // formulario (que lo muestra) y el modal no se cierra.
+  const handleCreateSubmit = async (newValues: TShipmentCreateFormValues) => {
+    setIsCreating(true);
     try {
-      setIsCreating(true);
-
-      const shipmentToSave = await shipmentService.insert({ ...newValues })
-      await shipmentService.update(shipmentToSave.id, shipmentToSave);
-
-      addLocalShipment(shipmentToSave);
-
-    } catch (err) {
-      console.error("Error creating shipment:", err);
+      await addShipment(ShipmentModel.toCreatePayloads(newValues));
     } finally {
       setIsCreating(false);
     }
   };
 
   return (
-    <Container size="responsive">
+    <Container size="xl">
+      <Stack gap="md" mb="lg">
+        <Title order={3} fw={800} c="navy">
+          Dashboard
+        </Title>
+        <Text size="sm" c="slate">
+          Seguimiento de envíos en tiempo real
+        </Text>
+      </Stack>
+
       <Headers
         onAddShipment={handleCreateSubmit}
         isCreating={isCreating}
         searchValue={search}
-        onSearchChange={setSearch} />
+        onSearchChange={setSearch}
+      />
 
       <ShipmentTable
         shipments={filterShipments}
         loading={loading}
         error={error}
-        updateLocalShipment={updateLocalShipment}
+        onUpdateShipment={updateShipment}
+        onLastElement={lastElementRef}
       />
     </Container>
   );
 }
+
+export default DashBoard;

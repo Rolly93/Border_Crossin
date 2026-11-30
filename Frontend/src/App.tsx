@@ -1,14 +1,16 @@
-import '@mantine/core/styles.css';
-import { MantineProvider } from '@mantine/core';
-import { Router } from './Router';
-import { theme } from './theme';
-import { Notifications } from '@mantine/notifications';
+/** @format */
+
+import "@mantine/core/styles.css";
+import { Router } from "./Router";
+import { Notifications } from "@mantine/notifications";
+import { EnvironmentBanner } from "./components/ui/EnvironmentBanner";
 
 export default function App() {
   return (
-    <MantineProvider theme={theme}>
-      <Notifications/>
+    <>
+      <Notifications />
       <Router />
-    </MantineProvider>
+      <EnvironmentBanner />
+    </>
   );
 }

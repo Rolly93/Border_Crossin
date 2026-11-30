@@ -1,49 +1,37 @@
 import { SimpleGrid } from "@mantine/core";
-import {
-  IconBuilding,
-  IconCheck,
-  IconMail,
-  IconFileText,
-} from "@tabler/icons-react";
+import { IconBuilding, IconMail, IconFileText } from "@tabler/icons-react";
 import ActionCard from "../../../components/ui/ActionCard";
-import { ICliente } from "@/features/clients/types/Cliente";
+import { TClientMetricsResponse } from "../hooks/useClients";
 
 interface ClientMetricsProps {
-  clients: ICliente[];
+  onMetrics: TClientMetricsResponse;
 }
 
-export function ClientMetrics({ clients }: ClientMetricsProps) {
-  const totalClient = clients.length;
-  const clientesActivos = clients.filter((c) => c.estatus).length;
-  const sftActivos = clients.filter((c) => c.estatus && c.sftService).length;
-  const emaiActivos = clients.filter((c) => c.estatus && c.emailService).length;
 
+export function ClientMetrics({ onMetrics }: ClientMetricsProps) {
+  const ontotal = {
+    totalClient: onMetrics.totalClients ?? 0,
+    totalEmail: onMetrics.emailService ?? 0,
+    sftpTotal: onMetrics.sftpService ?? 0
+  }
   return (
     <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
       <ActionCard
         title="Clientes Activos"
         icon={<IconBuilding size={20} />}
-        color=""
+        color="blue"
         statusText="Clientes"
-        metric={totalClient}
+        metric={ontotal.totalClient}
         metricLabel="Total de Clientes registrados"
       />
 
-      <ActionCard
-        title="Activos"
-        icon={<IconCheck size={20} />}
-        color="teal"
-        statusText="Clientes Activos"
-        metric={clientesActivos}
-        metricLabel="Activos"
-      />
 
       <ActionCard
         title="Email Notification"
         icon={<IconMail size={20} />}
         color="yellow"
         statusText="con Servicio de alertas Email"
-        metric={emaiActivos}
+        metric={ontotal.totalEmail}
         metricLabel="Activos"
       />
 
@@ -52,7 +40,7 @@ export function ClientMetrics({ clients }: ClientMetricsProps) {
         icon={<IconFileText size={20} />}
         color="grape"
         statusText="con conexion SFTP"
-        metric={sftActivos}
+        metric={ontotal.sftpTotal}
         metricLabel="Activos"
       />
     </SimpleGrid>

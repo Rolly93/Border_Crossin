@@ -1,30 +1,27 @@
-import { ICliente } from "@/features/clients/types/Cliente";
-import { Modal, TextInput, Button, Stack, Group, ScrollArea, Avatar, Text, ActionIcon, SimpleGrid } from "@mantine/core";
+import { Modal, TextInput, Stack, Group, ScrollArea, Avatar, Text, SimpleGrid, Alert } from "@mantine/core";
 import { useForm, isEmail } from "@mantine/form";
 import { useEffect, useState } from "react";
-import { IconFileText, IconMail, IconPlus, IconX } from "@tabler/icons-react";
+import { IconMail, IconPlus, IconX } from "@tabler/icons-react";
 import ActionCard from "../../../components/ui/ActionCard";
-import SftModal from "../../../components/Modal/SftModalProps";
-import { useDisclosure } from "@mantine/hooks";
-import { notifications } from "@mantine/notifications";
 import { AtomButton } from "@/components/atoms/AtomButton";
+import { AtmoAction } from "@/components/atoms/AtomActionIcon";
+import { TClientResponse } from "../hooks/useClients";
 
 interface ClienteModalProps {
-    onSelectClient: ICliente | null;
+    onSelectClient: TClientResponse | null;
     opened: boolean;
     onClose: () => void;
     onSave: (data: any) => void
+    onError?: string | null | string[];
+    onSetError: (v: any) => void
 }
 
-export default function ClientModalProps({ onSelectClient, opened, onClose, onSave }: ClienteModalProps) {
-    const [sftpOpened, { open: openSftp, close: closeSftp }] = useDisclosure(false);
+export default function ClientModalProps({ onSelectClient, opened, onClose, onSave, onError, onSetError }: ClienteModalProps) {
     const [newEmail, setNewEmail] = useState("");
     const [recipients, setRecipients] = useState<string[]>([]);
     const [emailError, setEmailError] = useState<string | null>(null);
-    const clientId = onSelectClient?.id
     const [service, setService] = useState({
         email: onSelectClient?.emailService,
-        sftp: onSelectClient?.sftService,
     });
 
     const form = useForm({
@@ -45,7 +42,7 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
         if (onSelectClient) {
             form.setValues({
                 companyName: onSelectClient.name || '',
-                phoneNumber: onSelectClient.telefono || ''
+                phoneNumber: onSelectClient.phonenumber || ''
             });
             const rawEmail = onSelectClient.email
             const loadedEmails = Array.isArray(rawEmail)
@@ -57,18 +54,17 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
             setRecipients(loadedEmails);
             setService({
                 email: Boolean(onSelectClient.emailService),
-                sftp: Boolean(onSelectClient.sftService)
             });
         }
 
         else {
             form.reset()
             setRecipients([]);
-            setService({ email: false, sftp: false });
+            setService({ email: false });
         }
 
 
-    }, [onSelectClient, opened]);
+    }, [opened, onSelectClient?.id]);
 
 
 
@@ -95,21 +91,22 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
     const handleRemoveRecipient = (emailToRemove: string) => {
         setRecipients(recipients.filter(email => email !== emailToRemove));
     };
+    const handleSubmit = async (values: typeof form.values) => {
 
-    const handleSubmit = (values: typeof form.values) => {
-        if (values.companyName) {
-            const finalData = {
-                ...values,
-                email: recipients,
-                sftService: service.sftp,
-                emailService: service.email
-            };
-            onSave(finalData)
+        if (!values.companyName) {
+            return;
         }
-        onClose();
-        return;
+        const finalData = {
+            ...values,
+            email: recipients,
+            emailService: service.email
+        };
+        try {
+            await onSave(finalData)
+            onClose();
+        } catch (err: any) {
+        }
     };
-
 
     const toggleService = (key: keyof typeof service) => {
         setService((prev) => ({
@@ -119,33 +116,16 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
 
     };
 
-    function handelModal() {
-        if (service.sftp && onSelectClient?.id) { openSftp() }
-
-        else if (service.sftp && !onSelectClient?.id) {
-            notifications.show({
-                title: "Cliente no registrado",
-                message: "Debes de guardar primero la informacion del cliente antes de configurar la conezion SFTP",
-                color: 'warning'
-            })
-        }
-    }
-
     return (
         <>
 
             <Modal opened={opened} onClose={onClose} title={onSelectClient ? "Editar Cliente" : "Nuevo Cliente"} size="lg">
-                <SimpleGrid cols={{ base: 1, sm: 2, lg: 2 }} spacing={'md'}>
+                {onError && (
+                    <Alert color="red" mb="md" onClose={() => onSetError(null)} withCloseButton>
+                        {onError}
+                    </Alert>
+                )}                <SimpleGrid cols={{ base: 1, sm: 2, lg: 2 }} spacing="md">
 
-                    <ActionCard
-                        title="SFT Service"
-                        icon={<IconFileText size={20} />}
-                        color="grape"
-                        statusText={service.sftp ? "Activo" : "Inactivo"}
-                        onHandelModal={handelModal}
-                        onToggle={() => { toggleService('sftp'); }}
-                        checked={service.sftp}
-                    />
                     <ActionCard
                         title="Email Notification"
                         icon={<IconMail size={20} />}
@@ -160,7 +140,7 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
                 <form onSubmit={form.onSubmit(handleSubmit)}>
                     <Stack>
                         <TextInput
-                            label="Contact list name *"
+                            label="Company Name"
                             placeholder="Nombre de la empresa"
                             {...form.getInputProps('companyName')}
                         />
@@ -182,7 +162,9 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
                                     error={emailError}
                                     onChange={(e) => {
                                         setNewEmail(e.target.value);
-                                        if (emailError) setEmailError(null);
+                                        if (emailError) {
+                                            setEmailError(null);
+                                        }
                                     }}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter') {
@@ -191,13 +173,13 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
                                         }
                                     }}
                                 />
-                                <Button
+                                <AtomButton
                                     variant="default"
                                     leftSection={<IconPlus size={16} />}
                                     onClick={handleAddRecipient}
                                 >
                                     Add
-                                </Button>
+                                </AtomButton>
                             </Group>
                         </div>
 
@@ -214,13 +196,10 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
                                                     <Avatar color="blue" radius="xl" size="sm">{initial}</Avatar>
                                                     <Text size="sm">{email}</Text>
                                                 </Group>
-                                                <ActionIcon
-                                                    variant="subtle"
+                                                <AtmoAction variant="subtle"
                                                     color="gray"
                                                     onClick={() => handleRemoveRecipient(email)}
-                                                >
-                                                    <IconX size={16} />
-                                                </ActionIcon>
+                                                    icon={IconX} />
                                             </Group>
                                         );
                                     })
@@ -236,10 +215,6 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
                     </Stack>
                 </form>
             </Modal>
-            <SftModal
-                clientId={clientId}
-                opened={sftpOpened}
-                onClose={closeSftp} />
         </>
     );
 }
