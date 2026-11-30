@@ -14,11 +14,10 @@ from config import environment
 
 environment.check()
 
-from sqlalchemy import func, inspect, select
-from sqlalchemy.orm import Session
-
 from database import engine
 from model.db_model import Base, Client, User
+from sqlalchemy import func, inspect, select
+from sqlalchemy.orm import Session
 
 
 def init_database():
