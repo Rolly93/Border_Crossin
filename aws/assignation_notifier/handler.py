@@ -67,9 +67,16 @@ def _services_for(headers: dict) -> set[str] | None:
 
     digest = hashlib.sha256(provided).hexdigest()
     try:
-        for tenant in json.loads(os.environ.get("TENANTS") or "{}").values():
+        tenants = json.loads(os.environ.get("TENANTS") or "{}")
+        for tenant in tenants.values():
             if hmac.compare_digest(digest, tenant["key_sha256"]):
                 return set(tenant.get("services", []))
+        # Solo el inicio del hash (nunca la llave), para compararlo con TENANTS.
+        logger.warning(
+            "Llave rechazada: hash %s..., empresas en TENANTS: %d",
+            digest[:8],
+            len(tenants),
+        )
     except (ValueError, KeyError, TypeError, AttributeError):
         logger.error("La variable TENANTS no tiene el formato esperado")
     return None
@@ -94,7 +101,9 @@ def _send_email(body: dict) -> dict:
         or not isinstance(html_body, str)
         or not html_body.strip()
     ):
-        return _response(400, {"error": "Faltan datos obligatorios: to (lista), subject, html"})
+        return _response(
+            400, {"error": "Faltan datos obligatorios: to (lista), subject, html"}
+        )
     if len(to) > MAX_RECIPIENTS:
         return _response(400, {"error": f"Máximo {MAX_RECIPIENTS} destinatarios"})
 
@@ -115,11 +124,17 @@ def _send_email(body: dict) -> dict:
             },
         )
     except ClientError as exc:
-        return _response(502, {"error": "Error al enviar correo en SES", "detail": str(exc)})
+        return _response(
+            502, {"error": "Error al enviar correo en SES", "detail": str(exc)}
+        )
 
     return _response(
         200,
-        {"status": "sent", "message_id": ses_response.get("MessageId"), "recipients": to},
+        {
+            "status": "sent",
+            "message_id": ses_response.get("MessageId"),
+            "recipients": to,
+        },
     )
 
 
@@ -131,7 +146,10 @@ def _post_meta(url: str, payload: dict, token: str) -> dict:
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=META_TIMEOUT) as response:
@@ -141,6 +159,8 @@ def _post_meta(url: str, payload: dict, token: str) -> dict:
 def _meta_error(exc: urllib.error.HTTPError) -> str:
     try:
         error = json.loads(exc.read())["error"]
+        if error.get("code") == 190:  # el texto de Meta puede incluir el token
+            return "190: token de WhatsApp inválido o vencido"
         return f"{error.get('code')}: {error.get('message')}"
     except (ValueError, KeyError, TypeError, AttributeError):
         return f"HTTP {exc.code}"
@@ -153,7 +173,9 @@ def _send_whatsapp(body: dict) -> dict:
         or len(params) != WHATSAPP_PARAMS
         or not all(isinstance(p, str) for p in params)
     ):
-        return _response(400, {"error": f"params debe ser una lista de {WHATSAPP_PARAMS} textos"})
+        return _response(
+            400, {"error": f"params debe ser una lista de {WHATSAPP_PARAMS} textos"}
+        )
 
     names = (
         "WHATSAPP_TOKEN",
@@ -162,7 +184,9 @@ def _send_whatsapp(body: dict) -> dict:
         "WHATSAPP_API_VERSION",
         "SUPPORT_WHATSAPP_TO",
     )
-    token, phone_id, template, version, to = (os.environ.get(n, "").strip() for n in names)
+    token, phone_id, template, version, to = (
+        os.environ.get(n, "").strip() for n in names
+    )
     if not all((token, phone_id, template, version, to)):
         return _response(500, {"error": "WhatsApp no configurado en la Lambda"})
 
@@ -173,23 +197,30 @@ def _send_whatsapp(body: dict) -> dict:
         "type": "template",
         "template": {
             "name": template,
-            "language": {"code": os.environ.get("WHATSAPP_TEMPLATE_LANG", "").strip() or "es_MX"},
+            "language": {
+                "code": os.environ.get("WHATSAPP_TEMPLATE_LANG", "").strip() or "es_MX"
+            },
             "components": [
                 {
                     "type": "body",
-                    "parameters": [{"type": "text", "text": _clean_param(p)} for p in params],
+                    "parameters": [
+                        {"type": "text", "text": _clean_param(p)} for p in params
+                    ],
                 }
             ],
         },
     }
     try:
-        result = _post_meta(f"https://graph.facebook.com/{version}/{phone_id}/messages", payload, token)
+        result = _post_meta(
+            f"https://graph.facebook.com/{version}/{phone_id}/messages", payload, token
+        )
     except urllib.error.HTTPError as exc:
         detail = _meta_error(exc)
         logger.error("Meta rechazó el mensaje: %s", detail)
         return _response(502, {"error": "Meta rechazó el mensaje", "detail": detail})
-    except (OSError, ValueError):
-        logger.exception("No se pudo conectar con Meta")
+    except (OSError, ValueError) as exc:
+        # Sin traza: el texto de la excepción puede incluir el token.
+        logger.error("No se pudo conectar con Meta: %s", type(exc).__name__)
         return _response(502, {"error": "No se pudo conectar con Meta"})
 
     messages = result.get("messages") or [{}]
