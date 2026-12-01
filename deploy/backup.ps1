@@ -10,6 +10,12 @@ try {
     $file = New-Backup 'diario'
     Remove-OldBackups 'diario' $Keep
     Add-Content -LiteralPath (Join-Path $script:Backups 'respaldos.log') -Value "$(Get-Date -Format s) OK $file"
+    # Renueva HTTPS si esta por vencer o cambio la IP. Un problema aqui no afecta el respaldo.
+    $renew = Join-Path $script:Dir 'enable-https.ps1'
+    if ((Read-EnvFile $script:EnvFile)['HTTPS_PORT'] -and (Test-Path -LiteralPath $renew)) {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $renew -InstallDir $script:Dir -IfNeeded | Out-Host
+        if ($LASTEXITCODE -ne 0) { Add-Content -LiteralPath (Join-Path $script:Backups 'respaldos.log') -Value "$(Get-Date -Format s) AVISO no se pudo revisar el certificado HTTPS" }
+    }
     exit 0
 } catch {
     $message = $_.Exception.Message

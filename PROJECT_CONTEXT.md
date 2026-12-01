@@ -86,7 +86,7 @@ Prefer executable/config over prose. Key files:
 - `backend/service/shipment_dispatch_service.py`, `backend/service/sftp_sender.py`, `backend/service/sftp_service.py`, `backend/service/xml_service.py`, `backend/service/xml_factory.py`, `backend/service/email.py`, `backend/service/jwt_service.py`, `backend/service/notification_manager.py`
 - `backend/model/db_model.py`, `backend/database.py`, `backend/config/config.py`, `backend/utility/encryption.py`, `backend/deps/auth.py`, `backend/scripts/init_db.py`, `backend/scripts/seed_reference_rules.py`
 - `Frontend/package.json`, `Frontend/src/*`, `Frontend/src/types/api.d.ts`, `Frontend/vite.config.mjs`, `Frontend/oxlint.config.ts`, `Frontend/vitest.setup.mjs`
-- `docker-compose.yml`, `backend/Dockerfile`, `Frontend/Dockerfile`, `Frontend/nginx.conf`, `backend/.env.example`, `Frontend/.env.example`, `.env.example`, `README.md`, `erDiagram.mmd`. 
+- `docker-compose.yml`, `backend/Dockerfile`, `Frontend/Dockerfile`, `Frontend/nginx/`, `backend/.env.example`, `Frontend/.env.example`, `.env.example`, `README.md`, `erDiagram.mmd`. 
 
 ## Current repo state / stale notes
 

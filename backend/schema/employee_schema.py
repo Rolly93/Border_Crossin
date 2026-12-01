@@ -2,9 +2,19 @@ from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 from schema.cargo_schema import CargoTypeEnum
+from utility.field_crypto import SensitiveIn, SensitiveOut
+
+
+# Obligatorio para operadores; los usuarios (CSR) no llevan gafete.
+GafetId = Annotated[
+    SensitiveIn, StringConstraints(strip_whitespace=True, min_length=1, max_length=24)
+]
+LicenseNumber = Annotated[
+    SensitiveIn, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
+]
 
 
 class EmployeeBase(BaseModel):
@@ -15,7 +25,7 @@ class EmployeeBaseRequest(BaseModel):
     firstName: str
     lastName: str
     role: Literal[CargoTypeEnum.OPERADOR, CargoTypeEnum.CSR]
-    rfc: str
+    rfc: SensitiveIn
     # El formulario de alta no captura estos dos: por defecto, alta hoy y activo.
     hireDate: date = Field(default_factory=date.today)
     stillEmployee: bool = True
@@ -24,6 +34,7 @@ class EmployeeBaseRequest(BaseModel):
 
 class EmployeeBaseResponse(EmployeeBaseRequest):
     id: int
+    rfc: SensitiveOut
     hireDate: date
 
 
@@ -36,6 +47,7 @@ class BoosttrapAdmin(BaseModel):
 
 class EmployeeRequestDash(EmployeeBaseRequest):
     id: int
+    rfc: SensitiveOut
     status: str
     detail: str
     hireDate: date
@@ -51,9 +63,14 @@ class EmployeeUserRequest(EmployeeBaseRequest):
 
 class EmployeeDriverRequest(EmployeeBaseRequest):
     employeeType: Literal[CargoTypeEnum.OPERADOR] = CargoTypeEnum.OPERADOR
-    licenseNumber: str
+    licenseNumber: LicenseNumber
     licenseExpiration: date
-    gafetId: str
+    gafetId: GafetId
+
+
+class EmployeeUserUpdate(EmployeeUserRequest):
+    # Vacía = conservar la actual.
+    password: str | None = None
 
 
 class EmployeeRequest(EmployeeBase):
@@ -103,6 +120,7 @@ class PaginatedEmployeeResponse(BaseModel):
 
 class EmployeeUserResponse(EmployeeUserRequest):
     id: int
+    rfc: SensitiveOut
     # En la respuesta siempre vienen (el default solo aplica al alta).
     hireDate: date
     stillEmployee: bool
@@ -110,6 +128,10 @@ class EmployeeUserResponse(EmployeeUserRequest):
 
 class EmployeeDriverResponse(EmployeeDriverRequest):
     id: int
+    rfc: SensitiveOut
+    licenseNumber: SensitiveOut
+    # Registros antiguos pueden no tenerlo (vacío).
+    gafetId: SensitiveOut
     hireDate: date
     stillEmployee: bool
 
@@ -121,5 +143,10 @@ EmployeeResponseUnion = Annotated[
 
 EmployeeCreateUnion = Annotated[
     EmployeeUserRequest | EmployeeDriverRequest,
+    Field(discriminator="employeeType"),
+]
+
+EmployeeUpdateUnion = Annotated[
+    EmployeeUserUpdate | EmployeeDriverRequest,
     Field(discriminator="employeeType"),
 ]

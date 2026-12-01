@@ -4,6 +4,7 @@ uvicorn[standard]
 pywebview
 python-dotenv
 paramiko
+pynacl
 fastapi-mail
 fastapi-utils
 typing-inspect

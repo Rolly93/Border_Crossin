@@ -5,21 +5,23 @@ import { IconMail, IconPlus, IconX } from "@tabler/icons-react";
 import ActionCard from "../../../components/ui/ActionCard";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { AtmoAction } from "@/components/atoms/AtomActionIcon";
+import { getErrorMessage, getFieldErrors } from "@/components/utils/errorMessage";
 import { TClientResponse } from "../hooks/useClients";
 
 interface ClienteModalProps {
     onSelectClient: TClientResponse | null;
     opened: boolean;
     onClose: () => void;
-    onSave: (data: any) => void
-    onError?: string | null | string[];
-    onSetError: (v: any) => void
+    /** Debe rechazar (throw) si el backend falla, para que el formulario muestre el error. */
+    onSave: (data: any) => Promise<unknown>
 }
 
-export default function ClientModalProps({ onSelectClient, opened, onClose, onSave, onError, onSetError }: ClienteModalProps) {
+export default function ClientModalProps({ onSelectClient, opened, onClose, onSave }: ClienteModalProps) {
     const [newEmail, setNewEmail] = useState("");
     const [recipients, setRecipients] = useState<string[]>([]);
     const [emailError, setEmailError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
     const [service, setService] = useState({
         email: onSelectClient?.emailService,
     });
@@ -38,6 +40,8 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
 
         setNewEmail('');
         setEmailError(null);
+        setSubmitError(null);
+        form.clearErrors();
 
         if (onSelectClient) {
             form.setValues({
@@ -93,7 +97,8 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
     };
     const handleSubmit = async (values: typeof form.values) => {
 
-        if (!values.companyName) {
+        if (!values.companyName.trim()) {
+            form.setFieldError('companyName', 'Requerido');
             return;
         }
         const finalData = {
@@ -101,10 +106,22 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
             email: recipients,
             emailService: service.email
         };
+        setSubmitError(null);
+        setSubmitting(true);
         try {
             await onSave(finalData)
             onClose();
         } catch (err: any) {
+            const { name, phonenumber, ...others } = getFieldErrors(err);
+            form.setErrors({
+                ...(name && { companyName: name }),
+                ...(phonenumber && { phoneNumber: phonenumber }),
+            });
+            if ((!name && !phonenumber) || Object.keys(others).length > 0) {
+                setSubmitError(getErrorMessage(err, "No se pudo guardar el cliente"));
+            }
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -120,11 +137,12 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
         <>
 
             <Modal opened={opened} onClose={onClose} title={onSelectClient ? "Editar Cliente" : "Nuevo Cliente"} size="lg">
-                {onError && (
-                    <Alert color="red" mb="md" onClose={() => onSetError(null)} withCloseButton>
-                        {onError}
+                {submitError && (
+                    <Alert color="red" mb="md" onClose={() => setSubmitError(null)} withCloseButton>
+                        {submitError}
                     </Alert>
-                )}                <SimpleGrid cols={{ base: 1, sm: 2, lg: 2 }} spacing="md">
+                )}
+                <SimpleGrid cols={{ base: 1, sm: 2, lg: 2 }} spacing="md">
 
                     <ActionCard
                         title="Email Notification"
@@ -210,7 +228,7 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
                         <Group justify="flex-end" mt="md">
 
                             <AtomButton variant="default" onClick={onClose}>Cancel</AtomButton>
-                            <AtomButton type="submit" color="teal">Save</AtomButton>
+                            <AtomButton type="submit" color="teal" loading={submitting}>Save</AtomButton>
                         </Group>
                     </Stack>
                 </form>

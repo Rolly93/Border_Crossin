@@ -1,8 +1,9 @@
 /** @format */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Modal, Select, Stack, Text, Group } from "@mantine/core";
 import { AtomButton } from "@/components/atoms/AtomButton";
+import { getErrorMessage } from "@/components/utils/errorMessage";
 import { useOperators } from "@/features/employee/hook/useOperators";
 import { TUnitRespose } from "../hook/useUnits";
 
@@ -10,8 +11,8 @@ interface IUnitAssignModalProps {
   opened: boolean;
   unit: TUnitRespose | null;
   onClose: () => void;
-  onAssign: (unitId: number, driverId: number) => Promise<boolean>;
-  onRelease: (unitId: number) => Promise<boolean>;
+  onAssign: (unitId: number, driverId: number) => Promise<void>;
+  onRelease: (unitId: number) => Promise<void>;
 }
 
 export function UnitAssignModal({
@@ -24,32 +25,43 @@ export function UnitAssignModal({
   const { operators, loading, error } = useOperators(opened);
   const [driverId, setDriverId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (opened) {
+      setDriverId(null);
+      setSubmitError(null);
+    }
+  }, [opened, unit?.id]);
 
   if (!unit) {
     return null;
   }
 
-  const handleAssign = async () => {
-    if (!driverId) {
-      return;
-    }
+  const run = async (action: () => Promise<void>, fallback: string) => {
     setSubmitting(true);
-    const ok = await onAssign(unit.id, Number(driverId));
-    setSubmitting(false);
-    if (ok) {
-      setDriverId(null);
+    setSubmitError(null);
+    try {
+      await action();
       onClose();
+    } catch (err) {
+      setSubmitError(getErrorMessage(err, fallback));
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleRelease = async () => {
-    setSubmitting(true);
-    const ok = await onRelease(unit.id);
-    setSubmitting(false);
-    if (ok) {
-      onClose();
+  const handleAssign = () => {
+    if (driverId) {
+      run(
+        () => onAssign(unit.id, Number(driverId)),
+        "No se pudo asignar el operador",
+      );
     }
   };
+
+  const handleRelease = () =>
+    run(() => onRelease(unit.id), "No se pudo liberar la unidad");
 
   const canAssign = unit.status === "ACTIVA";
 
@@ -65,6 +77,15 @@ export function UnitAssignModal({
         </Text>
 
         {error && <Alert color="red">{error}</Alert>}
+
+        {submitError && (
+          <Alert
+            color="red"
+            withCloseButton
+            onClose={() => setSubmitError(null)}>
+            {submitError}
+          </Alert>
+        )}
 
         {!canAssign && (
           <Alert color="yellow">

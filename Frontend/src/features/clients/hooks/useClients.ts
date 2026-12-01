@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { clientService } from "../service/clientService";
 import { usePaginatedList } from "@/components/hook/usePaginaterList";
+import { getErrorMessage } from "@/components/utils/errorMessage";
 import { components } from "@/types/api";
 
 export type TClientOption = components["schemas"]["ClientOptionResponse"];
@@ -72,9 +73,9 @@ export function useClients() {
     try {
       const data = await clientService.getMetrics();
       setMetrics(data);
-    } catch (error: any) {
-      setError(`Error al cargar datos ${error.message}`);
-      throw error;
+    } catch (err) {
+      // No se relanza: lo guardado ya se guardó, solo falló recargar.
+      setError(getErrorMessage(err, "No se pudieron cargar las métricas"));
     }
   }, [setError]);
 
@@ -85,15 +86,11 @@ export function useClients() {
   const addClient = async (
     newClientData: TClientRequest,
   ): Promise<TClientResponse> => {
-    try {
-      const createClient = await clientService.insert(newClientData);
-      await fetchPage(1);
-      await fetchClientsMetrics();
-      return createClient;
-    } catch (error: any) {
-      setError(error.message);
-      throw error;
-    }
+    // El error sube al formulario; `error` es solo de la lista.
+    const createClient = await clientService.insert(newClientData);
+    await fetchPage(1);
+    await fetchClientsMetrics();
+    return createClient;
   };
 
 
@@ -107,9 +104,8 @@ export function useClients() {
       await fetchPage(1);
       await fetchClientsMetrics();
       return clientDelete;
-    } catch (error: any) {
-      setError(error.message);
-      throw error;
+    } catch (err) {
+      setError(getErrorMessage(err, "No se pudo eliminar el cliente"));
     }
   };
 
@@ -119,9 +115,8 @@ export function useClients() {
       await fetchPage(1);
       await fetchClientsMetrics();
       return clientDelete;
-    } catch (error: any) {
-      setError(error.message);
-      throw error;
+    } catch (err) {
+      setError(getErrorMessage(err, "No se pudo reactivar el cliente"));
     }
   };
 
@@ -132,6 +127,7 @@ export function useClients() {
     hasMore,
     fetchNextPage,
     fetchPage,
+    fetchClientsMetrics,
     addClient,
     updateClient,
     deleteCliente,

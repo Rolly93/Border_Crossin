@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Container, Paper, Title, Text, Stack, Group, PasswordInput, TextInput, SegmentedControl, Alert } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
 import { useEmployee } from "@/features/employee/hook/useEmployee";
-import { useEmployeeForm } from "@/features/employee/hook/useEmployeeForm";
+import { todayIso, useEmployeeForm } from "@/features/employee/hook/useEmployeeForm";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { DateInput } from "@mantine/dates";
 
@@ -57,7 +57,7 @@ function FirstTimeLog() {
             <SegmentedControl
               fullWidth
               data={[
-                { value: "cargo", label: "C.S.R (Representante de Cuenta)" },
+                { value: "csr", label: "C.S.R (Representante de Cuenta)" },
               ]}
               {...form.getInputProps("employeeType")}
             />
@@ -68,7 +68,7 @@ function FirstTimeLog() {
             </Group>
 
             <Group grow>
-              <DateInput label="Fecha de nacimiento" required maxDate={new Date()} {...form.getInputProps('dateOfBirth')} />
+              <DateInput label="Fecha de nacimiento" required maxDate={todayIso()} {...form.getInputProps('dateOfBirth')} />
               <TextInput label="RFC" required style={{ textTransform: 'uppercase' }} {...form.getInputProps('rfc')} />
             </Group>
 

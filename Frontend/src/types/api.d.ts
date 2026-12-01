@@ -245,7 +245,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/client/update/{id}": {
+    "/client/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -254,7 +254,7 @@ export interface paths {
         };
         get?: never;
         /** Update Client */
-        put: operations["update_client_client_update__id__put"];
+        put: operations["update_client_client__id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -356,7 +356,8 @@ export interface paths {
         };
         /** Get Employee by ID */
         get: operations["get_employee_data_employees__id__get"];
-        put?: never;
+        /** Update Employee */
+        put: operations["update_employee_employees__id__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1073,6 +1074,48 @@ export interface components {
             /** Id */
             id: number;
         };
+        /** EmployeeUserUpdate */
+        EmployeeUserUpdate: {
+            /** Firstname */
+            firstName: string;
+            /** Lastname */
+            lastName: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "operador" | "csr";
+            /** Rfc */
+            rfc: string;
+            /**
+             * Hiredate
+             * Format: date
+             */
+            hireDate?: string;
+            /**
+             * Stillemployee
+             * @default true
+             */
+            stillEmployee: boolean;
+            /**
+             * Dateofbirth
+             * Format: date
+             */
+            dateOfBirth: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            employeeType: "csr";
+            /** Username */
+            username: string;
+            /** Email */
+            email: string;
+            /** Password */
+            password?: string | null;
+            /** Isadmin */
+            isAdmin: boolean;
+        };
         /**
          * EventCategory
          * @enum {string}
@@ -1342,11 +1385,8 @@ export interface components {
              * @enum {string}
              */
             state: "ACTIVA" | "BAJA" | "MANTENIMIENTO";
-            /**
-             * Tag
-             * @default ANAM2025LOTE0T0000000001
-             */
-            tag: string;
+            /** Tag */
+            tag?: string | null;
             /**
              * Typeunit
              * @enum {string}
@@ -1499,6 +1539,7 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+                timeout?: number;
                 token?: string | null;
             };
             header?: {
@@ -1533,6 +1574,7 @@ export interface operations {
         parameters: {
             query?: {
                 token?: string | null;
+                timeout?: number;
             };
             header?: {
                 authorization?: string | null;
@@ -1570,6 +1612,7 @@ export interface operations {
         parameters: {
             query?: {
                 token?: string | null;
+                timeout?: number;
             };
             header?: {
                 authorization?: string | null;
@@ -1609,6 +1652,7 @@ export interface operations {
         parameters: {
             query?: {
                 token?: string | null;
+                timeout?: number;
             };
             header?: {
                 authorization?: string | null;
@@ -1854,7 +1898,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ClientOptionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1868,7 +1912,7 @@ export interface operations {
             };
         };
     };
-    update_client_client_update__id__put: {
+    update_client_client__id__put: {
         parameters: {
             query?: {
                 token?: string | null;
@@ -2098,6 +2142,45 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeUserResponse"] | components["schemas"]["EmployeeDriverResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_employee_employees__id__put: {
+        parameters: {
+            query?: {
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeUserUpdate"] | components["schemas"]["EmployeeDriverRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

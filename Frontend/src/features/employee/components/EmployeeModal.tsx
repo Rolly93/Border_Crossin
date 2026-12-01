@@ -1,7 +1,7 @@
 import { Alert, Checkbox, Group, Modal, PasswordInput, SegmentedControl, Stack, TextInput } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { AtomButton } from '@/components/atoms/AtomButton';
-import { useEmployeeForm } from '../hook/useEmployeeForm';
+import { todayIso, useEmployeeForm } from '../hook/useEmployeeForm';
 import { TEmployeeType } from '../hook/useEmployee';
 
 interface EmployeeModalProps {
@@ -38,6 +38,7 @@ export function EmployeeModal({ opened, onClose, employeeForm }: EmployeeModalPr
           <SegmentedControl
             fullWidth
             data={TYPE_OPTIONS}
+            disabled={isEditing}
             {...form.getInputProps('employeeType')}
           />
 
@@ -47,7 +48,7 @@ export function EmployeeModal({ opened, onClose, employeeForm }: EmployeeModalPr
           </Group>
 
           <Group grow>
-            <DateInput label="Fecha de nacimiento" required maxDate={new Date()}
+            <DateInput label="Fecha de nacimiento" required maxDate={todayIso()}
               {...form.getInputProps('dateOfBirth')} />
             <TextInput label="RFC" required style={{ textTransform: 'uppercase' }}
               {...form.getInputProps('rfc')} />
@@ -84,7 +85,7 @@ export function EmployeeModal({ opened, onClose, employeeForm }: EmployeeModalPr
               <TextInput label="Número de licencia" required {...form.getInputProps('licenseNumber')} />
               <DateInput label="Vencimiento de licencia" required
                 {...form.getInputProps('licenseExpiration')} />
-              <TextInput label="Gafete" {...form.getInputProps('gafetId')} />
+              <TextInput label="Gafete" required maxLength={24} {...form.getInputProps('gafetId')} />
             </Group>
           )}
 

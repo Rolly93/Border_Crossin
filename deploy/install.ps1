@@ -6,9 +6,11 @@ param(
     [string]$InstallDir = 'C:\XBorder',
     [string]$Project = 'xborder',
     [int]$Port = 80,
+    [int]$HttpsPort = 443,
     [string]$InstallationName,
     [Security.SecureString]$AwsKey,
     [switch]$SkipAws,
+    [switch]$SkipHttps,
     # Solo muestra los cambios de Windows (firewall y tarea programada) sin hacerlos.
     [switch]$PreviewSystemChanges,
     [switch]$NoBrowser,
@@ -24,10 +26,7 @@ function Set-WindowsIntegration {
         Say "[vista previa] Tarea diaria 13:00: backup.ps1 ('$task')" Cyan
         return
     }
-    Get-NetFirewallRule -DisplayName "$rule*" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-    New-NetFirewallRule -DisplayName "$rule privada" -Direction Inbound -Protocol TCP -LocalPort $Port -Profile Private -Action Allow | Out-Null
-    # Docker Desktop abre sus puertos en todas las redes; el bloqueo tiene prioridad.
-    New-NetFirewallRule -DisplayName "$rule publica" -Direction Inbound -Protocol TCP -LocalPort $Port -Profile Public -Action Block | Out-Null
+    Open-Port $rule $Port
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$InstallDir\backup.ps1`""
     $trigger = New-ScheduledTaskTrigger -Daily -At '13:00'
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1)
@@ -117,13 +116,29 @@ try {
 
     $suffix = if ($Port -eq 80) { '' } else { ":$Port" }
     $lan = Get-LanAddress
+    $url = "http://localhost$suffix"
+    $https = $false
+    if (-not $SkipHttps) {
+        # Sin HTTPS el sistema funciona igual: un problema aqui no detiene la instalacion.
+        try {
+            $address = if ($lan) { $lan } else { '127.0.0.1' }
+            Enable-Https $HttpsPort $env:COMPUTERNAME $address | Out-Null
+            if ($PreviewSystemChanges) { Say "[vista previa] Confiar en certs\ca.crt y abrir TCP $HttpsPort en redes privadas" Cyan }
+            else { Set-HttpsIntegration $HttpsPort }
+            $https = $true
+            $url = if ($HttpsPort -eq 443) { 'https://localhost' } else { "https://localhost:$HttpsPort" }
+        } catch {
+            Say "AVISO: no se activo HTTPS ($($_.Exception.Message)). El sistema quedo en HTTP; corrige y ejecuta enable-https.ps1" Yellow
+        }
+    }
     Say "`nXBorder $version instalado." Green
-    Say "  En este equipo:       http://localhost$suffix"
-    if ($lan) { Say "  Otros equipos (Wi-Fi): http://$lan$suffix" }
+    Say "  En este equipo:       $url"
+    if ($https) { Show-HttpsHelp $HttpsPort $address $Port }
+    elseif ($lan) { Say "  Otros equipos (Wi-Fi): http://$lan$suffix" }
     Say "`nIMPORTANTE" Yellow
     Say '  1. Crea AHORA el primer administrador en /onetime: quien lo haga primero sera el administrador.'
     Say "  2. Copia $script:EnvFile a un lugar seguro fuera de este equipo. Sin el, los respaldos no sirven completos."
-    if (-not $NoBrowser) { Start-Process "http://localhost$suffix/onetime" }
+    if (-not $NoBrowser) { Start-Process "$url/onetime" }
     exit 0
 } catch {
     Say "`nERROR: $($_.Exception.Message)" Red

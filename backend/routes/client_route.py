@@ -82,8 +82,9 @@ async def new_client(
     data: ClientRequest,
     service: ClientSvc,
     current_user: CurrentUser,
-):
-    service.create_client(data=data)
+) -> ClientOptionResponse:
+    client = service.create_client(data=data)
+    return ClientOptionResponse(id=client.id, name=client.name)
 
 
 @router.put(

@@ -1,7 +1,7 @@
-from sqlalchemy import and_, exists, func, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from model.db_model import User
+from model.db_model import Employee, User
 from repository.base_repository import BaseRepository
 
 
@@ -25,6 +25,19 @@ class UserRepository(BaseRepository[User]):
 
     def count_users(self) -> int:
         return self._db.scalar(select(func.count()).select_from(User)) or 0
+
+    def count_admins(self) -> int:
+        """Administradores que todavía pueden entrar (empleado activo)."""
+        stmt = (
+            select(func.count())
+            .select_from(User)
+            .outerjoin(Employee, User.employee_id == Employee.id)
+            .where(
+                User.is_admin.is_(True),
+                or_(Employee.id.is_(None), Employee.still_employee.is_(True)),
+            )
+        )
+        return self._db.scalar(stmt) or 0
 
     def get_all_users(self) -> list[User]:
         return self._db.query(User).all()

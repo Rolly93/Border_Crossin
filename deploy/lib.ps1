@@ -3,8 +3,8 @@
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$script:PackageFiles = 'docker-compose.prod.yml', 'docker-compose.base.yml', 'db.sh', 'lib.ps1', 'install.ps1',
-    'update.ps1', 'backup.ps1', 'restore.ps1', 'configure-aws.ps1', 'README.md'
+$script:PackageFiles = 'docker-compose.prod.yml', 'docker-compose.base.yml', 'docker-compose.https.yml', 'db.sh', 'lib.ps1', 'install.ps1',
+    'update.ps1', 'backup.ps1', 'restore.ps1', 'configure-aws.ps1', 'enable-https.ps1', 'README.md'
 
 function Say([string]$Text, [string]$Color = 'Gray') { Write-Host $Text -ForegroundColor $Color }
 function Fail([string]$Text) { throw $Text }
@@ -34,9 +34,12 @@ function Test-Docker {
 }
 
 function Invoke-Compose([string[]]$Arguments, [switch]$Quiet) {
-    $project = (Read-EnvFile $script:EnvFile)['XB_PROJECT']
+    $settings = Read-EnvFile $script:EnvFile
+    $project = $settings['XB_PROJECT']
     if (-not $project) { Fail "Falta XB_PROJECT en $script:EnvFile" }
-    $all = @('compose', '-p', $project, '--env-file', $script:EnvFile, '-f', (Join-Path $script:Dir 'docker-compose.prod.yml')) + $Arguments
+    $files = @('-f', (Join-Path $script:Dir 'docker-compose.prod.yml'))
+    if ($settings['HTTPS_PORT']) { $files += @('-f', (Join-Path $script:Dir 'docker-compose.https.yml')) }
+    $all = @('compose', '-p', $project, '--env-file', $script:EnvFile) + $files + $Arguments
     return Invoke-Docker $all -Quiet:$Quiet
 }
 
@@ -134,6 +137,13 @@ function Protect-File([string]$Path) {
     $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     # SIDs: Administradores y SYSTEM (los nombres cambian segun el idioma de Windows).
     & icacls $Path /inheritance:r /grant:r '*S-1-5-32-544:F' '*S-1-5-18:F' "*${me}:F" | Out-Null
+    if ($LASTEXITCODE -ne 0) { Fail "No se pudieron limitar los permisos de $Path" }
+}
+
+function Protect-Folder([string]$Path) {
+    New-Item -ItemType Directory -Force -Path $Path | Out-Null
+    $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    & icacls $Path /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' "*${me}:(OI)(CI)F" | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "No se pudieron limitar los permisos de $Path" }
 }
 
@@ -262,4 +272,61 @@ function Get-LanAddress {
     Get-NetIPConfiguration -ErrorAction SilentlyContinue |
         Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } |
         ForEach-Object { $_.IPv4Address.IPAddress } | Select-Object -First 1
+}
+
+# --- Red y HTTPS ----------------------------------------------------------------
+function Open-Port([string]$Rule, [int]$Port) {
+    Get-NetFirewallRule -DisplayName "$Rule privada", "$Rule publica" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    New-NetFirewallRule -DisplayName "$Rule privada" -Direction Inbound -Protocol TCP -LocalPort $Port -Profile Private -Action Allow | Out-Null
+    # Docker Desktop abre sus puertos en todas las redes; el bloqueo tiene prioridad.
+    New-NetFirewallRule -DisplayName "$Rule publica" -Direction Inbound -Protocol TCP -LocalPort $Port -Profile Public -Action Block | Out-Null
+}
+
+# Crea o renueva el certificado. Devuelve $true si cambio. No toca lo que ya sirve.
+function Update-Certificate([string]$HostName, [string]$Address) {
+    $settings = Read-EnvFile $script:EnvFile
+    $certs = Join-Path $script:Dir 'certs'
+    $ca = Join-Path $script:Dir 'ca'
+    Protect-Folder $certs
+    Protect-Folder $ca
+    $image = "$($settings['IMAGE_PREFIX'])-backend:$($settings['APP_VERSION'])"
+    $result = Invoke-Docker @('run', '--rm', '--network', 'none', '--user', '0',
+        '--mount', "type=bind,source=$certs,target=/certs", '--mount', "type=bind,source=$ca,target=/ca",
+        $image, 'python', '-m', 'scripts.make_cert', '--dir', '/certs', '--ca-dir', '/ca', '--host', $HostName, '--ip', $Address)
+    if ($script:DockerCode -ne 0) { Fail 'No se pudo crear el certificado HTTPS.' }
+    return ("$result" -match 'created')
+}
+
+# Deja HTTPS funcionando, o la instalacion exactamente como estaba.
+function Enable-Https([int]$Port, [string]$HostName, [string]$Address) {
+    $before = Read-EnvFile $script:EnvFile
+    $changed = Update-Certificate $HostName $Address
+    try {
+        Set-EnvValues $script:EnvFile @{ HTTPS_PORT = $Port }
+        Compose-OrFail @('up', '-d', 'frontend') "No se pudo iniciar HTTPS. Revisa que el puerto $Port este libre."
+        # El certificado se lee al arrancar.
+        if ($changed) { Compose-OrFail @('restart', 'frontend') 'No se pudo reiniciar la pagina.' }
+        if (-not (Wait-Healthy 'frontend' 60)) { Fail 'La pagina no arranco con HTTPS.' }
+    } catch {
+        $message = $_.Exception.Message
+        Set-EnvValues $script:EnvFile @{ HTTPS_PORT = "$($before['HTTPS_PORT'])" }
+        Invoke-Compose @('up', '-d', 'frontend') -Quiet | Out-Null
+        Fail $message
+    }
+    return $changed
+}
+
+# Este equipo confia en el certificado; los demas lo instalan desde http://<servidor>/ca.crt
+function Set-HttpsIntegration([int]$Port) {
+    $project = (Read-EnvFile $script:EnvFile)['XB_PROJECT']
+    $file = Join-Path $script:Dir 'certs\ca.crt'
+    Import-Certificate -FilePath $file -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+    Open-Port "XBorder HTTPS ($project)" $Port
+}
+
+function Show-HttpsHelp([int]$Port, [string]$Address, [int]$HttpPort) {
+    $https = if ($Port -eq 443) { '' } else { ":$Port" }
+    $http = if ($HttpPort -eq 80) { '' } else { ":$HttpPort" }
+    Say "  Otros equipos (Wi-Fi): https://$Address$https"
+    Say "  En cada equipo o telefono, una sola vez: abre http://$Address$http/ca.crt e instalalo (pasos en README.md)." Yellow
 }

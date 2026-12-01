@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from model.db_model import Employee
 from repository.base_repository import BaseRepository
+from utility.encryption import blind_index
 
 
 class EmployeeRepository(BaseRepository[Employee]):
@@ -10,7 +11,7 @@ class EmployeeRepository(BaseRepository[Employee]):
         super().__init__(db, Employee)
 
     def get_employee(self, rfc: str) -> Employee | None:
-        return self._db.query(Employee).filter(Employee.rfc == rfc).first()
+        return self._db.query(Employee).filter(Employee.rfc_hash == blind_index("rfc", rfc)).first()
 
     def get_active_by_id(self, employee_id: int) -> Employee | None:
         stmt = select(Employee).where(

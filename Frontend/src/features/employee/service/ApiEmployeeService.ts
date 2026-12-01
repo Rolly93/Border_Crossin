@@ -25,62 +25,41 @@ export class ApiEmployeeService
     id: number,
     cargoType: T,
   ): Promise<TEmployeeCreateUnionResponse> {
-    try {
-      const response = await this.api.get<TEmployeeCreateUnionResponse>(
-        `${this.resourcePath}/${id}`,
-        { params: { cargoType } },
-      );
-      console.log(response.data);
-
-      return response.data;
-    } catch (error: any) {
-      console.log(error);
-      throw error;
-    }
+    const response = await this.api.get<TEmployeeCreateUnionResponse>(
+      `${this.resourcePath}/${id}`,
+      { params: { cargoType } },
+    );
+    return response.data;
   }
 
   async createEmployee(
     data: TEmployeeCreateUnion,
   ): Promise<TEmployeeCreateUnionResponse> {
-    try {
-      const response = await this.api.post<TEmployeeCreateUnionResponse>(
-        `${this.resourcePath}/create`,
-        data,
-      );
+    const response = await this.api.post<TEmployeeCreateUnionResponse>(
+      `${this.resourcePath}/create`,
+      data,
+    );
 
-      return response.data;
-    } catch (error: any) {
-      console.log(error);
-
-      throw error.message;
-    }
+    return response.data;
   }
 
   async getPaginated(
     page: number,
     limit: number,
   ): Promise<TPaginatedEmployeeResponse> {
-    try {
-      const response = await this.api.get<TPaginatedEmployeeResponse>(
-        `${this.resourcePath}/`,
-        { params: { page, limit } },
-      );
-      return response.data;
-    } catch (error: any) {
-      throw error.message;
-    }
+    const response = await this.api.get<TPaginatedEmployeeResponse>(
+      `${this.resourcePath}/`,
+      { params: { page, limit } },
+    );
+    return response.data;
   }
 
   async getOperators(): Promise<TOperatorOption[]> {
-    try {
-      const response = await this.api.get<TOperatorOption[]>(
-        `${this.resourcePath}/operators`,
-      );
+    const response = await this.api.get<TOperatorOption[]>(
+      `${this.resourcePath}/operators`,
+    );
 
 
-      return response.data;
-    } catch (error: any) {
-      throw error.message;
-    }
+    return response.data;
   }
 }

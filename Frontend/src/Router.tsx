@@ -3,6 +3,7 @@ import { Layout } from './components/layout/Layout';
 import { ProtectedRouter } from './features/login/components/ProtectedRoute';
 import { AuthProvider } from './features/login/context/AuthContext';
 import { Suspense, lazy } from 'react';
+import { RouteError } from '@/components/ui/RouteError';
 import { Loading } from '@/components/ui/Loading';
 
 // Lazy load pages for code splitting
@@ -16,7 +17,8 @@ const EmployeePage = lazy(() => import('./pages/EmployeePage'));
 const UnitPage = lazy(() => import('./pages/UnitPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
-const router = createBrowserRouter([
+// Un solo errorElement para todas: una página que no cargó no tira la aplicación.
+const router = createBrowserRouter([{ errorElement: <RouteError />, children: [
   {
     path: '/login',
     element: (
@@ -102,7 +104,7 @@ const router = createBrowserRouter([
       </Suspense>
     ),
   },
-]);
+] }]);
 
 export function Router() {
   return (

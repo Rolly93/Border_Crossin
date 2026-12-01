@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { getErrorMessage } from "@/components/utils/errorMessage";
 
 interface PaginatedResponse<T> {
   data: T[];
@@ -10,7 +11,7 @@ export function usePaginatedList<T>(
 ) {
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | string[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [_page, setPage] = useState<number>(1);
   const [hasMore, setHasMore] = useState<boolean>(true);
   const fetchPage = useCallback(async (targetPage: number) => {
@@ -29,7 +30,7 @@ export function usePaginatedList<T>(
       setPage(targetPage);
 
     } catch (err: any) {
-      setError(err?.message || 'Failed to fetch data');
+      setError(getErrorMessage(err, "No se pudieron cargar los datos"));
     } finally {
       setLoading(false);
     }
@@ -38,13 +39,13 @@ export function usePaginatedList<T>(
 
 
   const fetchNextPage = useCallback(() => {
-    if (!loading && hasMore) {
+    if (!loading && hasMore && !error) {
       setPage((prevPage) => {
         fetchPage(prevPage + 1);
         return prevPage;
       });
     }
-  }, [loading, hasMore, fetchPage]);
+  }, [loading, hasMore, error, fetchPage]);
 
   useEffect(() => {
     fetchPage(1);

@@ -23,39 +23,26 @@ export class ApiClientService
   }
 
   override async getAll(): Promise<TClientResponse[]> {
-    try {
-      const response = await this.api.get<TClientResponse[]>(
-        `/${this.resourcePath}/all`,
-      );
+    const response = await this.api.get<TClientResponse[]>(
+      `/${this.resourcePath}/all`,
+    );
 
-      return response.data;
-    } catch (error: any) {
-      console.log(error);
-      throw error.message;
-    }
+    return response.data;
   }
 
   async getByOperation(operation: string): Promise<TClientOption[]> {
-    try {
-      const response = await this.api.get<TClientOption[]>(
-        `/${this.resourcePath}/by-operation`,
-        { params: { operation_type: operation } },
-      );
-      return response.data;
-    } catch (error: any) {
-      throw error.message;
-    }
+    const response = await this.api.get<TClientOption[]>(
+      `/${this.resourcePath}/by-operation`,
+      { params: { operation_type: operation } },
+    );
+    return response.data;
   }
 
   async getReferenceRules(clientId: number): Promise<TClientReferenceRule[]> {
-    try {
-      const response = await this.api.get<TClientReferenceRule[]>(
-        `/${this.resourcePath}/${clientId}/reference-rules`,
-      );
-      return response.data;
-    } catch (error: any) {
-      throw error.message;
-    }
+    const response = await this.api.get<TClientReferenceRule[]>(
+      `/${this.resourcePath}/${clientId}/reference-rules`,
+    );
+    return response.data;
   }
 
   async getOptions(): Promise<TClientOption[]> {
@@ -65,50 +52,37 @@ export class ApiClientService
     return response.data;
   }
 
-  async active(id: number): Promise<TClientResponse> {
-    try {
-      const response = await this.api.put<TClientResponse>(
-        `/${this.resourcePath}/reactive/${id}`,
-      );
+  override async delete(id: number): Promise<TClientResponse> {
+    const response = await this.api.delete<TClientResponse>(
+      `/${this.resourcePath}/delete/${id}`,
+    );
+    return response.data;
+  }
 
-      return response.data;
-    } catch (error: any) {
-      throw error.message;
-    }
+  async active(id: number): Promise<TClientResponse> {
+    const response = await this.api.put<TClientResponse>(
+      `/${this.resourcePath}/reactive/${id}`,
+    );
+
+    return response.data;
   }
   async getMetrics(): Promise<TClientMetricsResponse> {
-    try {
-      const response = await this.api.get<TClientMetricsResponse>(
-        `${this.resourcePath}/metrics`,
-      );
+    const response = await this.api.get<TClientMetricsResponse>(
+      `${this.resourcePath}/metrics`,
+    );
 
-      return response.data;
-    } catch (error: any) {
-      console.log(error);
-
-      const errorMessage =
-        error.response?.data?.detail ||
-        error.response?.data?.message ||
-        error.message ||
-        "Failed to fetch metrics";
-
-      throw new Error(errorMessage);
-    }
+    return response.data;
   }
 
   async getPaginated(
     page: number = 1,
     limit: number = 10,
   ): Promise<TPaginatedClientResponse> {
-    try {
-      const response = await this.api.get<TPaginatedClientResponse>(
-        `${this.resourcePath}`,
-        { params: { page: page, limit: limit } },
-      );
+    const response = await this.api.get<TPaginatedClientResponse>(
+      `${this.resourcePath}`,
+      { params: { page: page, limit: limit } },
+    );
 
-      return response.data;
-    } catch (error: any) {
-      throw error.message;
-    }
+    return response.data;
   }
 }

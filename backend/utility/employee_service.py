@@ -14,6 +14,7 @@ from schema.employee_schema import (
     EmployeeDriverResponse,
     EmployeeRequestDash,
     EmployeeResponseUnion,
+    EmployeeUpdateUnion,
     EmployeeUserResponse,
     OperatorOptionResponse,
     PaginatedEmployeeResponse,
@@ -40,7 +41,7 @@ class EmployeeService:
         if not rfc_validator.is_valid(clean_rfc):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid RFC format: {rfc_value}",
+                detail="El RFC no es válido",
             )
         return clean_rfc
 
@@ -123,7 +124,7 @@ class EmployeeService:
             stillEmployee=employee.still_employee,
             licenseNumber=driver.license_number,
             licenseExpiration=driver.expiration_date,
-            gafetId=driver.gafet_id,
+            gafetId=driver.gafet_id or "",
         )
 
     def list_operators(self) -> list[OperatorOptionResponse]:
@@ -143,38 +144,59 @@ class EmployeeService:
     # Alta de empleados
     # ------------------------------------------------------------------
 
-    def _validate_account(self, data: EmployeeCreateUnion, clean_rfc: str) -> None:
-        """Valida todo antes de escribir, para no dejar registros a medias."""
-        if self._employee_repo.get_employee(clean_rfc):
+    def _validate_account(
+        self,
+        data: EmployeeCreateUnion | EmployeeUpdateUnion,
+        clean_rfc: str,
+        current: Employee | None = None,
+    ) -> None:
+        """Valida todo antes de escribir, para no dejar registros a medias.
+
+        Con `current` (edición) sus propios datos no cuentan como repetidos.
+        """
+        own_id = current.id if current else None
+
+        def taken(owner_id: int | None, found: bool) -> bool:
+            return found and (own_id is None or owner_id != own_id)
+
+        other = self._employee_repo.get_employee(clean_rfc)
+        if taken(other.id if other else None, other is not None):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Ya existe un empleado con ese RFC",
             )
 
         if data.employeeType == CargoTypeEnum.CSR:
-            if self._user_repo.get_username(data.username.strip()):
+            user = self._user_repo.get_username(data.username.strip())
+            if taken(user.employee_id if user else None, user is not None):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Ese nombre de usuario ya existe",
                 )
-            if self._user_repo.get_email(data.email.strip().lower()):
+            user = self._user_repo.get_email(data.email.strip().lower())
+            if taken(user.employee_id if user else None, user is not None):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Ese correo ya está registrado",
                 )
             return
 
-        if data.licenseExpiration <= date.today():
+        # Al editar, una licencia que ya estaba vencida no impide corregir lo demás.
+        own_driver = current.driver_details if current else None
+        unchanged = own_driver and own_driver.expiration_date == data.licenseExpiration
+        if data.licenseExpiration <= date.today() and not unchanged:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="La licencia del operador está vencida",
             )
-        if self._driver_repo.find_by_license_number(data.licenseNumber.strip()):
+        driver = self._driver_repo.find_by_license_number(data.licenseNumber.strip())
+        if taken(driver.employee_id if driver else None, driver is not None):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Ese número de licencia ya está registrado",
             )
-        if self._driver_repo.find_by_gafet_id(data.gafetId.strip()):
+        driver = self._driver_repo.find_by_gafet_id(data.gafetId)
+        if taken(driver.employee_id if driver else None, driver is not None):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Ese gafete ya está asignado a otro operador",
@@ -259,3 +281,51 @@ class EmployeeService:
             rfc=employee.rfc,
             dateOfBirth=employee.date_birth,
         )
+
+    # ------------------------------------------------------------------
+    # Edición de empleados
+    # ------------------------------------------------------------------
+
+    def update_employee(
+        self, id: int, data: EmployeeUpdateUnion
+    ) -> EmployeeResponseUnion:
+        if not (employee := self._employee_repo.get_active_by_id(id)):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Empleado no encontrado"
+            )
+        if employee.role != data.employeeType:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No se puede cambiar el tipo de empleado",
+            )
+
+        clean_rfc = self.validate_rfc(data.rfc)
+        self._validate_account(data, clean_rfc, current=employee)
+
+        try:
+            if data.employeeType == CargoTypeEnum.CSR:
+                if not (user := self._user_repo.get_by_employee_id(id)):
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="El empleado no tiene cuenta de usuario",
+                    )
+                self._user_service.update_user(user, data)
+            else:
+                if not (driver := self._driver_repo.get_by_employee_id(id)):
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="Operador no encontrado",
+                    )
+                self._driver_service.update_driver(driver, data)
+
+            # Fecha de ingreso, estado y tipo no se editan aquí.
+            employee.name = data.firstName.strip()
+            employee.last_name = data.lastName.strip()
+            employee.rfc = clean_rfc
+            employee.date_birth = data.dateOfBirth
+            self._employee_repo.commit()
+        except Exception:
+            self._employee_repo.rollback()
+            raise
+
+        return self.get_employee_info(id=id, cargoType=data.employeeType.value)

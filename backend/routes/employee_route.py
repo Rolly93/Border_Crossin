@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 
 from deps.auth import (
     CurrentUser,
     OptionalCurrentUser,
     get_client_ip,
     get_user_id,
+    require_admin,
 )
 from deps.service import EmployeeSvc
 from schema import EmployeeResponseUnion
@@ -12,6 +13,7 @@ from schema.cargo_schema import CargoTypeEnum
 from schema.employee_schema import (
     EmployeeCreateUnion,
     EmployeeRequestDash,
+    EmployeeUpdateUnion,
     OperatorOptionResponse,
     PaginatedEmployeeResponse,
 )
@@ -82,3 +84,19 @@ async def get_employee_data(
     ),
 ) -> EmployeeResponseUnion:
     return service.get_employee_info(id=id, cargoType=cargoType.value)
+
+
+@router.put(
+    "/{id}",
+    summary="Update Employee",
+    status_code=status.HTTP_200_OK,
+    response_model=EmployeeResponseUnion,
+    dependencies=[Depends(require_admin)],
+)
+async def update_employee(
+    id: int,
+    data: EmployeeUpdateUnion,
+    current_user: CurrentUser,
+    service: EmployeeSvc,
+) -> EmployeeResponseUnion:
+    return service.update_employee(id=id, data=data)

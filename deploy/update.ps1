@@ -94,6 +94,7 @@ try {
 
     Remove-OldBackups 'actualizacion' 10
     Say "`nXBorder actualizado a la version $Version. Datos conservados." Green
+    if (-not (Read-EnvFile $script:EnvFile)['HTTPS_PORT']) { Say 'Sigue en HTTP: ejecuta enable-https.ps1 como administrador para activar HTTPS.' Yellow }
     exit 0
 } catch {
     $message = $_.Exception.Message

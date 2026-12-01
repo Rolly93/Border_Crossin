@@ -10,8 +10,12 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 LAMBDA, MAILHOG = os.environ["LAMBDA"], os.environ["MAILHOG"]
+# Entregados antes de hoy ya no salen en el tablero; misma hora que el backend.
+TODAY = datetime.now(ZoneInfo("America/Matamoros"))
 RUN = uuid.uuid4().hex[:6].upper()
 ADMIN = {"username": "admin", "password": "Prueba12345!"}
 GAFET = "ANAM2025LOTE0T0000000009"
@@ -135,7 +139,7 @@ class Install:
 
 
 def event(category, hour, notes="Nota de prueba"):
-    return {"category": category, "dateTime": f"2026-11-29T{hour:02}:00:00", "notes": notes}
+    return {"category": category, "dateTime": f"{TODAY:%Y-%m-%d}T{hour:02}:00:00", "notes": notes}
 
 
 print("== Lambda: llaves y servicios")
@@ -190,11 +194,11 @@ for operation, consolidated in (("northbound", False), ("southbound", False), ("
     check("correo de estatus", s == 200 and len(mails) == 2, subject(mails))
     if len(mails) == 2:
         html = html_of(mails[0])
-        check("fechas y notas correctas", all(x in html for x in ("11/29/2026 08:00", "11/29/2026 10:00", "11/29/2026 18:00", "Recibio Juan")))
+        check("fechas y notas correctas", all(x in html for x in (f"{TODAY:%m/%d/%Y} 08:00", f"{TODAY:%m/%d/%Y} 10:00", f"{TODAY:%m/%d/%Y} 18:00", "Recibio Juan")))
         text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
         for country in ("Mex", "USA"):
             hour = 11 if country == "Mex" else 12
-            ok = re.search(rf"{country} Inspection( \(Rojo\))?: 11/29/2026 {hour}:00 {country} New Seal: SELLO-{country.upper()}", text)
+            ok = re.search(rf"{country} Inspection( \(Rojo\))?: {TODAY:%m/%d/%Y} {hour}:00 {country} New Seal: SELLO-{country.upper()}", text)
             check(f"inspeccion {country}: fecha y sello nuevo", bool(ok))
         check("recibe", "Receive: Recibio Juan" in text)
         check("guia o trailer en el correo", (f"GUIA{RUN}" if consolidated else "TR100") in html)

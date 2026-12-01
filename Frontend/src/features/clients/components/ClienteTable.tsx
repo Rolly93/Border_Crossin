@@ -10,6 +10,7 @@ import { ClientMetrics } from "./ClientMetrics";
 import { ClientTableRow } from "./ClientTableRow";
 import { TClientResponse, useClients } from "../hooks/useClients";
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
+import { TableError } from "@/components/ui/TableError";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { useAuth } from "@/features/login/context/AuthContext";
 
@@ -19,6 +20,8 @@ export function ClientTable() {
     id: number;
     name: string;
   } | null>(null);
+  const [clientToDelete, setClientToDelete] =
+    useState<TClientResponse | null>(null);
   const navigate = useNavigate();
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure();
   const { isAdmin } = useAuth();
@@ -29,6 +32,7 @@ export function ClientTable() {
     error,
     fetchNextPage,
     fetchPage,
+    fetchClientsMetrics,
     addClient,
     updateClient,
     setError,
@@ -57,6 +61,11 @@ export function ClientTable() {
     },
     [loading, hasMore, fetchNextPage],
   );
+
+  function handleRefresh() {
+    fetchPage(1);
+    fetchClientsMetrics();
+  }
 
   function handleSelectClient(onSelectClient: TClientResponse) {
     setselectedClient(onSelectClient);
@@ -87,10 +96,13 @@ export function ClientTable() {
   }
 
   function handelDeleteClient(id: number) {
-    if (!id) {
-      return;
+    setClientToDelete(clients.find((client) => client.id === id) ?? null);
+  }
+  function confirmDelete() {
+    if (clientToDelete) {
+      deleteCliente(clientToDelete.id);
     }
-    deleteCliente(id);
+    setClientToDelete(null);
   }
   function handelReactive(id: number) {
     if (!id) {
@@ -120,13 +132,18 @@ export function ClientTable() {
           <AtomButton
             variant="default"
             leftSection={<IconRefresh size={16} />}
-            onClick={() => fetchPage(1)}>
+            onClick={handleRefresh}>
             {" "}
             Actualizar
           </AtomButton>
         </Group>
       </Group>
       <ClientMetrics onMetrics={metrics} />
+      <TableError
+        error={error}
+        onClose={() => setError(null)}
+        onRetry={handleRefresh}
+      />
       <Table.ScrollContainer minWidth={760} h={500}>
         <Table
           highlightOnHover
@@ -196,13 +213,29 @@ export function ClientTable() {
           </AtomButton>
         </Group>
       </Modal>
+      <Modal
+        opened={clientToDelete !== null}
+        onClose={() => setClientToDelete(null)}
+        title="Dar de baja cliente"
+        centered>
+        <Text size="sm" mb="md">
+          {clientToDelete?.name} ya no aparecerá para nuevos embarques y se
+          apagarán sus correos. Lo puedes reactivar después.
+        </Text>
+        <Group justify="flex-end">
+          <AtomButton variant="default" onClick={() => setClientToDelete(null)}>
+            Cancelar
+          </AtomButton>
+          <AtomButton color="red" onClick={confirmDelete}>
+            Dar de baja
+          </AtomButton>
+        </Group>
+      </Modal>
       <ClientModalProps
         onSelectClient={selectedClient}
         opened={modalOpened}
         onClose={closeModal}
         onSave={handleSaveClient}
-        onError={error}
-        onSetError={setError}
       />
     </>
   );

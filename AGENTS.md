@@ -66,6 +66,15 @@ Frontend from `Frontend/`:
 - `DATABASE_URL` always wins. Else `DB_BACKEND=sqlite|mysql|postgres|supabase`; `postgresql`→`postgres`. `DB_HOST` required for server DBs; `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `DB_DRIVER`, `DB_SSLMODE`. Supabase `sslmode=require`. `DB_BACKEND` unset + `DB_HOST`→mysql else sqlite. SQLite `SQLITE_PATH`; example `./bordercrossing.db`; relative to backend cwd; empty `DATABASE_URL` treated unset. `*.env.example` allowed. 
 - JWT HS256; `sub` stringified; `get_user_id()` in `backend/deps/auth.py` rejects non-numeric `sub` with 403. `require_admin`. Admin for SFTP config mutations. 
 
+## Encrypted personal data (RFC, license, gafete, unit tag)
+
+- **At rest:** `EncryptedString` columns (Fernet, `utility/encryption.py`) + `*_hash` blind index (`blind_index`, HMAC keyed from `FERNET_KEY`, case-insensitive, unique; filled by `@validates`). **Never filter on the encrypted column**; compare `*_hash`. `schema_upgrade.encrypt_personal_data` runs at startup before SFTP (idempotent; wrong key or duplicates stop startup before changing data). Raw SQL sees ciphertext; older versions need the pre-update backup.
+- **In transit:** `utility/field_crypto.py` (PyNaCl) + `Frontend/src/service/fieldCrypto.ts` (tweetnacl), wired in axios interceptors. Schemas use `SensitiveIn`/`SensitiveOut`. Browser sends `X-Client-Key` (per page load); without it values come masked (`****GR8`). Server key: `GET /system/public-key`. Production rejects plaintext input. New sensitive field = schema type + name in `FIELDS` of `fieldCrypto.ts`. 422 responses never include `input`. Mocks are not encrypted.
+- `PUT /employees/{id}` admin only (blank password keeps it; type can't change; last admin protected). Gafete required for operators only (1-24). Dates travel as `YYYY-MM-DD` strings, never `Date`.
+- **Errors:** form errors show inside the form, list errors above the table (`TableError`); API services must not `throw error.message` (it loses the server message).
+- `FRONTEND_URL` (optional): backend 404s opened in a browser redirect there. `render.yaml` rewrite `/* -> /index.html` (Render refresh "Not Found").
+- **HTTPS (production):** `Frontend/nginx/40-https.sh` uses HTTPS if `/certs/server.crt` exists, else HTTP. `deploy/enable-https.ps1` + `scripts/make_cert.py` (name-constrained local CA), `docker-compose.https.yml` added by `lib.ps1` when `HTTPS_PORT` is set.
+
 ## SFTP & XML
 
 - **SFTP is outbound-only.** `backend/service/sftp_service.py` `SFTPService` opens paramiko SFTP; `upload_file(local_path)` → `sftp.put` to `remote_folder/<basename>`, returns remote path. No incoming SFTP server; no reading/listing/downloading XML; no incoming-XML parsing. Raises `exeption/sftp_exception.SftpConnectionError` (user-readable). 
@@ -113,4 +122,4 @@ Frontend from `Frontend/`:
 
 ## References
 
-`PROJECT_CONTEXT.md`, `README.md`, `backend/.env.example`, `Frontend/.env.example`, `docker-compose.yml`, `erDiagram.mmd`, `Frontend/oxlint.config.ts`, `Frontend/vitest.setup.mjs`, `Frontend/nginx.conf`, `backend/alembic.ini`, `backend/main.py`, `backend/model/db_model.py`.
+`PROJECT_CONTEXT.md`, `README.md`, `backend/.env.example`, `Frontend/.env.example`, `docker-compose.yml`, `erDiagram.mmd`, `Frontend/oxlint.config.ts`, `Frontend/vitest.setup.mjs`, `Frontend/nginx/`, `backend/alembic.ini`, `backend/main.py`, `backend/model/db_model.py`.

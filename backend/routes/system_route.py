@@ -9,6 +9,7 @@ from database import engine
 from deps.auth import CurrentUser, get_current_user, require_admin
 from deps.service import AppErrorSvc, SystemConfigService
 from utility.app_error_service import AppErrorOut
+from utility.field_crypto import server_public_key
 
 # Health check router (no auth required)
 health_router = APIRouter(tags=["health"])
@@ -36,6 +37,12 @@ def health_check():
         "environment": environment.current(),
         "version": os.getenv("APP_VERSION", "dev"),
     }
+
+
+@health_router.get("/system/public-key")
+def get_public_key() -> dict[str, str]:
+    """Llave pública con la que el navegador cifra los datos sensibles que envía."""
+    return {"key": server_public_key()}
 
 
 class ScacRequest(BaseModel):

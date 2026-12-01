@@ -21,8 +21,10 @@ from sqlalchemy.orm import (
     Mapped,
     mapped_column,
     relationship,
+    validates,
 )
 
+from utility.encryption import EncryptedString, blind_index
 from schema.cargo_schema import CargoTypeEnum
 from schema.employee_schema import TypeUnit
 from schema.shipment_shcema import ServiceType, TypeOperation
@@ -49,7 +51,8 @@ class Employee(Base):
     )
     date_birth: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
     hire_date: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
-    rfc: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
+    rfc: Mapped[str] = mapped_column(EncryptedString, nullable=False)
+    rfc_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     still_employee: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Relaciones
@@ -59,6 +62,11 @@ class Employee(Base):
     driver_details: Mapped[DriverDetails | None] = relationship(
         "DriverDetails", back_populates="employee", uselist=False
     )
+
+    @validates("rfc")
+    def _index_rfc(self, _: str, value: str) -> str:
+        self.rfc_hash = blind_index("rfc", value)
+        return value
 
 
 class User(Base):
@@ -89,12 +97,12 @@ class DriverDetails(Base):
     employee_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("employee.id"), primary_key=True
     )
-    license_number: Mapped[str] = mapped_column(String(50), unique=True)
+    license_number: Mapped[str] = mapped_column(EncryptedString)
+    license_number_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     expiration_date: Mapped[date] = mapped_column(Date, nullable=False)
     hire_by: Mapped[int] = mapped_column(Integer, ForeignKey("user.id"))
-    gafet_id: Mapped[str] = mapped_column(
-        String(24), nullable=True, unique=True, default="N/A"
-    )
+    gafet_id: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
+    gafet_id_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
 
     # Relaciones
     employee: Mapped[Employee] = relationship(
@@ -103,6 +111,11 @@ class DriverDetails(Base):
     shipment_assigns: Mapped[list[ShipmentAssign]] = relationship(
         "ShipmentAssign", back_populates="driver"
     )
+
+    @validates("license_number", "gafet_id")
+    def _index_fields(self, name: str, value: str | None) -> str | None:
+        setattr(self, f"{name}_hash", blind_index(name, value))
+        return value
 
     @property
     def id(self) -> int:
@@ -209,9 +222,8 @@ class UnitTruck(Base):
     state: Mapped[str] = mapped_column(
         String(50), nullable=False, default=UnitState.ACTIVA
     )
-    tag_id: Mapped[str | None] = mapped_column(
-        String(24), nullable=True, unique=True, default="N/A"
-    )
+    tag_id: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
+    tag_id_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     type_unit: Mapped[str] = mapped_column(
         String(50), nullable=False, default=TypeUnit.TRAILER
     )
@@ -228,6 +240,11 @@ class UnitTruck(Base):
         back_populates="unit",
         order_by="UnitAssignment.assigned_at.desc()",
     )
+
+    @validates("tag_id")
+    def _index_tag(self, _: str, value: str | None) -> str | None:
+        self.tag_id_hash = blind_index("tag_id", value)
+        return value
 
 
 class UnitAssignment(Base):

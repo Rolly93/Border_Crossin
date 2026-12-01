@@ -47,6 +47,7 @@
     "react-dom": "^19.2.0",
     "react-i18next": "^17.0.11",
     "react-router-dom": "^7.9.4",
+    "tweetnacl": "^1.0.3",
     "y": "^0.3.2"
   },
   "devDependencies": {

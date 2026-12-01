@@ -52,7 +52,7 @@ docs/
 Dockerfile
 .dockerignore
 docker-compose.yml
-# nginx.conf is needed for the build
+# nginx/ is needed for the build
 
 # Misc
 *.tgz

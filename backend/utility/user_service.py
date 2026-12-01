@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from config.config import Env
 from model.db_model import Employee, User
 from repository import UserRepository
-from schema.employee_schema import EmployeeUserRequest
+from schema.employee_schema import EmployeeUserRequest, EmployeeUserUpdate
 from schema.user_schema import LoginRequest, LoginResponse
 from service.jwt_service import JWTService
 
@@ -71,6 +71,19 @@ class UserService:
             token_type="bearer",
             isAdmin=user.is_admin,
         )
+
+    def update_user(self, user: User, data: EmployeeUserUpdate) -> None:
+        """Cambia la cuenta, sin confirmar (lo hace quien llama). Ya está validada."""
+        if user.is_admin and not data.isAdmin and self._user_repo.count_admins() <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Es el único administrador: asigna otro antes de quitarle el permiso",
+            )
+        user.username = data.username.strip()
+        user.email = data.email.strip().lower()
+        user.is_admin = bool(data.isAdmin)
+        if data.password:
+            user.hashed_password = self.hash_password(data.password)
 
     def create_new_user(
         self, data: EmployeeUserRequest, employee: Employee, is_bootstrap: bool = False
