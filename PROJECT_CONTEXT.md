@@ -59,7 +59,7 @@ A “shipment” / `ShipmentAssign` is the central object. The app tracks refere
 
 - Root `<AvisoEventos>`. 
 - `ReferenciaExpd` = customer reference. 
-- `TipoOperacion` = `northbound`/`southbound`. 
+- `TipoOperacion` = `2` northbound, `1` southbound. 
 - `CodigoTransportista` = `SCAC`. 
 - `ReferenciaTransportista` = `tracking_number`. 
 - `CodigoEvento` = `AFS/DPU/EXR/ECC/ILR/CLR/ST1/TSC`. 

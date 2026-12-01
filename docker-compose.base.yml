@@ -23,6 +23,8 @@ services:
       DB_HOST: mysql
       DB_PORT: "3306"
       DB_DRIVER: mysql+pymysql
+      # Los XML solo se guardan aquí (utility/xml_folder.py).
+      XML_ROOT: /data/xml
 
   frontend:
     environment:

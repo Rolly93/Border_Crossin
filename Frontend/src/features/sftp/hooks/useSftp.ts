@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { ISftpConfiguration } from "@/features/clients/types/Cliente";
+import { getErrorMessage } from "@/components/utils/errorMessage";
 import { sftpService } from "../service/sftpService";
 import { ISftpTestResult } from "../types/ISftpSend";
 
@@ -19,7 +20,7 @@ export function useSftp() {
       setSftpConfig(config)
       return config
     } catch (er: any) {
-      setError(er.message);
+      setError(getErrorMessage(er, "No se pudo cargar la configuración"));
       setSftpConfig(null)
 
     } finally {
@@ -34,9 +35,6 @@ export function useSftp() {
 
       setSftpConfig(update);
       return update
-    } catch (error: any) {
-      setError(error.message || "Error updating configuration");
-      throw error;
     } finally {
       setLoading(false);
     }

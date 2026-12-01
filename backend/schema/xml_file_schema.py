@@ -5,7 +5,7 @@ from typing import Any
 
 from exeption import *
 
-from schema.shipment_shcema import EventCategory, EventPayload
+from schema.shipment_shcema import EventCategory, EventPayload, TypeOperation
 
 
 class XmlRequest:
@@ -43,7 +43,7 @@ class BaseXMLTransformer(ABC):
 class ExpeditorsXMLService(BaseXMLTransformer):
 
     def validate_reference(self, reference: str | None) -> str:
-        if not reference :
+        if not reference:
             raise InvalidReferenceError(
                 "Customer tracking reference is required and cannot be empty or None."
             )
@@ -102,12 +102,25 @@ class ExpeditorsXMLService(BaseXMLTransformer):
         eventcode = self._event_code(data.event)
         return f"{scac.upper()}_{reference}_{eventcode}_{now_str}.xml"
 
+    def operation_type_transfor_to_number(self, type_operation: str | None) -> int:
+        """1 = southbound, 2 = northbound. EventPayload lo trae como texto en mayúsculas."""
+        match (type_operation or "").strip().lower():
+            case TypeOperation.SOUTHBOUND:
+                return 1
+            case TypeOperation.NORTHBOUND:
+                return 2
+            case _:
+                raise ValueError(f"Tipo de operación no válido para el XML: {type_operation}")
+
     def transform_event(self, data: EventPayload) -> dict[str, Any]:
         valid_ref = self.validate_reference(data.customer_tracking)
+
         return {
             "AvisoEventos": {
                 "ReferenciaExpd": valid_ref,
-                "TipoOperacion": data.type_operation,
+                "TipoOperacion": self.operation_type_transfor_to_number(
+                    data.type_operation
+                ),
                 "CodigoTransportista": data.scac_code,
                 "ReferenciaTransportista": data.tracking_number,
                 "CodigoEvento": self._event_code(data.event),

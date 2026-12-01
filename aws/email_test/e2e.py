@@ -230,6 +230,43 @@ for rfc in ("BUEI591231GH9", "GODE561331GR8", "XXXX", "", "GODE56123Ñ", "GODE56
         "gafetId": "ANAM2025LOTE0T0000000008"})
     check(f"RFC '{rfc}'", s == 400 and len(main.must("GET", "/system/errors")) == errors, f"{s} {d}")
 
+print("== Dato repetido es error del usuario (4xx): no se alerta a soporte")
+alerts, errors = len(stats()["messages"]), len(main.must("GET", "/system/errors"))
+name = f"Duplicado {RUN}"
+main.must("POST", "/client/create", {"name": name})
+main.must("POST", "/client/create", {"name": f"Otro {RUN}"})
+clients = {c["name"]: c["id"] for c in main.must("GET", "/client/all")}
+person = {"firstName": "X", "lastName": "Y", "dateOfBirth": "1990-01-01"}
+csr = {**person, "role": "csr", "employeeType": "csr", "rfc": "CORA900101AB1", "username": f"u{RUN}",
+       "password": "Prueba12345!", "email": f"u{RUN.lower()}@example.com", "isAdmin": False}
+driver = {**person, "role": "operador", "employeeType": "operador", "rfc": "GOMJ900101AB1",
+          "licenseNumber": f"LX{RUN}", "licenseExpiration": "2035-01-01", "gafetId": f"GX{RUN}"}
+unit = {"plates": "X", "unitNumber": f"N{RUN}", "state": "ACTIVA", "tag": f"T{RUN}", "typeUnit": "trailer_53ft"}
+main.call("POST", "/employees/create", csr)
+main.call("POST", "/employees/create", driver)
+main.must("POST", "/unit/create", unit)
+for label, method, path, body in (
+    ("cliente", "POST", "/client/create", {"name": name}),
+    ("cliente (mayusculas y espacios)", "POST", "/client/create", {"name": f"  {name.upper()} "}),
+    ("cliente al editar", "PUT", f"/client/{clients[f'Otro {RUN}']}", {"name": name}),
+    ("RFC", "POST", "/employees/create", {**csr, "username": "zz1", "email": "zz1@example.com"}),
+    ("usuario", "POST", "/employees/create", {**csr, "rfc": "LOPA900101AB1", "email": "zz2@example.com"}),
+    ("correo", "POST", "/employees/create", {**csr, "rfc": "LOPA900101AB1", "username": "zz3"}),
+    ("licencia", "POST", "/employees/create", {**driver, "rfc": "LOPA900101AB1", "gafetId": "ZZ"}),
+    ("gafete", "POST", "/employees/create", {**driver, "rfc": "LOPA900101AB1", "licenseNumber": "ZZ"}),
+    ("numero de unidad", "POST", "/unit/create", {**unit, "tag": "ZZ"}),
+    ("tag", "POST", "/unit/create", {**unit, "unitNumber": "ZZ"}),
+):
+    s, d = main.call(method, path, body)
+    check(f"repetido: {label}", s in (400, 409), f"{s} {d}")
+s, d = main.create(clients[name], f"NT{RUN}")
+check("repetido: embarque", s == 409, f"{s} {d}")
+s, d = main.call("PUT", f"/client/{clients[name]}", {"name": name, "phonenumber": "1"})
+check("editar un cliente sin cambiar su nombre", s == 200, f"{s} {d}")
+time.sleep(1)
+check("ninguno se registro ni se aviso",
+      len(main.must("GET", "/system/errors")) == errors and len(stats()["messages"]) == alerts)
+
 print("== Ambiente y consulta de servicios")
 health = request("GET", main.url + "/health")[1]
 check("el backend sabe que es pruebas", health.get("environment") == "testing", health)
@@ -273,6 +310,17 @@ check("servidor real rechazado en pruebas", not r["ok"] and "simulador" in r["me
 main.must("PUT", f"/sftp/update/{cfg}", {**conf, "password": "prueba"})
 r = main.must("POST", f"/sftp/test/{cfg}")
 check("probar conexion", r["ok"], r["message"])
+for field, value, expected in (
+    ("root_folder", "C:/xml/cliente", "Docker"), ("root_folder", "/etc/xml", "dentro de"),
+    ("root_folder", "../fuera", "dentro de"), ("remote_folder", "/home/prueba/upload", "no existe"),
+):
+    s, d = main.call("PUT", f"/sftp/update/{cfg}", {**conf, "password": "", field: value})
+    check(f"carpeta rechazada al guardar: {value}", s == 400 and expected in d["detail"], f"{s} {d}")
+for value in ("./backup", "expeditors"):
+    d = main.must("PUT", f"/sftp/update/{cfg}", {**conf, "password": "", "root_folder": value})
+    check(f"carpeta local corta: {value}", d["root_folder"] == "/data/xml/" + value.removeprefix("./"), d["root_folder"])
+r = main.must("POST", f"/sftp/test/{cfg}")
+check("probar conexion revisa las dos carpetas", r["ok"], r["message"])
 
 live = []
 
@@ -306,7 +354,15 @@ for operation, prefix in (("northbound", "82B"), ("southbound", "12B")):
     if s != 201:
         continue
     if operation == "southbound":
-        continue  # el XML de Expeditors solo acepta 82B/92B
+        # Por ahora no se envía XML de southbound: ni envío, ni error, ni alerta.
+        errors, messages = len(main.must("GET", "/system/errors")), len(stats()["messages"])
+        s, d = main.update(main.ship(tracking), event("departure", 10))
+        time.sleep(3)
+        sends = [x for x in main.must("GET", "/sftp/sends") if x["reference"] == ref]
+        saved = [e for e in main.ship(tracking)["events"] or []]
+        check("southbound: guarda el evento sin crear XML", s == 200 and not sends and len(saved) == 1, (s, sends))
+        check("southbound: sin error ni alerta", (len(main.must("GET", "/system/errors")), len(stats()["messages"])) == (errors, messages))
+        continue
     main.update(main.ship(tracking), event("departure", 10))
     got = []
     for _ in range(30):
@@ -315,6 +371,7 @@ for operation, prefix in (("northbound", "82B"), ("southbound", "12B")):
             break
         time.sleep(1)
     check("el XML llega al SFTP", len(got) == 1 and f'ReferenciaExpd="{ref}"' in got[0][1], [n for n, _ in got])
+    check("TipoOperacion es 2 (northbound)", len(got) == 1 and 'TipoOperacion="2"' in got[0][1], [x for _, x in got])
     time.sleep(2)
     sends = [x for x in main.must("GET", "/sftp/sends") if x["reference"] == ref]
     check("queda como enviado", [x["status"] for x in sends] == ["sent"], [(x["status"], x["sftp_log"]) for x in sends])

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Container, Paper, Title, Text, Stack, Group, PasswordInput, TextInput, SegmentedControl, Alert } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
-import { useEmployee } from "@/features/employee/hook/useEmployee";
+import { employeeService } from "@/features/employee/service/EmployeeService";
 import { todayIso, useEmployeeForm } from "@/features/employee/hook/useEmployeeForm";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { DateInput } from "@mantine/dates";
@@ -9,11 +9,11 @@ import { DateInput } from "@mantine/dates";
 function FirstTimeLog() {
   const [isComplete, setIsComplete] = useState<boolean>(false);
   const navigate = useNavigate()
-  const { createEmployeeAccount } = useEmployee();
   const employeeForm = useEmployeeForm({
     onSubmitAction: async (payload) => {
 
-      const newEmployee = await createEmployeeAccount(payload);
+      // Directo al servicio: useEmployee pediría la lista, y aquí todavía no hay sesión.
+      const newEmployee = await employeeService.createEmployee(payload);
       if (newEmployee) {
 
         setIsComplete(true);

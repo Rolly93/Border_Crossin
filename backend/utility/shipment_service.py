@@ -32,6 +32,7 @@ from schema.shipment_shcema import (
 )
 from service import alerting
 from service.shipment_dispatch_service import ShipmentDispatchService
+from service.xml_factory import sends_xml
 from utility.cliente_service import ClienteService
 from utility.reference_rule_service import ReferenceRuleService
 
@@ -278,6 +279,9 @@ class ShipmentService:
     def _dispatch_sftp(
         self, shipment: ShipmentAssign, new_events: list[ShipmentEventModel]
     ) -> list[int]:
+        # Sin XML para esta operación no hay envío, error ni alerta.
+        if not sends_xml(shipment.type_operation):
+            return []
         try:
             service = self._client_service.get_client_service(
                 shipment.client_id,

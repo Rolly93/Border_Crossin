@@ -42,7 +42,8 @@ services:
       ALERT_WHATSAPP_ENABLED: ${ALERT_WHATSAPP_ENABLED:-false}
       ALERT_EMAILS: ${ALERT_EMAILS:-}
     volumes:
-      - xml_data:/data/xml
+      # Carpeta normal de Windows (C:\XBorder\xml).
+      - ${XML_DIR:-./xml}:/data/xml
     depends_on:
       mysql: { condition: service_healthy }
     networks: [db, web]
@@ -66,6 +67,3 @@ volumes:
   mysql_data:
     external: true
     name: ${XB_PROJECT:?falta en .env.production}_mysql_data
-  xml_data:
-    external: true
-    name: ${XB_PROJECT}_xml_data

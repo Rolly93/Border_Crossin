@@ -33,6 +33,7 @@ from routes.user import router as user_router
 from service import alerting
 from service.logging_config import get_logger, setup_logging
 from service.sftp_dispatcher import find_pending_to_resume, process_sends
+from utility.db_errors import duplicate_message
 from utility.field_crypto import use_client_key
 from utility.schema_upgrade import (
     encrypt_personal_data,
@@ -110,6 +111,12 @@ async def log_requests(request: Request, call_next):
         return response
     except Exception as e:
         process_time = time.time() - start_time
+        # Dato repetido: error del usuario. No se registra ni se alerta a soporte.
+        if request.method != "GET" and (message := duplicate_message(e)):
+            logger.info(
+                "duplicate_rejected", method=request.method, path=request.url.path
+            )
+            return JSONResponse(status_code=409, content={"detail": message})
         logger.error(
             "request_failed",
             method=request.method,

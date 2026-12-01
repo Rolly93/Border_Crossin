@@ -34,7 +34,16 @@ class ClienteService:
             )
         return client
 
+    def _validate_name(self, name: str, client_id: int | None = None) -> None:
+        if not (other := self._db.find_by_name(name, exclude_id=client_id)):
+            return
+        detail = "Ya existe un cliente con ese nombre"
+        if not other.still_active:
+            detail += " (está dado de baja: puedes reactivarlo)"
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
     def create_client(self, data: ClientRequest) -> Client:
+        self._validate_name(data.name)
         new_client = self._db.create_new_client(data)
 
         emails_to_add = data.email if data.email else []
@@ -51,6 +60,7 @@ class ClienteService:
                 detail="Client not found",
             )
 
+        self._validate_name(data.name, client_id)
         client.name = data.name
         client.phonenumber = data.phonenumber
         if data.email:

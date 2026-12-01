@@ -26,7 +26,9 @@ powershell -ExecutionPolicy Bypass -File install.ps1
    no se pueden leer las configuraciones SFTP ni los RFC, licencias, gafetes y tags, ni siquiera con
    un respaldo.
 
-En SFTP, usa como carpeta local una dentro de `/data/xml` (por ejemplo `/data/xml/expeditors`).
+En SFTP, como carpeta local escribe solo un nombre (por ejemplo `expeditors`). Los XML quedan en
+`C:\XBorder\xml\expeditors`. Puedes borrar los antiguos: si hay que reenviar uno, el sistema lo vuelve a
+crear con los datos del embarque.
 
 ## HTTPS en los demás equipos
 

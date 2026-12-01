@@ -65,12 +65,14 @@ try {
     try {
         if ($newPackage) { Copy-Package $PackageDir $script:Dir }
         Add-MissingSettings
+        if ([IO.File]::ReadAllText((Join-Path $script:Dir 'docker-compose.prod.yml')) -match 'XML_DIR') { Initialize-XmlFolder }
         Set-EnvValues $script:EnvFile @{ APP_VERSION = $Version }
         Compose-OrFail @('up', '-d', 'mysql', 'backend') 'La version nueva no inicio.'
         if (-not (Wait-Healthy 'backend' $HealthSeconds)) { Fail 'La version nueva no responde.' }
         Compose-OrFail @('up', '-d', 'frontend') 'La pagina nueva no inicio.'
         if (-not (Wait-Healthy 'frontend' 60)) { Fail 'La pagina nueva no responde.' }
         $done = $true
+        if (Test-Path -LiteralPath (Join-Path $script:Dir 'xml')) { Set-EnvValues $script:EnvFile @{ XML_DIR = './xml' } }
     } catch { $failure = $_.Exception.Message }
 
     if ($failure) {

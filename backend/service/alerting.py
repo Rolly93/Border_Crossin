@@ -3,7 +3,7 @@
 Se reportan: excepciones no controladas (500), HTTPException >= 500, envíos SFTP que
 fallan tras los 4 intentos, fallas del correo a clientes y configuraciones SFTP que no
 se pueden descifrar. Las respuestas 4xx (validación, reglas de negocio, permisos,
-no encontrado, conflicto) NO se reportan.
+no encontrado, conflicto) NO se reportan. Un dato repetido tampoco (utility/db_errors.py).
 
 Cada error se guarda en `app_error`. Si el mismo error (misma huella) ya se vio en los
 últimos 15 minutos, solo se incrementa su contador y no se vuelve a notificar.

@@ -1,7 +1,11 @@
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from exeption.sftp_exception import SftpConfigUnreadable, SftpConnectionError
+from exeption.sftp_exception import (
+    SftpConfigUnreadable,
+    SftpConnectionError,
+    SftpFolderError,
+)
 from model.db_model import SftpService
 from repository.cliente_repository import ClienteRepository
 from repository.sftp_repository import SftpRepository
@@ -13,6 +17,7 @@ from schema.sftp_schema import (
 )
 from service import alerting
 from service.sftp_service import SFTPService, host_key_fingerprint
+from utility import xml_folder
 
 
 class SftpConfigService:
@@ -57,6 +62,41 @@ class SftpConfigService:
         row = self._repo.get_latest_config(client_id)
         return self._to_out(row) if row else None
 
+    def _check_folders(self, data: SftpConfigIn, row: SftpService | None = None) -> None:
+        """Rechaza al guardar una carpeta que haría fallar los envíos.
+
+        La remota solo se revisa si el servidor ya se verificó y responde; si no, la
+        revisa 'Probar conexión'. La local queda con su ruta real.
+        """
+        try:
+            data.root_folder = xml_folder.prepare(data.root_folder)
+            if row is None or row.host_key is None:
+                return
+            current = self._connection(row)
+            if data.host != current.host:
+                return
+            sftp = SFTPService(
+                current.model_copy(
+                    update={
+                        "port": data.port,
+                        "username": data.username,
+                        "password": data.password or current.password,
+                        "remote_folder": data.remote_folder,
+                    }
+                )
+            )
+            try:
+                sftp.connect()
+                sftp.check_remote_folder()
+            finally:
+                sftp.close()
+        except SftpFolderError as err:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(err)
+            ) from err
+        except SftpConnectionError:
+            return  # El servidor no responde: no impide guardar.
+
     def create(self, data: SftpConfigIn, user_id: int) -> SftpConfigOut:
         if not (client := self._client_repo.get_client_by_id(data.idClient)):
             raise HTTPException(
@@ -78,6 +118,7 @@ class SftpConfigService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="La contraseña es obligatoria",
             )
+        self._check_folders(data)
         return self._to_out(self._repo.create_config(data, data.password, user_id))
 
     def update(self, config_id: int, data: SftpConfigIn) -> SftpConfigOut:
@@ -93,6 +134,7 @@ class SftpConfigService:
         return self._save_existing(row, data, reactivate=not row.is_active)
 
     def _save_existing(self, row: SftpService, data: SftpConfigIn, reactivate: bool) -> SftpConfigOut:
+        self._check_folders(data, row)
         current_host = self._connection(row).host
         row = self._repo.update_config(
             row, data, data.password, current_host=current_host, reactivate=reactivate
@@ -111,10 +153,11 @@ class SftpConfigService:
         return Sftp_Response_Delte(id=config_id, is_active=False)
 
     def test_connection(self, config_id: int) -> SftpTestResult:
-        """Conecta, verifica la carpeta remota y, la primera vez, guarda la llave del servidor."""
+        """Conecta, verifica las dos carpetas y, la primera vez, guarda la llave del servidor."""
         row = self._get_or_404(config_id)
         sftp = SFTPService(self._connection(row))
         try:
+            xml_folder.prepare(row.root_folder)
             sftp.connect(capture_host_key=row.host_key is None)
             sftp.check_remote_folder()
         except SftpConnectionError as err:

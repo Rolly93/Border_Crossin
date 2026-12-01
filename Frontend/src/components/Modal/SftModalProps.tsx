@@ -129,6 +129,7 @@ export default function SftModal({
       root_folder: values.root_folder.trim(),
       remote_folder: values.remote_folder.trim(),
     };
+    setLocalError(null);
     try {
       const saved = sftpConfig?.id
         ? await updateSftpConfig(payload)
@@ -293,7 +294,8 @@ function SftpForm({
             />
             <AtomTextInput
               label="Carpeta local (XML de respaldo)"
-              placeholder="C:/xml/cliente"
+              placeholder="expeditors"
+              description="Escribe solo un nombre: los XML quedan en la carpeta xml de la instalación"
               required
               {...form.getInputProps("root_folder")}
             />

@@ -79,7 +79,7 @@ export class ApiClientService
     limit: number = 10,
   ): Promise<TPaginatedClientResponse> {
     const response = await this.api.get<TPaginatedClientResponse>(
-      `${this.resourcePath}`,
+      `/${this.resourcePath}/`,
       { params: { page: page, limit: limit } },
     );
 

@@ -36,6 +36,11 @@ class ClientRequest(BaseModel):
     email: list[EmailStr] | None = None
     name: str = Field(min_length=2, max_length=100)
 
+    @field_validator("name", mode="before")
+    @classmethod
+    def _strip_name(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
 
 class EmailConfigurationRequest(BaseModel):
     # Interno: cada dirección se valida al enviar (EmailNotificationDispatcher).

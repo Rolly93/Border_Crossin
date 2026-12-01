@@ -20,6 +20,7 @@ from schema.shipment_shcema import EventCategory, EventPayload
 from service.sftp_service import SFTPService
 from service.xml_factory import XMLServiceFactory
 from service.xml_service import XMLService
+from utility import xml_folder
 
 logger = logging.getLogger(__name__)
 
@@ -63,20 +64,22 @@ def _attempt_round(
     sends: list[SftpSend],
     scac: str,
     final: bool,
+    errors: dict[int, Exception] | None = None,
 ) -> list[SftpSend]:
     """Un intento para cada envío con una sola conexión. Devuelve los que fallaron."""
 
-    def fail(send: SftpSend, message: str) -> None:
-        (repo.mark_failed if final else repo.mark_retry)(send, message)
+    def fail(send: SftpSend, err: Exception) -> None:
+        if errors is not None:
+            errors[send.id] = err
+        (repo.mark_failed if final else repo.mark_retry)(send, _error_text(err))
 
     sftp = SFTPService(config)
     try:
         try:
             sftp.connect()
         except Exception as err:
-            message = _error_text(err)
             for send in sends:
-                fail(send, message)
+                fail(send, err)
             return list(sends)
 
         failed: list[SftpSend] = []
@@ -84,12 +87,14 @@ def _attempt_round(
             try:
                 # Si el XML no existe (no se generó o se borró), se genera de nuevo.
                 if not send.local_path or not os.path.isfile(send.local_path):
-                    local_path = build_event_xml(send, scac, config.root_folder)
+                    local_path = build_event_xml(
+                        send, scac, xml_folder.prepare(config.root_folder)
+                    )
                     repo.save_generated_xml(send, local_path, os.path.basename(local_path))
                 sftp.upload_file(send.local_path)
                 repo.mark_sent(send)
             except Exception as err:
-                fail(send, _error_text(err))
+                fail(send, err)
                 failed.append(send)
         return failed
     finally:
@@ -103,12 +108,16 @@ def send_with_retries(
     scac: str,
     delays: tuple[int, ...] = RETRY_DELAYS,
     sleep: Callable[[float], None] = time.sleep,
+    errors: dict[int, Exception] | None = None,
 ) -> list[SftpSend]:
-    """Hasta MAX_ATTEMPTS intentos con espera entre rondas. Devuelve los que quedaron fallidos."""
+    """Hasta MAX_ATTEMPTS intentos con espera entre rondas. Devuelve los que quedaron fallidos.
+
+    `errors`, si se da, recibe el último error de cada envío.
+    """
     repo = Sftp_Send_Repository(db)
     remaining = list(sends)
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        remaining = _attempt_round(repo, config, remaining, scac, final=attempt == MAX_ATTEMPTS)
+        remaining = _attempt_round(repo, config, remaining, scac, final=attempt == MAX_ATTEMPTS, errors=errors)
         if not remaining:
             break
         logger.warning(

@@ -133,6 +133,23 @@ function Add-MissingSettings {
     if ($missing.Count) { Set-EnvValues $script:EnvFile $missing }
 }
 
+# Los XML van en una carpeta de Windows. Antes estaban en un volumen de Docker: se copian
+# (sin borrar el volumen) y hasta que todo sale bien no se da por hecho.
+function Initialize-XmlFolder {
+    $settings = Read-EnvFile $script:EnvFile
+    if ($settings['XML_DIR']) { return }
+    $folder = Join-Path $script:Dir 'xml'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $volume = "$($settings['XB_PROJECT'])_xml_data"
+    if (Test-Volume $volume) {
+        $image = "$($settings['IMAGE_PREFIX'])-backend:$($settings['APP_VERSION'])"
+        # Con el usuario de la imagen: copiadas como root el programa no podria escribir en ellas.
+        Invoke-Docker @('run', '--rm', '--network', 'none', '--mount', "type=volume,source=$volume,target=/from,readonly",
+            '--mount', "type=bind,source=$folder,target=/to", $image, 'sh', '-c', 'cp -r /from/. /to/') | Out-Host
+        if ($script:DockerCode -ne 0) { Fail 'No se pudieron copiar los XML a la carpeta de Windows.' }
+    }
+}
+
 function Protect-File([string]$Path) {
     $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     # SIDs: Administradores y SYSTEM (los nombres cambian segun el idioma de Windows).

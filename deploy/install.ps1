@@ -105,13 +105,15 @@ try {
     Set-EnvValues $script:EnvFile $values
     Add-MissingSettings
 
-    foreach ($name in 'mysql_data', 'xml_data') { Invoke-Docker @('volume', 'create', "${Project}_$name") -Quiet | Out-Null }
+    Invoke-Docker @('volume', 'create', "${Project}_mysql_data") -Quiet | Out-Null
+    Initialize-XmlFolder
 
     Compose-OrFail @('up', '-d', 'mysql', 'backend') 'No se pudo iniciar. Revisa Docker Desktop.'
     if (-not (Wait-Healthy 'backend')) { Fail 'El sistema no arranco. Revisa: docker logs' }
     Compose-OrFail @('up', '-d', 'frontend') "No se pudo iniciar la pagina. Revisa que el puerto $Port este libre."
     if (-not (Wait-Healthy 'frontend' 60)) { Fail 'La pagina no arranco.' }
 
+    Set-EnvValues $script:EnvFile @{ XML_DIR = './xml' }
     Set-WindowsIntegration
 
     $suffix = if ($Port -eq 80) { '' } else { ":$Port" }
