@@ -1,6 +1,7 @@
 /** @format */
 
 import { IBaseService } from "@/components/service/IBaseService";
+import { components } from "@/types/api";
 import {
   TShipmentResponse,
   TShipmentUpdate,
@@ -34,6 +35,20 @@ export interface TShipmentCreateFormValues {
   consolidate_guide: TConsolidateGuideItemResponse[];
   origen: string;
   destination: string;
+  /** UUID de la Carta Porte (opcional); "" = sin UUID. */
+  cfdi_uuid: string;
+}
+
+/** Historial: entregados (por defecto), pendientes de entrega o cancelados. */
+export type THistoryStatus = components["schemas"]["HistoryStatus"];
+
+/** Filtros del historial. Las fechas viajan como "YYYY-MM-DD" (día de asignación). */
+export interface TShipmentHistoryFilters {
+  status: THistoryStatus;
+  dateFrom: string | null;
+  dateTo: string | null;
+  clientId: number | null;
+  typeOperation: TTypeOperation | null;
 }
 
 export interface IShipmentService extends IBaseService<
@@ -44,6 +59,12 @@ export interface IShipmentService extends IBaseService<
 > {
   insert(data: TShipmentRequest): Promise<TShipmentResponse>;
   getPaginated(page: number, limit: number): Promise<TShipmentPaginate>;
+  getHistory(
+    filters: TShipmentHistoryFilters,
+    page: number,
+    limit: number,
+  ): Promise<TShipmentPaginate>;
   update(id: number, data: TShipmentUpdate): Promise<TShipmentUpdateResponse>;
   delete(id: number): Promise<TShipmentResponse>;
+  cancel(id: number, reason: string): Promise<void>;
 }

@@ -23,6 +23,7 @@ import { TShipmentCreateFormValues } from "../types/Shipment";
 import { useClientOptions } from "@/features/clients/hooks/useClientOptions";
 import { TrailerFieldsSection } from "./sections/TrailerFieldsSection";
 import { ConsolidatedGuidesSection } from "./sections/ConsolidatedGuidesSection";
+import { CartaPorteUuidField } from "./sections/CartaPorteUuidField";
 
 export enum TypeOperation {
   NORTHBOUND = "northbound",
@@ -262,6 +263,15 @@ export function ShipmentForm({
               {...form.getInputProps("destination")}
             />
           </Group>
+
+          <CartaPorteUuidField
+            value={form.values.cfdi_uuid}
+            onChange={(value) => form.setFieldValue("cfdi_uuid", value)}
+            error={form.errors.cfdi_uuid}
+            typeOperation={form.values.type_operation}
+            serviceType={form.values.service_type}
+            plates={form.values.plates}
+          />
 
           <Group justify="end" mt="xl">
             <Button variant="default" onClick={onCancel}>

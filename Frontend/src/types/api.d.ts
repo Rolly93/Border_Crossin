@@ -58,6 +58,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/public-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Public Key
+         * @description Llave pública con la que el navegador cifra los datos sensibles que envía.
+         */
+        get: operations["get_public_key_system_public_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shipment/": {
         parameters: {
             query?: never;
@@ -67,6 +87,26 @@ export interface paths {
         };
         /** Shipment Dashboard */
         get: operations["shipment_dashboard_shipment__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shipment/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shipment History
+         * @description Embarques entregados (por defecto), pendientes de entrega o cancelados.
+         */
+        get: operations["shipment_history_shipment_history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -122,7 +162,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Delete Shipment */
+        /**
+         * Delete Shipment
+         * @description Cancela el embarque (no lo borra); el motivo es obligatorio.
+         */
         patch: operations["delete_shipment_shipment__id__delete_patch"];
         trace?: never;
     };
@@ -681,6 +724,11 @@ export interface components {
             /** Releasedat */
             releasedAt: string | null;
         };
+        /** CancelShipmentRequest */
+        CancelShipmentRequest: {
+            /** Reason */
+            reason: string;
+        };
         /**
          * CargoTypeEnum
          * @enum {string}
@@ -793,6 +841,8 @@ export interface components {
             truck: string;
             /** Destination */
             destination: string;
+            /** Cfdi Uuid */
+            cfdi_uuid?: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -827,6 +877,12 @@ export interface components {
             destination: string;
             /** Events */
             events: components["schemas"]["ShipmentEvent"][] | null;
+            /** Cfdi Uuid */
+            cfdi_uuid?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
+            /** Canceled At */
+            canceled_at?: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1126,6 +1182,11 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * HistoryStatus
+         * @enum {string}
+         */
+        HistoryStatus: "delivered" | "pending" | "canceled";
         /** LoginRequest */
         LoginRequest: {
             /** Username */
@@ -1299,6 +1360,8 @@ export interface components {
             truck: string;
             /** Destination */
             destination: string;
+            /** Cfdi Uuid */
+            cfdi_uuid?: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1342,6 +1405,12 @@ export interface components {
             destination: string;
             /** Events */
             events: components["schemas"]["ShipmentEvent"][] | null;
+            /** Cfdi Uuid */
+            cfdi_uuid?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
+            /** Canceled At */
+            canceled_at?: string | null;
             /**
              * Assignation
              * Format: date
@@ -1534,9 +1603,72 @@ export interface operations {
             };
         };
     };
+    get_public_key_system_public_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
     shipment_dashboard_shipment__get: {
         parameters: {
             query?: {
+                page?: number;
+                limit?: number;
+                timeout?: number;
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedShipmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shipment_history_shipment_history_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["HistoryStatus"];
+                date_from?: string | null;
+                date_to?: string | null;
+                client_id?: number | null;
+                type_operation?: components["schemas"]["TypeOperation"] | null;
                 page?: number;
                 limit?: number;
                 timeout?: number;
@@ -1662,7 +1794,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelShipmentRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {
@@ -2026,6 +2162,7 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+                timeout?: number;
                 token?: string | null;
             };
             header?: {
@@ -2059,6 +2196,7 @@ export interface operations {
     register_employee_employees_create_post: {
         parameters: {
             query?: {
+                timeout?: number;
                 token?: string | null;
             };
             header?: {
@@ -2096,6 +2234,7 @@ export interface operations {
     list_operators_employees_operators_get: {
         parameters: {
             query?: {
+                timeout?: number;
                 token?: string | null;
             };
             header?: {
@@ -2132,6 +2271,7 @@ export interface operations {
                 /** @description Type of employee: 'csr' or 'operador' */
                 cargoType: components["schemas"]["CargoTypeEnum"];
                 token?: string | null;
+                timeout?: number;
             };
             header?: {
                 authorization?: string | null;
@@ -2167,6 +2307,7 @@ export interface operations {
         parameters: {
             query?: {
                 token?: string | null;
+                timeout?: number;
             };
             header?: {
                 authorization?: string | null;

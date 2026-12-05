@@ -16,6 +16,7 @@ function DashBoard() {
     error,
     addShipment,
     updateShipment,
+    cancelShipment,
     hasMore,
     fetchNextPage,
   } = useShipments();
@@ -95,6 +96,7 @@ function DashBoard() {
         loading={loading}
         error={error}
         onUpdateShipment={updateShipment}
+        onCancelShipment={cancelShipment}
         onLastElement={lastElementRef}
       />
     </Container>

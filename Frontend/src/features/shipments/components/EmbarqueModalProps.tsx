@@ -1,6 +1,8 @@
 /** @format */
 
-import { Modal, LoadingOverlay, Box } from "@mantine/core";
+import { Modal, LoadingOverlay, Box, Group } from "@mantine/core";
+import { IconBan } from "@tabler/icons-react";
+import { AtomButton } from "@/components/atoms/AtomButton";
 import ShipmentUpdateForm from "./ShipmentUpdateForm";
 import { useTranslation } from "react-i18next";
 import { TShipmentResponse, TShipmentUpdate } from "../hooks/useShipments";
@@ -10,6 +12,7 @@ interface EmbarqueModalProps {
   onClose: () => void;
   selectedElement: TShipmentResponse | null;
   onSubmit: (formData: TShipmentUpdate) => Promise<void>;
+  onRequestCancel: () => void;
   loading: boolean;
 }
 
@@ -18,6 +21,7 @@ export function EmbarqueModal({
   onClose,
   selectedElement,
   onSubmit,
+  onRequestCancel,
   loading,
 }: EmbarqueModalProps) {
   const { t } = useTranslation();
@@ -38,6 +42,18 @@ export function EmbarqueModal({
       <Box style={{ position: "relative", minHeight: 200 }}>
         <LoadingOverlay visible={loading} overlayProps={{ blur: 2 }} />
 
+        {selectedElement && (
+          <Group justify="flex-end" mb="sm">
+            <AtomButton
+              variant="light"
+              color="red"
+              size="xs"
+              leftSection={<IconBan size={14} />}
+              onClick={onRequestCancel}>
+              Cancelar embarque
+            </AtomButton>
+          </Group>
+        )}
         {selectedElement && (
           <ShipmentUpdateForm
             initialShipment={selectedElement}

@@ -8,6 +8,7 @@ import { Loading } from '@/components/ui/Loading';
 
 // Lazy load pages for code splitting
 const DashBoard = lazy(() => import('./pages/DashBoard'));
+const ShipmentHistory = lazy(() => import('./pages/ShipmentHistory'));
 const SftpConnection = lazy(() => import('./pages/SftpConnection'));
 const SftpSends = lazy(() => import('./pages/SftpSends'));
 const ClientsPage = lazy(() => import('./pages/ClientsPage'));
@@ -48,6 +49,14 @@ const router = createBrowserRouter([{ errorElement: <RouteError />, children: [
             element: (
               <Suspense fallback={<Loading />}>
                 <DashBoard />
+              </Suspense>
+            ),
+          },
+          {
+            path: '/history',
+            element: (
+              <Suspense fallback={<Loading />}>
+                <ShipmentHistory />
               </Suspense>
             ),
           },

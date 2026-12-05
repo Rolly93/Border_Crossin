@@ -127,6 +127,7 @@ export class ShipmentModel {
       origen: initialShipment?.origen ?? "",
       destination: initialShipment?.destination ?? "",
       type_operation: initialShipment?.type_operation ?? "northbound",
+      cfdi_uuid: initialShipment?.cfdi_uuid ?? "",
 
       events: ShipmentModel.prepareInitialEvents(
         initialShipment?.events,
@@ -197,6 +198,7 @@ export class ShipmentModel {
       truck: data.truck,
       origen: data.origen,
       destination: data.destination,
+      cfdi_uuid: data.cfdi_uuid ?? "",
       service_type: data.service_type,
       trailer_number: !isConsolidate ? data.trailer_number : "",
       seal: !isConsolidate ? data.seal : "",
@@ -233,6 +235,7 @@ export class ShipmentModel {
         truck: values.truck,
         origen: values.origen,
         destination: values.destination,
+        cfdi_uuid: values.cfdi_uuid.trim() || null,
         consolidate_guide: values.consolidate_guide.map(
           (guide: TConsolidateGuideItemResponse) => ({
             client_id: client_id,
@@ -252,6 +255,7 @@ export class ShipmentModel {
       truck: values.truck,
       origen: values.origen,
       destination: values.destination,
+      cfdi_uuid: values.cfdi_uuid.trim() || null,
       plates: values.plates,
       seal: values.seal,
       // Estado es opcional para el usuario; el backend exige ≥1 carácter y su

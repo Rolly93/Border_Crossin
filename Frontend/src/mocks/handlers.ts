@@ -92,6 +92,7 @@ const mockShipments: MockShipment[] = [
     events: [
       { category: "pick_up", dateTime: "2026-01-15T08:00:00", notes: null },
       { category: "departure", dateTime: "2026-01-15T09:30:00", notes: null },
+      { category: "deliver", dateTime: "2026-01-15T14:10:00", notes: "J. Pérez" },
     ],
   },
   {
@@ -130,6 +131,7 @@ const toMockShipment = (id: number, body: TShipmentRequest): MockShipment => {
     destination: body.destination,
     truck: unitNumber,
     assignation: today(),
+    cfdi_uuid: body.cfdi_uuid?.trim().toUpperCase() || null,
     events: [],
   };
   if (body.service_type === "consolidated") {
@@ -482,13 +484,77 @@ export const handlers = [
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const limit = parseInt(url.searchParams.get("limit") || "10", 10);
     const start = (page - 1) * limit;
+    const active = mockShipments.filter((s) => !s.canceled_at);
 
     return HttpResponse.json({
-      data: mockShipments.slice(start, start + limit),
+      data: active.slice(start, start + limit),
       page,
       limit,
-      totalRecords: mockShipments.length,
-      hasNextPage: start + limit < mockShipments.length,
+      totalRecords: active.length,
+      hasNextPage: start + limit < active.length,
+    });
+  }),
+
+  // Igual que el backend: cancela con motivo (5-255); 409 si ya estaba cancelado.
+  http.patch(`${BASE_URL}/shipment/:id/delete`, async ({ params, request }) => {
+    await delay(300);
+    const body = (await getJsonBody(request)) as { reason?: string };
+    const reason = (body.reason ?? "").trim();
+    const shipment = mockShipments.find((s) => s.id === parseInt(getPathId(params), 10));
+    if (!shipment) {
+      return HttpResponse.json({ detail: "Not found" }, { status: 404 });
+    }
+    if (shipment.canceled_at) {
+      return HttpResponse.json({ detail: "El embarque ya está cancelado" }, { status: 409 });
+    }
+    if (reason.length < 5 || reason.length > 255) {
+      return HttpResponse.json(
+        { detail: "El motivo debe tener entre 5 y 255 caracteres" },
+        { status: 422 },
+      );
+    }
+    shipment.cancel_reason = reason;
+    shipment.canceled_at = new Date().toISOString();
+    return new HttpResponse(null, { status: 202 });
+  }),
+
+  // Igual que GET /shipment/history.
+  http.get(`${BASE_URL}/shipment/history`, async ({ request }) => {
+    await delay(300);
+    const url = new URL(request.url);
+    const status = url.searchParams.get("status") || "delivered";
+    const clientId = url.searchParams.get("client_id");
+    const typeOperation = url.searchParams.get("type_operation");
+    const dateFrom = url.searchParams.get("date_from");
+    const dateTo = url.searchParams.get("date_to");
+    const page = parseInt(url.searchParams.get("page") || "1", 10);
+    const limit = parseInt(url.searchParams.get("limit") || "20", 10);
+    const clientName = clientId
+      ? mockClients.find((c) => c.id === Number(clientId))?.name
+      : null;
+
+    const filtered = mockShipments.filter((s) => {
+      const delivered = (s.events ?? []).some((e) => e.category === "deliver");
+      const day = (s.assignation ?? "").slice(0, 10);
+      const canceled = Boolean(s.canceled_at);
+      return (
+        (status === "canceled"
+          ? canceled
+          : !canceled && delivered === (status === "delivered")) &&
+        (!clientId || s.cliente === clientName) &&
+        (!typeOperation || s.type_operation === typeOperation) &&
+        (!dateFrom || day >= dateFrom) &&
+        (!dateTo || day <= dateTo)
+      );
+    });
+    const start = (page - 1) * limit;
+
+    return HttpResponse.json({
+      data: filtered.slice(start, start + limit),
+      page,
+      limit,
+      totalRecords: filtered.length,
+      hasNextPage: start + limit < filtered.length,
     });
   }),
 

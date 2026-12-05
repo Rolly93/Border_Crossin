@@ -8,10 +8,11 @@ import { AtomButton } from '../atoms/AtomButton';
 import { useAuth } from '@/features/login/context/AuthContext';
 import { useScacSetup } from '@/features/system/useScacSetup';
 import { ScacSetupModal } from '../Modal/ScacSetupModal';
-import { IconTruck, IconBuilding, IconRoute, IconFileText, IconUsers, IconSettings, IconLogout, IconDashboard } from '@tabler/icons-react';
+import { IconTruck, IconBuilding, IconRoute, IconFileText, IconUsers, IconSettings, IconLogout, IconDashboard, IconHistory } from '@tabler/icons-react';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: IconDashboard },
+  { to: '/history', label: 'Historial', icon: IconHistory },
   { to: '/clients', label: 'Clientes', icon: IconBuilding },
   { to: '/sftp_connection', label: 'SFTP', icon: IconRoute },
   { to: '/sftp_sends', label: 'Envíos XML', icon: IconFileText },

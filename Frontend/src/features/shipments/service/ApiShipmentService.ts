@@ -10,6 +10,7 @@ import {
   TShipmentUpdate,
   TShipmentUpdateResponse,
 } from "../hooks/useShipments";
+import { TShipmentHistoryFilters } from "../types/Shipment";
 
 // api.d.ts solo aporta tipos (no existen en runtime). El Record obliga a listar
 // exactamente los service_type generados: si el backend agrega uno y se corre
@@ -60,6 +61,35 @@ export class ApiShipmentService extends BaseCrudApiService<
     }
   }
 
+  // Backend: GET /shipment/history (los filtros vacíos no se envían).
+  async getHistory(
+    filters: TShipmentHistoryFilters,
+    page: number = 1,
+    limit: number = 20,
+  ): Promise<TShipmentPaginate> {
+    try {
+      const response = await this.api.get<TShipmentPaginate>(
+        `/${this.resourcePath}/history`,
+        {
+          params: {
+            status: filters.status,
+            date_from: filters.dateFrom ?? undefined,
+            date_to: filters.dateTo ?? undefined,
+            client_id: filters.clientId ?? undefined,
+            type_operation: filters.typeOperation ?? undefined,
+            page,
+            limit,
+          },
+        },
+      );
+      return response.data;
+    } catch (err) {
+      throw new Error(
+        getErrorMessage(err, "No se pudo cargar el historial de embarques"),
+      );
+    }
+  }
+
   // Backend: PUT /shipment/{id}/update
   override async update(
     id: number,
@@ -82,15 +112,17 @@ export class ApiShipmentService extends BaseCrudApiService<
     }
   }
 
-  // Backend: PATCH /shipment/{id}/delete
-  async delete(id: number): Promise<TShipmentResponse> {
+  // Backend: PATCH /shipment/{id}/delete. Cancela (no borra) y exige el motivo.
+  async cancel(id: number, reason: string): Promise<void> {
     try {
-      const response = await this.api.patch<TShipmentResponse>(
-        `/${this.resourcePath}/${id}/delete`,
-      );
-      return response.data;
+      await this.api.patch(`/${this.resourcePath}/${id}/delete`, { reason });
     } catch (err) {
-      throw new Error(getErrorMessage(err, "No se pudo eliminar el embarque"));
+      throw toApiError(err, "No se pudo cancelar el embarque");
     }
+  }
+
+  // Un embarque no se borra: se cancela con motivo (ver cancel).
+  override async delete(): Promise<TShipmentResponse> {
+    throw new Error("Usa cancel(id, motivo) para cancelar un embarque");
   }
 }
