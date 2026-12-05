@@ -13,6 +13,46 @@ import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
 import { TableError } from "@/components/ui/TableError";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { useAuth } from "@/features/login/context/AuthContext";
+import { SortableTh } from "@/components/table/SortableTh";
+import { TableSearch } from "@/components/table/TableSearch";
+import { CellValue } from "@/components/table/tableView";
+import {
+  useLoadRemainingPages,
+  useTableView,
+} from "@/components/table/useTableView";
+
+type ClientColumnKey =
+  | "name"
+  | "phonenumber"
+  | "still_active"
+  | "sftService"
+  | "emailService"
+  | "emails";
+
+const CLIENT_SORT_VALUES: Record<ClientColumnKey, (c: TClientResponse) => CellValue> = {
+  name: (c) => c.name,
+  phonenumber: (c) => c.phonenumber,
+  still_active: (c) => c.still_active,
+  sftService: (c) => c.sftService,
+  emailService: (c) => c.emailService,
+  emails: (c) => c.email?.length || null,
+};
+
+const CLIENT_COLUMNS: { key: ClientColumnKey; label: string }[] = [
+  { key: "name", label: "Cliente" },
+  { key: "phonenumber", label: "Telefono" },
+  { key: "still_active", label: "estatus" },
+  { key: "sftService", label: "SFTP Service" },
+  { key: "emailService", label: "Email Service" },
+  { key: "emails", label: "Email Registrate" },
+];
+
+const clientSearchFields = (c: TClientResponse): CellValue[] => [
+  c.name,
+  c.phonenumber,
+  c.still_active ? "activo" : "inactivo",
+  ...(c.email ?? []),
+];
 
 export function ClientTable() {
   const [selectedClient, setselectedClient] = useState<TClientResponse | null>(null);
@@ -40,11 +80,22 @@ export function ClientTable() {
     reActiveCliente,
     metrics,
   } = useClients();
+  const view = useTableView(clients, {
+    sortValues: CLIENT_SORT_VALUES,
+    searchFields: clientSearchFields,
+  });
+  // Al buscar u ordenar se traen las páginas que faltan (resultado completo).
+  const completing = useLoadRemainingPages(view.active, {
+    hasMore,
+    loading,
+    error,
+    fetchNextPage,
+  });
 
   const observer = useRef<IntersectionObserver | null>(null);
   const lastElementRef = useCallback(
     (node: HTMLTableRowElement | null) => {
-      if (loading) {
+      if (loading || view.active) {
         return;
       }
       if (observer.current) {
@@ -59,7 +110,7 @@ export function ClientTable() {
         return observer.current.observe(node);
       }
     },
-    [loading, hasMore, fetchNextPage],
+    [loading, hasMore, fetchNextPage, view.active],
   );
 
   function handleRefresh() {
@@ -139,6 +190,12 @@ export function ClientTable() {
         </Group>
       </Group>
       <ClientMetrics onMetrics={metrics} />
+      <TableSearch
+        placeholder="Buscar cliente, teléfono o correo..."
+        value={view.search}
+        onChange={view.setSearch}
+        mt="md"
+      />
       <TableError
         error={error}
         onClose={() => setError(null)}
@@ -155,22 +212,35 @@ export function ClientTable() {
           mt={25}>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Cliente</Table.Th>
-              <Table.Th>Telefono</Table.Th>
-              <Table.Th>estatus</Table.Th>
-              <Table.Th>SFTP Service</Table.Th>
-              <Table.Th>Email Service</Table.Th>
-              <Table.Th>Email Registrate</Table.Th>
+              {CLIENT_COLUMNS.map((column) => (
+                <SortableTh
+                  key={column.key}
+                  sortKey={column.key}
+                  sort={view.sort}
+                  onSort={view.toggleSort}>
+                  {column.label}
+                </SortableTh>
+              ))}
               <Table.Th>Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
 
           <Table.Tbody>
-            {loading && clients.length === 0 ? (
-              <TableSkeletonRows rows={4} columns={6} />
+            {completing || (loading && clients.length === 0) ? (
+              <TableSkeletonRows rows={4} columns={7} />
+            ) : view.rows.length === 0 && !loading ? (
+              <Table.Tr>
+                <Table.Td colSpan={7}>
+                  <Text size="sm" c="dimmed" ta="center" py="md">
+                    {view.searching
+                      ? "Ningún cliente coincide con la búsqueda."
+                      : "No hay clientes registrados."}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
             ) : (
-              clients.map((cliente, index) => {
-                const isLastElement = clients.length === index + 1;
+              view.rows.map((cliente, index) => {
+                const isLastElement = view.rows.length === index + 1;
                 return (
                   <ClientTableRow
                     ref={isLastElement ? lastElementRef : null}
@@ -184,7 +254,9 @@ export function ClientTable() {
                 );
               })
             )}
-            {loading && <TableSkeletonRows rows={4} columns={6} />}
+            {loading && !completing && clients.length > 0 && (
+              <TableSkeletonRows rows={4} columns={7} />
+            )}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>

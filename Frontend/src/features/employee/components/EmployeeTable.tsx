@@ -1,6 +1,6 @@
 /** @format */
 
-import { Group, Table, Title } from "@mantine/core";
+import { Group, Table, Text, Title } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useRef, useCallback, useState } from "react";
 import { useDisclosure } from "@mantine/hooks";
@@ -9,6 +9,13 @@ import { TableError } from "@/components/ui/TableError";
 import { getErrorMessage } from "@/components/utils/errorMessage";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { useAuth } from "@/features/login/context/AuthContext";
+import { SortableTh } from "@/components/table/SortableTh";
+import { TableSearch } from "@/components/table/TableSearch";
+import { CellValue } from "@/components/table/tableView";
+import {
+  useLoadRemainingPages,
+  useTableView,
+} from "@/components/table/useTableView";
 import {
   TEmployeeBaseResponse,
   TEmployeeCreateUnion, TEmployeeCreateUnionResponse,
@@ -35,6 +42,35 @@ const DEFAULT_FORM_VALUES = {
   gafetId: "",
 };
 
+type EmployeeColumnKey = "firstName" | "lastName" | "role" | "hireDate" | "rfc";
+
+const EMPLOYEE_SORT_VALUES: Record<
+  EmployeeColumnKey,
+  (e: TEmployeeBaseResponse) => CellValue
+> = {
+  firstName: (e) => e.firstName,
+  lastName: (e) => e.lastName,
+  role: (e) => e.role,
+  hireDate: (e) => e.hireDate,
+  rfc: (e) => e.rfc,
+};
+
+const EMPLOYEE_COLUMNS: { key: EmployeeColumnKey; label: string }[] = [
+  { key: "firstName", label: "Nombre" },
+  { key: "lastName", label: "Apellido" },
+  { key: "role", label: "Cargo" },
+  { key: "hireDate", label: "Fecha de Ingreso" },
+  { key: "rfc", label: "R.F.C" },
+];
+
+const employeeSearchFields = (e: TEmployeeBaseResponse): CellValue[] => [
+  e.firstName,
+  e.lastName,
+  e.role,
+  e.hireDate,
+  e.rfc,
+];
+
 export function EmployeeTable() {
   const { isAdmin } = useAuth();
   const {
@@ -49,6 +85,17 @@ export function EmployeeTable() {
     updateEmployee,
     getEmployeeData,
   } = useEmployee();
+  const view = useTableView(employeeData, {
+    sortValues: EMPLOYEE_SORT_VALUES,
+    searchFields: employeeSearchFields,
+  });
+  // Al buscar u ordenar se traen las páginas que faltan (resultado completo).
+  const completing = useLoadRemainingPages(view.active, {
+    hasMore,
+    loading,
+    error,
+    fetchNextPage,
+  });
 
   const [modalOpened, { open: openModal, close: closeModal }] =
     useDisclosure(false);
@@ -126,7 +173,7 @@ export function EmployeeTable() {
 
   const lastElementRef = useCallback(
     (node: HTMLTableRowElement | null) => {
-      if (loading) {
+      if (loading || view.active) {
         return;
       }
       if (observer.current) {
@@ -142,7 +189,7 @@ export function EmployeeTable() {
         return observer.current.observe(node);
       }
     },
-    [loading, hasMore, fetchNextPage],
+    [loading, hasMore, fetchNextPage, view.active],
   );
 
   return (
@@ -165,6 +212,13 @@ export function EmployeeTable() {
         employeeForm={employeeForm}
       />
 
+      <TableSearch
+        placeholder="Buscar nombre, cargo, fecha o RFC..."
+        value={view.search}
+        onChange={view.setSearch}
+        mt="md"
+      />
+
       <TableError
         error={error}
         onClose={() => setError(null)}
@@ -182,20 +236,34 @@ export function EmployeeTable() {
           mt={25}>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Nombre</Table.Th>
-              <Table.Th>Apellido</Table.Th>
-              <Table.Th>Cargo</Table.Th>
-              <Table.Th>Fecha de Ingreso</Table.Th>
-              <Table.Th>R.F.C</Table.Th>
+              {EMPLOYEE_COLUMNS.map((column) => (
+                <SortableTh
+                  key={column.key}
+                  sortKey={column.key}
+                  sort={view.sort}
+                  onSort={view.toggleSort}>
+                  {column.label}
+                </SortableTh>
+              ))}
             </Table.Tr>
           </Table.Thead>
 
           <Table.Tbody>
-            {loading && employeeData.length === 0 ? (
+            {completing || (loading && employeeData.length === 0) ? (
               <TableSkeletonRows rows={4} columns={5} />
+            ) : view.rows.length === 0 && !loading ? (
+              <Table.Tr>
+                <Table.Td colSpan={5}>
+                  <Text size="sm" c="dimmed" ta="center" py="md">
+                    {view.searching
+                      ? "Ningún empleado coincide con la búsqueda."
+                      : "No hay empleados registrados."}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
             ) : (
-              employeeData.map((employee, index) => {
-                const isLastElement = employeeData.length === index + 1;
+              view.rows.map((employee, index) => {
+                const isLastElement = view.rows.length === index + 1;
                 return (
                   <EmployeeTableRow
                     employee={employee}
@@ -206,7 +274,9 @@ export function EmployeeTable() {
                 );
               })
             )}
-            {loading && <TableSkeletonRows rows={4} columns={5} />}
+            {loading && !completing && employeeData.length > 0 && (
+              <TableSkeletonRows rows={4} columns={5} />
+            )}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>

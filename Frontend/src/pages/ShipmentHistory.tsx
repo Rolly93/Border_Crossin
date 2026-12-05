@@ -1,6 +1,7 @@
 /** @format */
 
 import { Container, Group, Pagination, Stack, Text, Title } from "@mantine/core";
+import { TableSearch } from "@/components/table/TableSearch";
 import { TableError } from "@/components/ui/TableError";
 import { useShipmentHistory } from "@/features/shipments/hooks/useShipmentHistory";
 import { ShipmentHistoryFilters } from "@/features/shipments/components/ShipmentHistoryFilters";
@@ -16,11 +17,17 @@ function ShipmentHistory() {
     filters,
     setFilters,
     resetFilters,
+    searchText,
+    setSearchText,
+    toggleSort,
     loading,
     error,
     clearError,
     reload,
   } = useShipmentHistory();
+
+  // La búsqueda aplicada (filters.search) llega tras la pausa al escribir.
+  const searching = filters.search.length > 0;
 
   return (
     <Container size="xl">
@@ -42,15 +49,27 @@ function ShipmentHistory() {
 
       <TableError error={error} onClose={clearError} onRetry={reload} />
 
+      <TableSearch
+        placeholder="Buscar en todo el historial: embarque, referencia, cliente, tractor, tráiler, guía, UUID..."
+        value={searchText}
+        onChange={setSearchText}
+        mb="sm"
+        maw={560}
+      />
+
       <ShipmentHistoryTable
         shipments={shipments}
         loading={loading}
         status={filters.status}
+        sort={filters.sort}
+        onSort={toggleSort}
+        searching={searching}
       />
 
       <Group justify="space-between" mt="md">
         <Text size="sm" c="dimmed">
           {totalRecords} embarque{totalRecords === 1 ? "" : "s"}
+          {searching ? ` coinciden con "${filters.search}"` : ""}
         </Text>
         <Pagination
           total={totalPages}

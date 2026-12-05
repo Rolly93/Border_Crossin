@@ -4,10 +4,18 @@ import Headers from "@/components/Header/Header";
 import { Container, Stack, Title, Text } from "@mantine/core";
 
 import { useShipments } from "@/features/shipments/hooks/useShipments";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import {
+  useLoadRemainingPages,
+  useTableView,
+} from "@/components/table/useTableView";
 import ShipmentTable from "@/features/shipments/components/ShipmentTable";
 import { TShipmentCreateFormValues } from "@/features/shipments/types/Shipment";
 import { ShipmentModel } from "@/features/shipments/domain/shipmentModel";
+import {
+  SHIPMENT_SORT_VALUES,
+  shipmentSearchFields,
+} from "@/features/shipments/domain/shipmentColumns";
 
 function DashBoard() {
   const {
@@ -21,27 +29,23 @@ function DashBoard() {
     fetchNextPage,
   } = useShipments();
   const [isCreating, setIsCreating] = useState(false);
-  const [search, setSearch] = useState("");
   const observer = useRef<IntersectionObserver | null>(null);
-
-  const filterShipments = useMemo(() => {
-    const query = search.toLocaleLowerCase().trim();
-    if (!query) {
-      return shipments;
-    }
-
-    return shipments.filter((shipment) => {
-      return (
-        shipment.cliente?.toString().toLocaleLowerCase().includes(query) ||
-        shipment.tracking_number?.toString().toLocaleLowerCase().includes(query) ||
-        shipment.truck?.toString().toLocaleLowerCase().includes(query)
-      );
-    });
-  }, [search, shipments]);
+  // Búsqueda y orden en el navegador: el dashboard solo tiene embarques activos.
+  const view = useTableView(shipments, {
+    sortValues: SHIPMENT_SORT_VALUES,
+    searchFields: shipmentSearchFields,
+  });
+  // Al buscar u ordenar se traen las páginas que faltan (resultado completo).
+  const completing = useLoadRemainingPages(view.active, {
+    hasMore,
+    loading,
+    error,
+    fetchNextPage,
+  });
 
   const lastElementRef = useCallback(
     (node: HTMLTableRowElement | null) => {
-      if (loading || search.trim().length > 0) {
+      if (loading || view.active) {
         return;
       }
 
@@ -59,7 +63,7 @@ function DashBoard() {
         observer.current.observe(node);
       }
     },
-    [loading, hasMore, fetchNextPage, search],
+    [loading, hasMore, fetchNextPage, view.active],
   );
 
   // Se espera la respuesta: si el backend rechaza, el error sube hasta el
@@ -87,12 +91,16 @@ function DashBoard() {
       <Headers
         onAddShipment={handleCreateSubmit}
         isCreating={isCreating}
-        searchValue={search}
-        onSearchChange={setSearch}
+        searchValue={view.search}
+        onSearchChange={view.setSearch}
       />
 
       <ShipmentTable
-        shipments={filterShipments}
+        shipments={view.rows}
+        sort={view.sort}
+        onSort={view.toggleSort}
+        searching={view.searching}
+        completing={completing}
         loading={loading}
         error={error}
         onUpdateShipment={updateShipment}

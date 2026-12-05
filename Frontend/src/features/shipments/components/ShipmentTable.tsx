@@ -10,6 +10,7 @@ import { EmbarqueModal } from "./EmbarqueModalProps";
 import { CancelShipmentModal } from "./CancelShipmentModal";
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
 import { TShipmentResponse, TShipmentUpdate } from "../hooks/useShipments";
+import { ShipmentColumnKey, ShipmentSort } from "../domain/shipmentColumns";
 
 interface ShipmentTableProps {
   shipments: TShipmentResponse[];
@@ -18,6 +19,12 @@ interface ShipmentTableProps {
   onUpdateShipment: (id: number, data: TShipmentUpdate) => Promise<unknown>;
   onCancelShipment: (id: number, reason: string) => Promise<void>;
   onLastElement?: (node: HTMLTableRowElement | null) => void;
+  sort?: ShipmentSort | null;
+  onSort?: (key: ShipmentColumnKey) => void;
+  /** Hay texto en el buscador: cambia el mensaje cuando no hay coincidencias. */
+  searching?: boolean;
+  /** Se están trayendo las páginas que faltan para ordenar/buscar: solo skeleton. */
+  completing?: boolean;
 }
 
 export default function ShipmentTable({
@@ -27,6 +34,10 @@ export default function ShipmentTable({
   onUpdateShipment,
   onCancelShipment,
   onLastElement,
+  sort = null,
+  onSort,
+  searching = false,
+  completing = false,
 }: ShipmentTableProps) {
   const [opened, { open, close }] = useDisclosure(false);
   const [cancelOpened, { open: openCancel, close: closeCancel }] =
@@ -73,7 +84,7 @@ export default function ShipmentTable({
     });
   };
 
-  const isEmpty = !loading && !error && shipments.length === 0;
+  const isEmpty = !loading && !completing && !error && shipments.length === 0;
 
   return (
     <>
@@ -88,9 +99,9 @@ export default function ShipmentTable({
           horizontalSpacing="md"
           verticalSpacing="sm"
           layout="fixed">
-          <ShipmentTableHead />
+          <ShipmentTableHead sort={sort} onSort={onSort} />
           <Table.Tbody>
-            {loading && shipments.length === 0 ? (
+            {completing || (loading && shipments.length === 0) ? (
               <TableSkeletonRows rows={5} columns={15} />
             ) : (
               shipments.map((shipment, index) => {
@@ -105,14 +116,16 @@ export default function ShipmentTable({
                 );
               })
             )}
-            {loading && shipments.length > 0 && (
+            {loading && !completing && shipments.length > 0 && (
               <TableSkeletonRows rows={3} columns={15} />
             )}
             {isEmpty && (
               <Table.Tr>
                 <Table.Td colSpan={SHIPMENT_COLUMN_COUNT}>
                   <Text size="sm" c="dimmed" ta="center" py="md">
-                    No hay embarques activos.
+                    {searching
+                      ? "Ningún embarque coincide con la búsqueda."
+                      : "No hay embarques activos."}
                   </Text>
                 </Table.Td>
               </Table.Tr>

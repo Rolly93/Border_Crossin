@@ -2,6 +2,7 @@
 
 import { IBaseService } from "@/components/service/IBaseService";
 import { components } from "@/types/api";
+import { ShipmentSort } from "../domain/shipmentColumns";
 import {
   TShipmentResponse,
   TShipmentUpdate,
@@ -49,6 +50,10 @@ export interface TShipmentHistoryFilters {
   dateTo: string | null;
   clientId: number | null;
   typeOperation: TTypeOperation | null;
+  /** Texto a buscar en todo el historial ("" = sin búsqueda). */
+  search: string;
+  /** Orden por columna (null = más recientes primero). */
+  sort: ShipmentSort | null;
 }
 
 export interface IShipmentService extends IBaseService<

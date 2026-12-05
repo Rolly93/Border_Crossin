@@ -9,6 +9,12 @@ import {
   TShipmentRequest,
   TShipmentResponse,
 } from "@/features/shipments/hooks/useShipments";
+import {
+  ShipmentColumnKey,
+  SortDirection,
+  searchShipments,
+  sortShipments,
+} from "@/features/shipments/domain/shipmentColumns";
 import { TUnitStateOptions, TUnitType } from "@/features/unit/hook/useUnits";
 import { http, HttpResponse, delay, PathParams } from "msw";
 
@@ -547,14 +553,21 @@ export const handlers = [
         (!dateTo || day <= dateTo)
       );
     });
+    // Búsqueda y orden como el backend (sobre todo el resultado, antes de paginar).
+    const sortBy = url.searchParams.get("sort_by") as ShipmentColumnKey | null;
+    const sortDir = (url.searchParams.get("sort_dir") || "desc") as SortDirection;
+    const result = sortShipments(
+      searchShipments(filtered, url.searchParams.get("q") || ""),
+      sortBy ? { key: sortBy, direction: sortDir } : null,
+    );
     const start = (page - 1) * limit;
 
     return HttpResponse.json({
-      data: filtered.slice(start, start + limit),
+      data: result.slice(start, start + limit),
       page,
       limit,
-      totalRecords: filtered.length,
-      hasNextPage: start + limit < filtered.length,
+      totalRecords: result.length,
+      hasNextPage: start + limit < result.length,
     });
   }),
 

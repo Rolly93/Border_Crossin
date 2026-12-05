@@ -105,6 +105,9 @@ export interface paths {
         /**
          * Shipment History
          * @description Embarques entregados (por defecto), pendientes de entrega o cancelados.
+         *
+         *     La búsqueda (`q`) y el orden (`sort_by`, `sort_dir`) abarcan todo el
+         *     historial filtrado, no solo la página.
          */
         get: operations["shipment_history_shipment_history_get"];
         put?: never;
@@ -1183,6 +1186,12 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * HistorySortField
+         * @description Columnas ordenables del historial (mismas llaves que la tabla del frontend).
+         * @enum {string}
+         */
+        HistorySortField: "tracking_number" | "customer_tracking" | "trailer" | "cliente" | "truck" | "assignation" | "type_operation" | "origen" | "destination" | "pick_up" | "departure" | "clear_mex" | "mex_inspeccion" | "mex_notes" | "clear_usa" | "usa_inspeccion" | "usa_notes" | "deliver" | "deliver_notes";
+        /**
          * HistoryStatus
          * @enum {string}
          */
@@ -1338,6 +1347,11 @@ export interface components {
             status: string;
             data: components["schemas"]["UpdateShipment"];
         };
+        /**
+         * SortDirection
+         * @enum {string}
+         */
+        SortDirection: "asc" | "desc";
         /** TrailerRequest */
         TrailerRequest: {
             /** Tracking Number */
@@ -1669,6 +1683,10 @@ export interface operations {
                 date_to?: string | null;
                 client_id?: number | null;
                 type_operation?: components["schemas"]["TypeOperation"] | null;
+                /** @description Texto a buscar */
+                q?: string | null;
+                sort_by?: components["schemas"]["HistorySortField"] | null;
+                sort_dir?: components["schemas"]["SortDirection"];
                 page?: number;
                 limit?: number;
                 timeout?: number;
