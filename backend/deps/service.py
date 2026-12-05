@@ -40,6 +40,11 @@ def get_shipment_service(db: DBSession, aws_client: LambdaClientDep) -> Shipment
     return ShipmentService(db=db, aws_client=aws_client)
 
 
+def get_employee_service(db: DBSession, aws_client: LambdaClientDep) -> EmployeeService:
+    # Con AWS, el alta de usuarios respeta el límite contratado (max_users).
+    return EmployeeService(db=db, aws_client=aws_client)
+
+
 ShipmentSvc = Annotated[ShipmentService, Depends(get_shipment_service)]
 UserSvc = Annotated[
     UserService, Depends(dependency=get_service(service_class=UserService))
@@ -47,9 +52,7 @@ UserSvc = Annotated[
 ClientSvc = Annotated[
     ClienteService, Depends(dependency=get_service(service_class=ClienteService))
 ]
-EmployeeSvc = Annotated[
-    EmployeeService, Depends(dependency=get_service(service_class=EmployeeService))
-]
+EmployeeSvc = Annotated[EmployeeService, Depends(get_employee_service)]
 SftpServiceConfigSvc = Annotated[
     SftpConfigService, Depends(get_service(SftpConfigService))
 ]

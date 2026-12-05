@@ -38,6 +38,7 @@ from utility.field_crypto import use_client_key
 from utility.schema_upgrade import (
     encrypt_personal_data,
     upgrade_sftp_schema,
+    upgrade_shipment_schema,
     upgrade_unit_schema,
 )
 
@@ -49,6 +50,7 @@ logger = get_logger(__name__)
 
 Base.metadata.create_all(bind=engine)
 upgrade_unit_schema(engine)
+upgrade_shipment_schema(engine)
 # Antes que SFTP: con una FERNET_KEY equivocada se detiene aquí, sin cambiar nada.
 encrypt_personal_data(engine)
 upgrade_sftp_schema(engine)

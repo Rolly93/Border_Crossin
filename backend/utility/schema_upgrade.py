@@ -144,6 +144,25 @@ def upgrade_unit_schema(engine: Engine) -> None:
         logger.info("Esquema: índice %s creado", UNIT_NUMBER_INDEX)
 
 
+def upgrade_shipment_schema(engine: Engine) -> None:
+    """Agrega trip_assigned.cancel_reason / canceled_at / cfdi_uuid (idempotente, solo agrega)."""
+    inspector = inspect(engine)
+    if "trip_assigned" not in inspector.get_table_names():
+        return  # create_all acaba de crearla con el esquema completo
+
+    columns = {c["name"] for c in inspector.get_columns("trip_assigned")}
+    with engine.begin() as conn:
+        if "cancel_reason" not in columns:
+            conn.execute(text("ALTER TABLE trip_assigned ADD COLUMN cancel_reason VARCHAR(255) NULL"))
+            logger.info("Esquema: columna trip_assigned.cancel_reason agregada")
+        if "canceled_at" not in columns:
+            conn.execute(text("ALTER TABLE trip_assigned ADD COLUMN canceled_at TIMESTAMP NULL"))
+            logger.info("Esquema: columna trip_assigned.canceled_at agregada")
+        if "cfdi_uuid" not in columns:
+            conn.execute(text("ALTER TABLE trip_assigned ADD COLUMN cfdi_uuid VARCHAR(36) NULL"))
+            logger.info("Esquema: columna trip_assigned.cfdi_uuid agregada")
+
+
 # tabla, llave primaria, columnas cifradas
 PERSONAL_DATA = (
     ("employee", "id", ("rfc",)),

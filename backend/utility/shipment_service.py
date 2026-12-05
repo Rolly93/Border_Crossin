@@ -1,4 +1,5 @@
 import logging
+from datetime import UTC, date
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -20,6 +21,8 @@ from schema.shipment_shcema import (
     ConsolidateResponse,
     ConsolodateGuideCreate,
     EventCategory,
+    HistorySortField,
+    HistoryStatus,
     PaginatedShipmentResponse,
     ServiceType,
     ServiceTypeUnionRequest,
@@ -28,7 +31,9 @@ from schema.shipment_shcema import (
     ShipmentCreateRequest,
     ShipmentEvent,
     TrailerCreate,
+    SortDirection,
     TrailerResponse,
+    TypeOperation,
 )
 from service import alerting
 from service.shipment_dispatch_service import ShipmentDispatchService
@@ -62,6 +67,39 @@ class ShipmentService:
             limit=limit,
         )
 
+    def get_shipment_history(
+        self,
+        status: HistoryStatus,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        client_id: int | None = None,
+        type_operation: TypeOperation | None = None,
+        q: str | None = None,
+        sort_by: HistorySortField | None = None,
+        sort_dir: SortDirection = SortDirection.DESC,
+        page: int = 1,
+        limit: int = 20,
+    ) -> PaginatedShipmentResponse:
+        raw_shipments, total = self._shipment_db.get_shipments_history(
+            status=status,
+            date_from=date_from,
+            date_to=date_to,
+            client_id=client_id,
+            type_operation=type_operation.value if type_operation else None,
+            q=q,
+            sort_by=sort_by,
+            sort_dir=sort_dir,
+            page=page,
+            limit=limit,
+        )
+        return PaginatedShipmentResponse(
+            data=[self._to_response(s) for s in raw_shipments],
+            totalRecords=total,
+            hasNextPage=(page * limit) < total,
+            page=page,
+            limit=limit,
+        )
+
     @staticmethod
     def _to_response(s: ShipmentAssign) -> ServiceTypeUnionResponse:
         valid_categories = {c.value for c in EventCategory}
@@ -73,6 +111,10 @@ class ShipmentService:
             if e.event_time and e.category in valid_categories
         ]
         service_shipment_data: ServiceTypeUnionResponse | None = None
+        # Se guarda en UTC sin zona (MySQL la pierde): se marca para el navegador.
+        canceled_at = s.canceled_at
+        if canceled_at is not None and canceled_at.tzinfo is None:
+            canceled_at = canceled_at.replace(tzinfo=UTC)
         truck_value = (
             getattr(s.truck, "unit_number", None)
             or getattr(s.truck, "number", None)
@@ -91,6 +133,9 @@ class ShipmentService:
                 destination=s.destination,
                 truck=truck_value,
                 events=events,
+                cfdi_uuid=s.cfdi_uuid,
+                cancel_reason=s.cancel_reason,
+                canceled_at=canceled_at,
                 consolidate_guide=[
                     ConsolidateGuideItemResponse(
                         id=g.id,
@@ -119,6 +164,9 @@ class ShipmentService:
                 destination=s.destination,
                 truck=truck_value,
                 events=events,
+                cfdi_uuid=s.cfdi_uuid,
+                cancel_reason=s.cancel_reason,
+                canceled_at=canceled_at,
             )
         if not service_shipment_data:
             raise ValueError(
@@ -147,6 +195,7 @@ class ShipmentService:
             operation=data.type_operation,
             reference=data.customer_tracking,
         )
+        self._ensure_cfdi_free(data.cfdi_uuid)
 
         # El formulario manda en `truck` el ID del operador; su unidad debe estar
         # activa y con la asignación abierta: el operador es quien maneja.
@@ -192,6 +241,7 @@ class ShipmentService:
             origen=data.origen,
             truck=str(unit.id),
             destination=data.destination,
+            cfdi_uuid=data.cfdi_uuid,
         )
 
         shipment = self._shipment_db.create(
@@ -236,16 +286,20 @@ class ShipmentService:
             self._dispatchService.notify_assigment(
                 emails=client_data.emailService.email,
                 data=shipment,
-                unit=data_unit,
-                assigment=assignment,
             )
 
         return shipment
 
-    def delete_shipmnet(self, id: int, user: int) -> str | None:
+    def delete_shipmnet(self, id: int, user: int, reason: str) -> str | None:
         shipment_found = self._shipment_db.get_shipment(id)
+        if not shipment_found.is_active:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "El embarque ya está cancelado"
+            )
 
-        shipment_delete = self._shipment_db.delete_shipment(shipment_found, user)
+        shipment_delete = self._shipment_db.delete_shipment(
+            shipment_found, user, reason
+        )
         return shipment_delete
 
     def update_shipment(
@@ -259,11 +313,17 @@ class ShipmentService:
         """
 
         current = self._shipment_db.get_shipment(shipment_id)
+        if not current.is_active:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "El embarque está cancelado; no se puede modificar"
+            )
         self._reference_rule.validate(
             client_id=current.client_id,
             operation=shipment_data.type_operation or current.type_operation,
             reference=shipment_data.customer_tracking or current.customer_tracking,
         )
+        previous_cfdi = current.cfdi_uuid
+        self._ensure_cfdi_free(shipment_data.cfdi_uuid, exclude_id=shipment_id)
 
         shipment, new_events = self._shipment_db.update_shipment(
             shipment_id, shipment_data, user_id
@@ -273,6 +333,9 @@ class ShipmentService:
         # Sin eventos nuevos no hay nada que avisar: no se gasta un correo.
         if new_events:
             self._notify_status(shipment)
+        # UUID agregado o corregido: se reenvía el aviso de asignación con él.
+        if shipment.cfdi_uuid and shipment.cfdi_uuid != previous_cfdi:
+            self._notify_assignment(shipment)
 
         return shipment, pending_send_ids
 
@@ -297,6 +360,27 @@ class ShipmentService:
             return []
         sends = self._dispatchService.dispatch_events(new_events, service.sftService.id)
         return [s.id for s in sends if s.status == "pending"]
+
+    def _ensure_cfdi_free(
+        self, cfdi_uuid: str | None, exclude_id: int | None = None
+    ) -> None:
+        """Un UUID de Carta Porte no puede estar en dos embarques activos."""
+        if not cfdi_uuid:
+            return
+        if other := self._shipment_db.get_active_by_cfdi(cfdi_uuid, exclude_id):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Ese UUID de Carta Porte ya está en el embarque {other.tracking_number}",
+            )
+
+    def _notify_assignment(self, shipment: ShipmentAssign) -> None:
+        client_data = self._client_service.get_client_service(
+            shipment.client_id, ClientServiceType.EMAIL
+        )
+        if client_data and client_data.emailService:
+            self._dispatchService.notify_assigment(
+                emails=client_data.emailService.email, data=shipment
+            )
 
     def _notify_status(self, shipment: ShipmentAssign) -> None:
         service = self._client_service.get_client_service(

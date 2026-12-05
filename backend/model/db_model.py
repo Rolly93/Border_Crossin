@@ -360,6 +360,11 @@ class ShipmentAssign(Base):
     unit_truck_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("unit_truck.id"), nullable=True
     )
+    # UUID (folio fiscal) del CFDI con Carta Porte; lo pide el DODA. Opcional.
+    cfdi_uuid: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Cancelación (PATCH /shipment/{id}/delete): motivo obligatorio y cuándo.
+    cancel_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    canceled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     # Relaciones
     consolidate_guide: Mapped[list[Consolidate]] = relationship(

@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 from typing import Literal
 
@@ -5,6 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from stdnum.mx import rfc as rfc_validator
 
+from integrations.aws_lambda_client import AssignationLambdaClient, UserLimitReached
 from model.db_model import Employee
 from repository import DriverRepository, EmployeeRepository, UserRepository
 from schema.cargo_schema import CargoTypeEnum
@@ -25,14 +27,37 @@ from utility.driver_service import DriverService
 from utility.user_service import UserService
 
 
+logger = logging.getLogger(__name__)
+
+
 class EmployeeService:
 
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, aws_client: AssignationLambdaClient | None = None):
         self._employee_repo = EmployeeRepository(db)
         self._user_repo = UserRepository(db)
         self._driver_repo = DriverRepository(db)
         self._user_service = UserService(db)
         self._driver_service = DriverService(db)
+        self._aws_client = aws_client
+
+    def _check_user_limit(self) -> None:
+        """Informa a AWS los usuarios activos (ya con el nuevo, sin confirmar).
+
+        Solo un 409 de la Lambda (límite contratado) detiene el alta. Sin AWS configurado no hay
+        límite, y si AWS no responde se permite: la operación diaria no depende de AWS.
+        """
+        if self._aws_client is None:
+            return
+        try:
+            self._aws_client.report_users(self._user_repo.count_active_users())
+        except UserLimitReached as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Límite de usuarios alcanzado ({exc.max_users}). "
+                "Contacta a tu proveedor para ampliarlo.",
+            ) from None
+        except Exception as exc:  # red, 403 (vencido) o 5xx: no bloquea el alta
+            logger.warning("No se pudo informar los usuarios a AWS: %s", type(exc).__name__)
 
     @staticmethod
     def validate_rfc(rfc_value: str) -> str:
@@ -246,6 +271,7 @@ class EmployeeService:
                 self._user_service.create_new_user(
                     data=data, employee=employee, is_bootstrap=is_bootstrap
                 )
+                self._check_user_limit()
             else:
                 # Un operador nunca tiene cuenta ni privilegios; lo registra un admin.
                 if created_by_id is None:

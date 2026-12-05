@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime
 from enum import Enum, StrEnum
 from typing import Annotated, Any, Literal, Self
@@ -23,9 +24,68 @@ AssignationDate = Annotated[
 ]
 
 
+_UUID_RE = re.compile(
+    r"^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$"
+)
+
+
+def _normalize_cfdi_uuid(value: Any) -> Any:
+    """UUID del timbre fiscal (folio fiscal): vacío = sin UUID; se guarda en mayúsculas."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return value
+    cleaned = value.strip().upper()
+    if not cleaned:
+        return None
+    if not _UUID_RE.match(cleaned):
+        raise ValueError(
+            "UUID inválido: debe tener el formato XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+        )
+    return cleaned
+
+
+CfdiUuid = Annotated[str | None, BeforeValidator(_normalize_cfdi_uuid)]
+
+
 class TypeOperation(StrEnum):
     SOUTHBOUND = "southbound"
     NORTHBOUND = "northbound"
+
+
+class HistoryStatus(StrEnum):
+    DELIVERED = "delivered"
+    PENDING = "pending"
+    CANCELED = "canceled"
+
+
+class HistorySortField(StrEnum):
+    """Columnas ordenables del historial (mismas llaves que la tabla del frontend)."""
+
+    TRACKING_NUMBER = "tracking_number"
+    CUSTOMER_TRACKING = "customer_tracking"
+    TRAILER = "trailer"
+    CLIENTE = "cliente"
+    TRUCK = "truck"
+    ASSIGNATION = "assignation"
+    TYPE_OPERATION = "type_operation"
+    ORIGEN = "origen"
+    DESTINATION = "destination"
+    PICK_UP = "pick_up"
+    DEPARTURE = "departure"
+    CLEAR_MEX = "clear_mex"
+    MEX_INSPECCION = "mex_inspeccion"
+    MEX_NOTES = "mex_notes"
+    CLEAR_USA = "clear_usa"
+    USA_INSPECCION = "usa_inspeccion"
+    USA_NOTES = "usa_notes"
+    DELIVER = "deliver"
+    DELIVER_NOTES = "deliver_notes"
+
+
+class SortDirection(StrEnum):
+    ASC = "asc"
+    DESC = "desc"
 
 
 class ServiceType(StrEnum):
@@ -92,6 +152,7 @@ class ShipmentCreateRequest(BaseModel):
         max_length=200,
         validation_alias=AliasChoices("destination", "destino"),
     )
+    cfdi_uuid: CfdiUuid = None
 
 
 class ShipmentResponse(BaseModel):
@@ -109,6 +170,11 @@ class ShipmentResponse(BaseModel):
     )
 
     events: list[ShipmentEvent] | None
+    # Editable: se puede agregar o corregir después de asignar.
+    cfdi_uuid: CfdiUuid = None
+    # Solo lectura: se llenan al cancelar el embarque.
+    cancel_reason: str | None = None
+    canceled_at: datetime | None = None
 
     @field_validator("events", mode="before")
     @classmethod
@@ -195,6 +261,15 @@ class EventPayload(BaseModel):
             for e in events_list
             if e is not None
         ]
+
+
+class CancelShipmentRequest(BaseModel):
+    reason: str = Field(min_length=5, max_length=255)
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _strip(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
 
 
 class UpdateShipment(BaseModel):

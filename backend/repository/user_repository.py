@@ -39,6 +39,16 @@ class UserRepository(BaseRepository[User]):
         )
         return self._db.scalar(stmt) or 0
 
+    def count_active_users(self) -> int:
+        """Usuarios que pueden entrar (empleado activo); los cuenta el límite contratado en AWS."""
+        stmt = (
+            select(func.count())
+            .select_from(User)
+            .outerjoin(Employee, User.employee_id == Employee.id)
+            .where(or_(Employee.id.is_(None), Employee.still_employee.is_(True)))
+        )
+        return self._db.scalar(stmt) or 0
+
     def get_all_users(self) -> list[User]:
         return self._db.query(User).all()
 
