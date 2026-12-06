@@ -38,7 +38,6 @@ services:
       FERNET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       ENDPOINT_AWS: http://fake-lambda:9000/notify
       APIKEY_AWS: test-full-key
-      ALERT_WHATSAPP_ENABLED: "true"
       INSTALLATION_NAME: Pruebas
       JSON_LOGS: "false"
     volumes:
@@ -71,41 +70,47 @@ services:
     ports:
       - "127.0.0.1:18025:8025"
 
+  # Tabla de empresas de la Lambda (en memoria: se borra al apagar).
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+
   # Ejecuta el handler.py real de la Lambda; SES entrega a MailHog y Meta es falso.
+  # Empresas de prueba (aws/email_test/bridge.py): llaves test-email-key (solo correo)
+  # y test-full-key (correo y WhatsApp).
   fake-lambda:
     build: ./backend
     image: border_crossin_backend:testing
-    command: ["python", "/email_test/bridge.py"]
+    command: ["python", "/aws/email_test/bridge.py"]
     environment:
       ENVIRONMENT: testing
-      LAMBDA_API_TOKEN: test-api-key
-      # Llaves: test-email-key (solo correo) y test-full-key (correo y WhatsApp)
-      TENANTS: >-
-        {"solo-correo": {"key_sha256": "933cd746a2ac2c7d082037e208dfe5616c93686fe98f9096c0adb29ff6f2691a", "services": ["email"]},
-        "completa": {"key_sha256": "9283f6fcfe262d766c605bbdcaaa8acd9ef027d72a6a7328e31f1c26dee56bf1", "services": ["email", "whatsapp"]}}
+      PYTHONDONTWRITEBYTECODE: "1"
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_TABLE: xborder_tenants
       SES_SENDER_EMAIL: pruebas@example.com
       WHATSAPP_TOKEN: test
       WHATSAPP_PHONE_NUMBER_ID: "1"
       WHATSAPP_TEMPLATE: server_error_alert
       WHATSAPP_API_VERSION: v0
       SUPPORT_WHATSAPP_TO: "520000000000"
+      SUPPORT_EMAIL_TO: soporte@example.com
       AWS_REGION: us-east-1
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       SMTP_HOST: mailhog
       SMTP_PORT: "1025"
     volumes:
-      - ./aws/assignation_notifier:/lambda:ro
-      - ./aws/email_test:/email_test:ro
+      - ./aws:/aws:ro
     ports:
       - "127.0.0.1:19000:9000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9000')"]
       interval: 3s
       timeout: 3s
-      retries: 20
+      retries: 30
     depends_on:
       - mailhog
+      - dynamodb
 
 volumes:
   mysql_data:

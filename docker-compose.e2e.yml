@@ -16,7 +16,6 @@ x-env: &env
   INSTALLATION_NAME: e2e
   JSON_LOGS: "false"
   LOGIN_RATE_LIMIT: 60/minute
-  ALERT_WHATSAPP_ENABLED: "true"
 
 x-backend: &backend
   extends: { file: docker-compose.base.yml, service: backend }
@@ -40,13 +39,14 @@ services:
       <<: *env
       DB_NAME: main
 
-  # Instalación sin alertas de WhatsApp
+  # Instalación sin WhatsApp contratado
   backend-no-whatsapp:
     <<: *backend
     environment:
       <<: *env
       DB_NAME: no_whatsapp
-      ALERT_WHATSAPP_ENABLED: ""
+      # Licencia solo de correo: la Lambda no manda WhatsApp (not_contracted).
+      APIKEY_AWS: test-email-key
 
   # Instalación que no contrató ningún servicio de AWS
   backend-no-aws:
@@ -65,25 +65,37 @@ services:
     extends: { file: docker-compose.yml, service: mailhog }
     ports: !reset []
 
+  dynamodb:
+    extends: { file: docker-compose.yml, service: dynamodb }
+
   fake-lambda:
     extends: { file: docker-compose.yml, service: fake-lambda }
     image: border_crossin_backend:e2e
     ports: !reset []
     depends_on:
       - mailhog
+      - dynamodb
 
   e2e:
     image: border_crossin_backend:e2e
     pull_policy: never
     profiles: ["e2e"]
-    command: ["python", "/email_test/e2e.py"]
+    command: ["python", "/aws/email_test/e2e.py"]
     environment:
       <<: *env
       DATABASE_URL: "sqlite://"
+      PYTHONDONTWRITEBYTECODE: "1"
       API: http://backend:8000
       API_NO_WHATSAPP: http://backend-no-whatsapp:8000
       API_NO_AWS: http://backend-no-aws:8000
       LAMBDA: http://fake-lambda:9000/notify
       MAILHOG: http://mailhog:8025
+      # Para preparar empresas directo en la tabla (aws/tenants/registry.py)
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_TABLE: xborder_tenants
+      SES_SENDER_EMAIL: pruebas@example.com
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
     volumes:
-      - ./aws/email_test:/email_test:ro
+      - ./aws:/aws:ro

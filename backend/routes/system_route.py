@@ -7,7 +7,8 @@ from sqlalchemy import text
 from config import environment
 from database import engine
 from deps.auth import CurrentUser, get_current_user, require_admin
-from deps.service import AppErrorSvc, SystemConfigService
+from deps.service import AppErrorSvc, DBSession, SystemConfigService
+from service import service_status
 from utility.app_error_service import AppErrorOut
 from utility.field_crypto import server_public_key
 
@@ -43,6 +44,12 @@ def health_check():
 def get_public_key() -> dict[str, str]:
     """Llave pública con la que el navegador cifra los datos sensibles que envía."""
     return {"key": server_public_key()}
+
+
+@router.get("/service-status")
+def service_status_view(db: DBSession, current_user: CurrentUser, refresh: bool = False):
+    """Licencia de correo/WhatsApp para el aviso de la aplicación. refresh: solo administradores."""
+    return service_status.current(db, refresh=refresh and getattr(current_user, "is_admin", False))
 
 
 class ScacRequest(BaseModel):

@@ -1,7 +1,7 @@
 """Revisa por que la Lambda rechaza la llave. Solo lee: no cambia ni envia nada.
 
-Uso: doble clic en check_lambda.bat, o:  python aws/check_lambda.py
-Nunca muestra llaves ni tokens. Usa AWS CLI si hay sesion; si no, pide pegar TENANTS.
+Uso: doble clic en check_lambda.bat, o:  python aws/tools/check_lambda.py
+Nunca muestra llaves ni tokens. Con sesion de AWS CLI revisa tambien la Lambda y la tabla DynamoDB.
 """
 
 import ast
@@ -15,21 +15,24 @@ import sys
 import urllib.error
 import urllib.request
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-ROOT = Path(__file__).resolve().parent.parent
+from package import PACKAGES
+
+ROOT = Path(__file__).resolve().parent.parent.parent
 ENV_FILE = ROOT / "backend" / ".env"
-HANDLER = ROOT / "aws" / "assignation_notifier" / "handler.py"
 FUNCTION = "xborder_email_notifier"
+DEFAULT_TABLE = "xborder_tenants"
 NEEDED = (
-    "TENANTS",
     "SES_SENDER_EMAIL",
     "WHATSAPP_TOKEN",
     "WHATSAPP_PHONE_NUMBER_ID",
     "WHATSAPP_TEMPLATE",
     "WHATSAPP_API_VERSION",
     "SUPPORT_WHATSAPP_TO",
+    "SUPPORT_EMAIL_TO",
 )
 problems: list[str] = []
 
@@ -65,7 +68,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 def call_api(url: str, key: str) -> tuple[int, str]:
     request = urllib.request.Request(
         url,
-        data=b'{"action":"services"}',
+        data=b'{"action":"status"}',
         headers={"x-api-key": key, "Content-Type": "application/json"},
         method="POST",
     )
@@ -78,51 +81,29 @@ def call_api(url: str, key: str) -> tuple[int, str]:
         return 0, type(exc).__name__
 
 
-def check_tenants(raw: str, digest: str) -> None:
-    """Explica que tiene mal TENANTS. El contenido es solo un hash, pero no se imprime."""
-    text = raw.strip()
-    if not text:
-        return bad("TENANTS esta vacia")
-    try:
-        data = json.loads(text)
-    except ValueError:
-        if re.fullmatch(r"[0-9a-fA-F]{64}", text):
-            return bad("TENANTS tiene solo el hash: falta la linea completa {\"prueba\": ...}")
-        if text.startswith("TENANTS"):
-            return bad("TENANTS incluye el texto 'TENANTS': el valor debe empezar con {")
-        if text[0] in "'‘’“”" or "“" in text or "”" in text:
-            return bad("TENANTS tiene comillas de mas o curvas")
-        if "\n" in text:
-            return bad("TENANTS tiene un salto de linea")
-        return bad("TENANTS no es JSON valido (revisa llaves y comillas)")
-    if not isinstance(data, dict):
-        return bad("TENANTS tiene comillas alrededor: el valor debe empezar con {")
-    if "key_sha256" in data:
-        return bad("TENANTS no tiene el nombre de la empresa: {\"prueba\": {...}}")
-    if not data:
-        return bad("TENANTS esta vacia: {}")
-
-    found = False
-    for number, entry in enumerate(data.values(), 1):
-        if not isinstance(entry, dict) or not isinstance(entry.get("key_sha256"), str):
-            bad(f"TENANTS: la empresa {number} no tiene key_sha256")
-            continue
-        value = entry["key_sha256"]
-        if value == digest:
-            found = True
-            services = entry.get("services")
-            if services:
-                ok(f"TENANTS tiene tu llave (hash {digest[:8]}...), servicios: {services}")
-            else:
-                bad("TENANTS tiene tu llave pero sin services")
-        elif value.strip().lower() == digest:
-            bad("El hash de TENANTS es el correcto pero tiene espacios o mayusculas")
-        elif re.fullmatch(r"[0-9a-f]{64}", value):
-            info(f"La empresa {number} tiene otro hash: {value[:8]}...")
-        else:
-            bad(f"El key_sha256 de la empresa {number} no es un hash (debe tener 64 caracteres)")
-    if not found:
-        bad(f"Ningun hash de TENANTS es el de tu llave ({digest[:8]}...)")
+def check_table(table: str, region: str, digest: str) -> None:
+    """Busca la llave (solo su hash) en DynamoDB y muestra el estado de su empresa."""
+    key = json.dumps({"pk": {"S": f"TOKEN#{digest}"}, "sk": {"S": "META"}})
+    token = aws("dynamodb", "get-item", "--table-name", table, "--key", key, region=region)
+    if token is None:
+        return bad(f"No se pudo leer la tabla {table} en {region} (existe? permisos?)")
+    item = token.get("Item")
+    if not item:
+        return bad(f"Tu llave no esta en {table} (hash {digest[:8]}...): pide una nueva con rotate")
+    ok(f"La llave esta en {table} (hash {digest[:8]}...)")
+    tenant = item["tenant_id"]["S"]
+    key = json.dumps({"pk": {"S": f"COMPANY#{tenant}"}, "sk": {"S": "STATE"}})
+    company = (aws("dynamodb", "get-item", "--table-name", table, "--key", key, region=region) or {}).get("Item")
+    if not company:
+        return bad("La llave apunta a una empresa que no existe")
+    name = company.get("company_name", {}).get("S", "?")
+    expires = int(company.get("expiration_date", {}).get("N", "0"))
+    services = sorted(s["S"] for s in company.get("services", {}).get("L", []))
+    ok(f"Empresa: {name}, servicios: {services}")
+    if not company.get("active", {}).get("BOOL"):
+        bad("La empresa esta suspendida o vencida: renew / activate")
+    when = datetime.fromtimestamp(expires, tz=timezone.utc).strftime("%Y-%m-%d")
+    (ok if expires > datetime.now(timezone.utc).timestamp() else bad)(f"Vigente hasta {when}")
 
 
 def aws(*args: str, region: str = "") -> dict | None:
@@ -166,10 +147,10 @@ def check_function(name: str, region: str, digest: str) -> None:
             bad(f"Falta la variable {variable}" + (f" (hay una parecida: '{similar[0]}')" if similar else ""))
         elif not variables[variable].strip():
             bad(f"La variable {variable} esta vacia")
-    if "APIKEY_AWS" in variables:
-        info("APIKEY_AWS no se usa en la Lambda: quitala")
-    if "TENANTS" in variables:
-        check_tenants(variables["TENANTS"], digest)
+    for old in ("APIKEY_AWS", "TENANTS", "LAMBDA_API_TOKEN"):
+        if old in variables:
+            info(f"{old} ya no se usa en la Lambda: quitala")
+    check_table(variables.get("DYNAMODB_TABLE") or DEFAULT_TABLE, region, digest)
 
     concurrency = aws("lambda", "get-function-concurrency", "--function-name", name, region=region) or {}
     if concurrency.get("ReservedConcurrentExecutions") == 0:
@@ -182,17 +163,22 @@ def check_function(name: str, region: str, digest: str) -> None:
     try:
         with urllib.request.urlopen(location, timeout=60) as reply:
             package = zipfile.ZipFile(io.BytesIO(reply.read()))
-        deployed = package.read("lambda_function.py").decode("utf-8-sig")
-    except KeyError:
-        return bad("El codigo publicado no tiene lambda_function.py en la raiz")
     except (OSError, ValueError, zipfile.BadZipFile) as exc:
         return info(f"No se pudo descargar el codigo publicado ({type(exc).__name__})")
-    if same_code(deployed, HANDLER.read_text(encoding="utf-8-sig")):
-        ok("El codigo publicado es igual a handler.py")
-    elif "TENANTS" not in deployed:
-        bad("El codigo publicado es viejo (no usa TENANTS): pega handler.py y Deploy")
+    fix = "arma el zip (python aws/tools/package.py) y subelo: Code > Upload from > .zip"
+    names = set(package.namelist())
+    if "store.py" not in names:
+        return bad(f"El codigo publicado es viejo (sin DynamoDB): {fix}")
+    different = [
+        target
+        for target, source in PACKAGES["notifier"].items()
+        if target not in names
+        or not same_code(package.read(target).decode("utf-8-sig"), source.read_text(encoding="utf-8-sig"))
+    ]
+    if different:
+        bad(f"El codigo publicado es distinto en {', '.join(different)}: {fix}")
     else:
-        bad("El codigo publicado es distinto de handler.py: pega handler.py y Deploy")
+        ok("El codigo publicado es igual al de aws/assignation_notifier")
 
 
 def check_gateway(url: str, region: str) -> str:
@@ -271,14 +257,6 @@ def main() -> int:
         check_function(check_gateway(url, region), region, digest)
     else:
         info("AWS CLI sin sesion. Para la revision completa: aws login  (o aws configure)")
-        if status != 200:
-            print("\n  Copia el valor de TENANTS de la Lambda, pegalo aqui y Enter (Enter solo = omitir):")
-            try:
-                value = input("  TENANTS> ")
-            except EOFError:
-                value = ""
-            if value.strip():
-                check_tenants(value, digest)
     return 1 if problems else 0
 
 

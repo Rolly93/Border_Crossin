@@ -497,6 +497,18 @@ class AppError(Base):
     notified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+class ServiceStatus(Base):
+    """Estado de la licencia de AWS (correo/WhatsApp) que se muestra a los usuarios. Una fila."""
+
+    __tablename__ = "service_status"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # None = sin problemas; si no: expired, suspended, invalid_key, email_quota, not_contracted.
+    code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    expiration_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
 class SystemConfig(Base):
     """Configuración global del sistema. Guarda el SCAC pedido al iniciar."""
 

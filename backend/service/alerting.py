@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 
 from config import Env
 from database import SessionLocal
+from integrations.aws_lambda_client import ServiceBlocked
 from integrations.deps.aws_dep import get_lambda_client
 from repository.app_error_repository import AppErrorRepository
 from repository.system_config_repository import SystemConfigRepository
@@ -108,6 +109,18 @@ def report(
     return error_id
 
 
+def _blocked_channel(blocked: ServiceBlocked) -> None:
+    """La licencia rechazó la alerta: la ve el usuario en la aplicación (si afecta al correo)."""
+    if blocked.code == "not_contracted":
+        # Canal no contratado (WhatsApp o correo): normal, no afecta los correos a clientes.
+        logger.info("Alerta no enviada por un canal no contratado")
+        return
+    logger.warning("Alerta no enviada: licencia %s", blocked.code)
+    from service import service_status
+
+    service_status.record_blocked(blocked.code)
+
+
 def _notify(
     error_id: int,
     kind: str,
@@ -123,34 +136,37 @@ def _notify(
 
     route = " ".join(p for p in (ctx.method, ctx.path) if p) or "-"
 
-    # Sin servicio contratado (nada configurado) no se llama a AWS.
-    if not (env.ALERT_EMAILS or env.ALERT_WHATSAPP_ENABLED):
-        return
+    # Sin AWS configurado no se llama a nada.
     lambda_client = get_lambda_client()
     if lambda_client is None:
         return
 
-    if env.ALERT_EMAILS:
-        body = (
-            f"<h3>Error del servidor en {html.escape(installation)}</h3>"
-            f"<p><b>Código:</b> {error_id}<br><b>Tipo:</b> {html.escape(kind)}<br>"
-            f"<b>Fecha:</b> {stamp}<br>"
-            f"<b>Ruta:</b> {html.escape(route)}</p>"
-            f"<p><b>{html.escape(title)}</b></p>"
-            f"<pre style='white-space:pre-wrap'>{html.escape(detail[-3000:])}</pre>"
+    # Correo y WhatsApp van a soporte por la Lambda: los destinos viven allá (SUPPORT_EMAIL_TO,
+    # SUPPORT_WHATSAPP_TO) y la licencia de la empresa decide qué canales hay.
+    body = (
+        f"<h3>Error del servidor en {html.escape(installation)}</h3>"
+        f"<p><b>Código:</b> {error_id}<br><b>Tipo:</b> {html.escape(kind)}<br>"
+        f"<b>Fecha:</b> {stamp}<br>"
+        f"<b>Ruta:</b> {html.escape(route)}</p>"
+        f"<p><b>{html.escape(title)}</b></p>"
+        f"<pre style='white-space:pre-wrap'>{html.escape(detail[-3000:])}</pre>"
+    )
+    try:
+        lambda_client.send_support_email(
+            subject=f"Error {error_id} en {installation}: {title[:80]}",
+            html=body,
         )
-        try:
-            lambda_client.send_notice(
-                to=env.ALERT_EMAILS,
-                subject=f"[Border Crossin] Error {error_id} en {installation}: {title[:80]}",
-                html=body,
-            )
-        except Exception:
-            # Solo se registra: una falla del canal de alertas no genera otra alerta.
-            logger.exception("No se pudo enviar el correo de alerta %s", error_id)
+    except ServiceBlocked as blocked:
+        _blocked_channel(blocked)
+    except Exception:
+        # Solo se registra: una falla del canal de alertas no genera otra alerta.
+        logger.exception("No se pudo enviar el correo de alerta %s", error_id)
 
-    if env.ALERT_WHATSAPP_ENABLED:
-        try:
-            lambda_client.send_whatsapp([installation, f"#{error_id} {title}", stamp])
-        except Exception:
-            logger.exception("No se pudo enviar el WhatsApp de alerta %s", error_id)
+    # Si la licencia de la empresa incluye WhatsApp, la Lambda lo envía; si no, responde
+    # not_contracted y no pasa nada. Lo decide la tabla de empresas en AWS, no este servidor.
+    try:
+        lambda_client.send_whatsapp([installation, f"#{error_id} {title}", stamp])
+    except ServiceBlocked as blocked:
+        _blocked_channel(blocked)
+    except Exception:
+        logger.exception("No se pudo enviar el WhatsApp de alerta %s", error_id)

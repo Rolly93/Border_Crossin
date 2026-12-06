@@ -1,5 +1,9 @@
 """Lambda simulada para pruebas: ejecuta el handler real; SES entrega a MailHog y Meta es falso.
 
+Las empresas viven en DynamoDB Local (DYNAMODB_ENDPOINT). Al arrancar crea la tabla y da de alta:
+    test-email-key  -> "Solo Correo Pruebas" (solo correo)
+    test-full-key   -> "Completa Pruebas"    (correo y WhatsApp)
+
 GET /stats devuelve cuántas peticiones llegaron y los WhatsApp que se habrían enviado.
 Un destinatario que empiece con "ses-falla" simula un rechazo de SES.
 Un texto de WhatsApp "meta-falla" simula un rechazo de Meta.
@@ -10,17 +14,30 @@ import json
 import os
 import smtplib
 import sys
+import time
 import urllib.error
 from email.message import EmailMessage
 from email.utils import make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
-sys.path.insert(0, "/lambda")
-import handler
+AWS = os.environ.get("AWS_DIR", "/aws")
+sys.path[:0] = [f"{AWS}/assignation_notifier", f"{AWS}/tenants", f"{AWS}/infra"]
+import email_sender  # noqa: E402
+import handler  # noqa: E402
+import registry  # noqa: E402
+import whatsapp_sender  # noqa: E402
+from create_table import create_table  # noqa: E402
 
 stats = {"requests": 0, "email": 0, "whatsapp": 0, "messages": []}
+
+SEEDS = (
+    ("test-email-key", {"rfc": "SOC010101AB1", "company_name": "Solo Correo Pruebas", "scac": "SOCO",
+                        "onboarding_email": "alta-solo@example.com", "services": ["email"]}),
+    ("test-full-key", {"rfc": "COM010101AB2", "company_name": "Completa Pruebas", "scac": "COMP",
+                       "onboarding_email": "alta-completa@example.com", "services": ["email", "whatsapp"]}),
+)
 
 
 class FakeSES:
@@ -49,8 +66,24 @@ def fake_meta(url, payload, token):
     return {"messages": [{"id": "wamid.test"}]}
 
 
-handler.ses_client = FakeSES()
-handler._post_meta = fake_meta
+email_sender.ses_client = FakeSES()
+whatsapp_sender._post_meta = fake_meta
+
+
+def seed() -> None:
+    """Espera a DynamoDB Local, crea la tabla y las empresas de prueba (si ya existen, las deja)."""
+    for _ in range(60):
+        try:
+            create_table()
+            break
+        except (BotoCoreError, ClientError, OSError):
+            time.sleep(1)
+    else:
+        sys.exit("DynamoDB Local no respondió")
+    for token, data in SEEDS:
+        status, body = registry.register_company(data, actor="bridge", token=token)
+        if status not in (201, 409):
+            sys.exit(f"No se pudo dar de alta {data['company_name']}: {status} {body}")
 
 
 class Bridge(BaseHTTPRequestHandler):
@@ -67,11 +100,14 @@ class Bridge(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
         stats["requests"] += 1
         try:
-            stats[json.loads(body).get("channel", "email")] += 1
-        except (ValueError, KeyError, AttributeError):
+            data = json.loads(body)
+            if "action" not in data:
+                stats[data.get("channel", "email")] += 1
+        except (ValueError, KeyError, AttributeError, TypeError):
             pass
         result = handler.lambda_handler({"headers": dict(self.headers), "body": body}, None)
         self._reply(result["statusCode"], result["body"])
 
 
+seed()
 ThreadingHTTPServer(("0.0.0.0", 9000), Bridge).serve_forever()

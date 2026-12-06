@@ -1,0 +1,2 @@
+# Dependencias de la Lambda de administración. aws/tools/package.py las instala para Linux.
+pydantic==2.14.4

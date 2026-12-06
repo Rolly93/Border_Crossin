@@ -18,8 +18,6 @@ x-backend-env: &backend-env
   APIKEY_AWS: test-full-key
   INSTALLATION_NAME: email-test
   JSON_LOGS: "false"
-  ALERT_EMAILS: ""
-  ALERT_WHATSAPP_ENABLED: "true"
 
 x-backend: &backend
   image: border_crossin_email_test_backend
@@ -47,13 +45,14 @@ services:
     ports:
       - "127.0.0.1:18000:8000"
 
-  # Instalación sin alertas de WhatsApp
+  # Instalación sin WhatsApp contratado
   backend-no-whatsapp:
     <<: *backend
     pull_policy: never
     environment:
       <<: *backend-env
-      ALERT_WHATSAPP_ENABLED: ""
+      # Licencia solo de correo: la Lambda no manda WhatsApp (not_contracted).
+      APIKEY_AWS: test-email-key
 
   # Instalación que no contrató ningún servicio de AWS
   backend-no-aws:
@@ -64,52 +63,62 @@ services:
       ENDPOINT_AWS: ""
       APIKEY_AWS: ""
 
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+
   fake-lambda:
     image: border_crossin_email_test_backend
     pull_policy: never
-    command: ["python", "/email_test/bridge.py"]
+    command: ["python", "/aws/email_test/bridge.py"]
     environment:
       PYTHONUNBUFFERED: "1"
       PYTHONDONTWRITEBYTECODE: "1"
-      LAMBDA_API_TOKEN: test-api-key
-      # Llaves: test-email-key (solo correo) y test-full-key (correo y WhatsApp)
-      TENANTS: >-
-        {"solo-correo": {"key_sha256": "933cd746a2ac2c7d082037e208dfe5616c93686fe98f9096c0adb29ff6f2691a", "services": ["email"]},
-        "completa": {"key_sha256": "9283f6fcfe262d766c605bbdcaaa8acd9ef027d72a6a7328e31f1c26dee56bf1", "services": ["email", "whatsapp"]}}
+      # Empresas de prueba (bridge.py): test-email-key (solo correo) y test-full-key (correo y WhatsApp)
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_TABLE: xborder_tenants
       SES_SENDER_EMAIL: pruebas@example.com
       WHATSAPP_TOKEN: test
       WHATSAPP_PHONE_NUMBER_ID: "1"
       WHATSAPP_TEMPLATE: server_error_alert
       WHATSAPP_API_VERSION: v0
       SUPPORT_WHATSAPP_TO: "520000000000"
+      SUPPORT_EMAIL_TO: soporte@example.com
       AWS_REGION: us-east-1
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       SMTP_HOST: mailhog
       SMTP_PORT: "1025"
     volumes:
-      - ./aws/assignation_notifier:/lambda:ro
-      - ./aws/email_test:/email_test:ro
+      - ./aws:/aws:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:9000')"]
       interval: 3s
       timeout: 3s
-      retries: 20
+      retries: 30
     depends_on:
       - mailhog
+      - dynamodb
 
   e2e:
     image: border_crossin_email_test_backend
     pull_policy: never
     profiles: ["e2e"]
-    command: ["python", "/email_test/e2e.py"]
+    command: ["python", "/aws/email_test/e2e.py"]
     environment:
       <<: *backend-env
       PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_TABLE: xborder_tenants
+      SES_SENDER_EMAIL: pruebas@example.com
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
       API: http://backend:8000
       API_NO_WHATSAPP: http://backend-no-whatsapp:8000
       API_NO_AWS: http://backend-no-aws:8000
       LAMBDA: http://fake-lambda:9000/notify
       MAILHOG: http://mailhog:8025
     volumes:
-      - ./aws/email_test:/email_test:ro
+      - ./aws:/aws:ro

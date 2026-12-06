@@ -1,10 +1,13 @@
-"""Prueba de correos y WhatsApp de punta a punta. Usa solo el entorno docker-compose.test.yml."""
+"""Prueba de correos y WhatsApp de punta a punta. Usa solo el entorno docker-compose.e2e.yml."""
 
 import email
 import email.policy
+import importlib.util
 import json
 import os
+import random
 import re
+import string
 import sys
 import time
 import urllib.error
@@ -157,9 +160,6 @@ check("llave completa envia WhatsApp a soporte", s == 200 and last.get("to") == 
 check("texto de WhatsApp sin saltos de linea", last.get("params", [""] * 2)[1] == "#0 Error de prueba")
 s, _ = lambda_post("test-full-key", {**wa, "to": "529999999999"})
 check("no se puede elegir otro destino", stats()["messages"][-1]["to"] == "520000000000")
-s1, _ = lambda_post("test-api-key", wa)
-s2, _ = lambda_post("test-api-key", mail)
-check("llave anterior (LAMBDA_API_TOKEN) sigue funcionando", s1 == s2 == 200)
 check("llave desconocida rechazada", lambda_post("incorrecta", mail)[0] == 403)
 check("sin llave rechazada", request("POST", LAMBDA, mail)[0] == 403)
 check("correo incompleto rechazado", lambda_post("test-full-key", {"to": []})[0] == 400)
@@ -167,6 +167,133 @@ check("WhatsApp incompleto rechazado", lambda_post("test-full-key", {"channel": 
 check("canal desconocido rechazado", lambda_post("test-full-key", {"channel": "sms"})[0] == 400)
 s, d = lambda_post("test-full-key", {"channel": "whatsapp", "params": ["meta-falla", "b", "c"]})
 check("rechazo de Meta se informa", s == 502 and "131030" in d["detail"], d)
+
+print("== Empresas en DynamoDB (registry, cuotas, vigencia, llaves)")
+sys.path[:0] = ["/aws/assignation_notifier", "/aws/tenants"]
+import email_sender  # noqa: E402
+import registry  # noqa: E402
+import store  # noqa: E402
+
+token_mails = []
+
+
+class RecordSES:
+    """SES falso para los correos de alta: solo los guarda."""
+
+    def send_email(self, Source, Destination, Message):
+        token_mails.append({"to": Destination["ToAddresses"], "html": Message["Body"]["Html"]["Data"]})
+        return {"MessageId": "e2e"}
+
+
+email_sender.ses_client = RecordSES()
+spec = importlib.util.spec_from_file_location("admin_app", "/aws/admin_api/handler.py")
+admin_app = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(admin_app)
+
+
+def company(rfc):
+    return registry.get_company(rfc)[1]
+
+
+def set_fields(rfc, **fields):
+    names = {f"#{k}": k for k in fields}
+    store.update(store.company_key(company(rfc)["tenant_id"]),
+                 "SET " + ", ".join(f"#{k} = :{k}" for k in fields),
+                 {f":{k}": v for k, v in fields.items()}, names=names)
+
+
+def letters(n):
+    return "".join(random.choice(string.ascii_uppercase) for _ in range(n))
+
+
+RFC = f"{letters(3)}{random.randint(0, 999999):06}{RUN[:3]}"
+key = f"e2e-key-{RUN.lower()}"
+data = {"rfc": RFC, "company_name": f"Transportes Prueba {RUN}", "scac": letters(4),
+        "onboarding_email": f"alta-{RUN.lower()}@example.com"}
+s, d = registry.register_company(data, actor="e2e", token=key)
+check("alta de empresa", s == 201 and d["max_users"] == 15 and d["max_emails"] == 12000
+      and d["services"] == ["email", "whatsapp"], (s, d))
+check("la respuesta no trae la llave ni su hash", key not in json.dumps(d) and store.hash_token(key) not in json.dumps(d))
+check("la llave llega al correo de alta", bool(token_mails) and token_mails[-1]["to"] == [data["onboarding_email"]]
+      and key in token_mails[-1]["html"])
+for label, change, field in (
+    ("RFC", {"scac": letters(4), "company_name": f"Otra {RUN}"}, "RFC"),
+    ("SCAC", {"rfc": f"{letters(4)}900101{RUN[:3]}", "company_name": f"Otra {RUN}"}, "SCAC"),
+    ("nombre", {"rfc": f"{letters(4)}900101{RUN[:3]}", "scac": letters(4),
+                "company_name": f"  transportes  PRUEBA, {RUN.lower()}"}, "nombre de empresa"),
+):
+    s, d = registry.register_company({**data, **change})
+    check(f"repetido en DynamoDB: {label}", s == 409 and d.get("fields") == [field], (s, d))
+check("RFC no valido rechazado", registry.register_company({**data, "rfc": "XX"})[0] == 400)
+
+s, d = lambda_post(key, {"action": "status"})
+check("estado de la empresa", s == 200 and d["services"] == ["email", "whatsapp"] and d["max_users"] == 15, d)
+
+registry.update_company(RFC, {"max_emails": 2})
+many = [f"q{n}-{RUN.lower()}@example.com" for n in range(1, 5)]
+s, _ = lambda_post(key, {**mail, "to": many})
+check("cuota: un envio a 4 destinatarios cuenta 1", s == 200 and company(RFC)["emails_sent"] == 1, s)
+s, _ = lambda_post(key, {**mail, "to": many[:1]})
+s2, d2 = lambda_post(key, {**mail, "to": many[:1]})
+check("cuota: 2 envios si, el tercero no (429)", (s, s2) == (200, 429) and company(RFC)["emails_sent"] == 2,
+      (s, s2, d2))
+set_fields(RFC, cycle_month="2000-01")
+s, _ = lambda_post(key, {**mail, "to": [f"q4-{RUN.lower()}@example.com"]})
+fresh = company(RFC)
+check("mes nuevo reinicia el contador", s == 200 and fresh["emails_sent"] == 1 and fresh["cycle_month"] != "2000-01",
+      (s, fresh["emails_sent"], fresh["cycle_month"]))
+s, _ = lambda_post(key, {**mail, "to": [f"ses-falla-{RUN.lower()}@example.com"]})
+check("si SES falla, no cuenta el correo", s == 502 and company(RFC)["emails_sent"] == 1, s)
+registry.update_company(RFC, {"max_emails": 12000})
+
+registry.update_company(RFC, {"max_users": 2})
+s1, d1 = lambda_post(key, {"action": "users", "active_users": 3})
+s2, _ = lambda_post(key, {"action": "users", "active_users": 2})
+check("usuarios: 3 de 2 rechazado (409), 2 de 2 aceptado", (s1, s2) == (409, 200) and d1.get("max_users") == 2, d1)
+check("usuarios: dato no valido", lambda_post(key, {"action": "users", "active_users": "x"})[0] == 400)
+registry.update_company(RFC, {"max_users": 15})
+
+set_fields(RFC, expiration_date=int(time.time()) - 60)
+s, d = lambda_post(key, mail)
+check("vigencia vencida: 403 y la empresa queda inactiva", s == 403 and "vencido" in d["error"]
+      and company(RFC)["active"] is False, (s, d))
+check("no se reactiva una empresa vencida", registry.set_active(RFC, True)[0] == 409)
+s, d = registry.renew(RFC, 1)
+check("renovar: activa, vigente y misma llave", s == 200 and d["active"] and not d["expired"]
+      and lambda_post(key, {"action": "status"})[0] == 200, (s, d))
+registry.set_active(RFC, False)
+s, d = lambda_post(key, {"action": "status"})
+check("suspendida: 403", s == 403 and "suspendido" in d["error"], d)
+registry.set_active(RFC, True)
+check("reactivada", lambda_post(key, {"action": "status"})[0] == 200)
+
+new_key = f"e2e-new-{RUN.lower()}"
+s, d = registry.rotate_token(RFC, token=new_key)
+check("llave nueva: la anterior deja de servir", s == 200 and lambda_post(key, {"action": "status"})[0] == 403
+      and lambda_post(new_key, {"action": "status"})[0] == 200 and new_key in token_mails[-1]["html"], (s, d))
+
+print("== API de administracion (Cognito simulado)")
+
+
+def admin_call(route, rfc="", body=None, groups="[admins]"):
+    claims = {"cognito:groups": groups, "email": "dueno@example.com"}
+    event = {"routeKey": route, "pathParameters": {"rfc": rfc} if rfc else None, "body": json.dumps(body or {}),
+             "requestContext": {"authorizer": {"jwt": {"claims": claims}}}}
+    reply = admin_app.lambda_handler(event, None)
+    return reply["statusCode"], json.loads(reply["body"])
+
+
+check("sin grupo admins: 403", admin_call("GET /companies", groups="[otros]")[0] == 403)
+check("sin claims: 403", admin_app.lambda_handler({"routeKey": "GET /companies"}, None)["statusCode"] == 403)
+s, d = admin_call("GET /companies")
+check("lista de empresas", s == 200 and any(c["rfc"] == RFC for c in d["companies"]), s)
+check("la lista no trae hashes", "token_hash" not in json.dumps(d) and store.hash_token(new_key) not in json.dumps(d))
+s, d = admin_call("POST /companies/{rfc}/renew", RFC, {"months": 2})
+check("renovar desde la API (queda quien lo hizo)", s == 200 and d["updated_by"] == "dueno@example.com", d)
+s, d = admin_call("PATCH /companies/{rfc}", RFC, {"rfc": "OTRO"})
+check("RFC no se edita", s == 400, d)
+check("empresa inexistente: 404", admin_call("GET /companies/{rfc}", "NOEX000000AAA")[0] == 404)
+check("ruta desconocida: 404", admin_call("DELETE /companies/{rfc}", RFC)[0] == 404)
 
 main = Install(os.environ["API"])
 for operation, consolidated in (("northbound", False), ("southbound", False), ("northbound", True), ("southbound", True)):
@@ -242,6 +369,14 @@ csr = {**person, "role": "csr", "employeeType": "csr", "rfc": "CORA900101AB1", "
 driver = {**person, "role": "operador", "employeeType": "operador", "rfc": "GOMJ900101AB1",
           "licenseNumber": f"LX{RUN}", "licenseExpiration": "2035-01-01", "gafetId": f"GX{RUN}"}
 unit = {"plates": "X", "unitNumber": f"N{RUN}", "state": "ACTIVA", "tag": f"T{RUN}", "typeUnit": "trailer_53ft"}
+from stdnum.mx import rfc as rfc_check  # noqa: E402
+
+limit_rfc = f"PRUE900101{RUN[:2]}"
+limit_rfc += rfc_check.calc_check_digit(limit_rfc)  # RFC nuevo en cada corrida
+set_fields("COM010101AB2", max_users=1)
+s, d = main.call("POST", "/employees/create", {**csr, "rfc": limit_rfc})
+check("limite de usuarios contratado (409, no se guarda)", s == 409 and "Límite de usuarios" in d["detail"], f"{s} {d}")
+set_fields("COM010101AB2", max_users=15)
 main.call("POST", "/employees/create", csr)
 main.call("POST", "/employees/create", driver)
 main.must("POST", "/unit/create", unit)
@@ -267,12 +402,49 @@ time.sleep(1)
 check("ninguno se registro ni se aviso",
       len(main.must("GET", "/system/errors")) == errors and len(stats()["messages"]) == alerts)
 
+print("== Licencia: se avisa al usuario, no a soporte")
+import time as _t  # noqa: E402
+
+FULL = "COM010101AB2"
+state = lambda refresh=True: main.must("GET", "/system/service-status" + ("?refresh=true" if refresh else ""))  # noqa: E731
+d = state()
+check("licencia vigente: sin aviso", d["state"] == "ok" and d["severity"] == "ok" and d["daysLeft"] > 7, d)
+set_fields(FULL, expiration_date=int(_t.time()) + 3 * 86400)
+d = state()
+check("licencia por vencer: aviso amarillo", d["state"] == "expiring" and d["severity"] == "warning" and d["daysLeft"] == 3, d)
+set_fields(FULL, emails_sent=12000, cycle_month=_t.strftime("%Y-%m", _t.gmtime()))
+d = state()
+check("limite de correos: aviso rojo", d["state"] == "email_quota" and d["severity"] == "error", d)
+set_fields(FULL, emails_sent=0)
+errors, messages = len(main.must("GET", "/system/errors")), len(stats()["messages"])
+set_fields(FULL, expiration_date=int(_t.time()) - 60)
+lic_to = f"licencia-{RUN.lower()}@example.com"
+s, _ = main.create(main.client("Licencia", [lic_to]), f"LC{RUN}")
+_t.sleep(2)
+d = state(refresh=False)
+check("licencia vencida: el embarque se guarda", s == 201, s)
+check("licencia vencida: aviso rojo sin consultar de nuevo", d["state"] == "expired" and d["severity"] == "error"
+      and "venció" in d["message"] and d["daysLeft"] is None, d)
+check("licencia vencida: sin error de servidor ni alerta",
+      (len(main.must("GET", "/system/errors")), len(stats()["messages"])) == (errors, messages))
+check("licencia vencida: el correo no sale", len(inbox(lic_to)) == 0)
+set_fields(FULL, expiration_date=int(_t.time()) + 30 * 86400, active=True)
+d = state()
+check("licencia renovada: el aviso desaparece", d["state"] == "ok", d)
+set_fields(FULL, active=False)
+check("licencia suspendida", state()["state"] == "suspended")
+set_fields(FULL, active=True)
+check("usuario sin sesion no ve el estado", request("GET", main.url + "/system/service-status")[0] == 401)
+
 print("== Ambiente y consulta de servicios")
 health = request("GET", main.url + "/health")[1]
 check("el backend sabe que es pruebas", health.get("environment") == "testing", health)
 before = stats()
-check("servicios de la llave completa", lambda_post("test-full-key", {"action": "services"}) == (200, {"services": ["email", "whatsapp"]}))
-check("servicios de la llave solo-correo", lambda_post("test-email-key", {"action": "services"}) == (200, {"services": ["email"]}))
+s, d = lambda_post("test-full-key", {"action": "services"})
+check("servicios de la llave completa", s == 200 and d["services"] == ["email", "whatsapp"], d)
+s, d = lambda_post("test-email-key", {"action": "services"})
+check("servicios de la llave solo-correo", s == 200 and d["services"] == ["email"], d)
+check("el backend informo sus usuarios", lambda_post("test-full-key", {"action": "status"})[1]["active_users"] >= 1)
 check("consulta con llave incorrecta rechazada", lambda_post("incorrecta", {"action": "services"})[0] == 403)
 check("la consulta no envia nada", stats()["messages"] == before["messages"])
 
@@ -388,26 +560,36 @@ print("== Falla de correo y alertas de WhatsApp")
 
 
 def failing_shipment(install, label):
-    """Crea un embarque cuyo correo rechaza SES. Devuelve (status, WhatsApp enviados, es error nuevo)."""
+    """Crea un embarque cuyo correo rechaza SES.
+
+    Devuelve (status, WhatsApp enviados, correos a soporte, es error nuevo)."""
     known = any(e["title"].startswith("Correo de") for e in install.must("GET", "/system/errors"))
     tracking = f"F{uuid.uuid4().hex[:7]}".upper()
     cid = install.client(label, [f"ses-falla-{RUN.lower()}@example.com"])
-    before = len(stats()["messages"])
+    before, mails = len(stats()["messages"]), len(inbox(SUPPORT))
     status, _ = install.create(cid, tracking)
     time.sleep(2)
-    return status, len(stats()["messages"]) - before, not known
+    return status, len(stats()["messages"]) - before, len(inbox(SUPPORT)) - mails, not known
 
 
-s, sent, is_new = failing_shipment(main, "falla")
+SUPPORT = "soporte@example.com"
+
+
+s, sent, mailed, is_new = failing_shipment(main, "falla")
 check("si falla el correo, el embarque se guarda", s == 201, s)
 if is_new:
     check("alerta activada: 1 WhatsApp", sent == 1, stats()["messages"][-1:])
+    got = inbox(SUPPORT)
+    check("alerta activada: 1 correo a soporte (destino de la Lambda)", mailed == 1, mailed)
+    check("el asunto dice la empresa segun AWS", bool(got) and "Completa Pruebas (COM010101AB2)" in subject(got), subject(got))
 else:
     print("OMITIDA alerta activada: error repetido en 15 min; usa 'down' y 'up' para repetirla")
-s, sent, _ = failing_shipment(main, "falla repetida")
-check("error repetido: 0 WhatsApp", (s, sent) == (201, 0), (s, sent))
-s, sent, _ = failing_shipment(Install(os.environ["API_NO_WHATSAPP"]), "falla sin alerta")
-check("alerta desactivada: 0 WhatsApp", (s, sent) == (201, 0), (s, sent))
+s, sent, mailed, _ = failing_shipment(main, "falla repetida")
+check("error repetido: 0 WhatsApp y 0 correos", (s, sent, mailed) == (201, 0, 0), (s, sent, mailed))
+s, sent, mailed, _ = failing_shipment(Install(os.environ["API_NO_WHATSAPP"]), "falla sin alerta")
+check("licencia solo de correo: 0 WhatsApp, 1 correo a soporte", (s, sent, mailed) == (201, 0, 1), (s, sent, mailed))
+s, d = lambda_post("test-full-key", {"channel": "support_email", "subject": "x", "html": "<p>x</p>", "to": ["otro@x.com"]})
+check("el correo de soporte no se puede desviar", s == 200 and not inbox("otro@x.com"), (s, d))
 
 print("\nErrores registrados:")
 for e in main.must("GET", "/system/errors"):

@@ -49,7 +49,6 @@ A “shipment” / `ShipmentAssign` is the central object. The app tracks refere
 - **Wiring:** `backend/service/__init__.py` exports `EmailNotificationDispatcher`; `ShipmentDispatchService.__init__` lazy-imports it; `aws_client` required; SFTP send formatting applied. 
 - **Source-level vs runtime:** implemented, but not proven end-to-end. `ClienteService.get_client_service` now uses valid `ClientServiceType.SFTP`/`.EMAIL` and `ClienteRepository.get_active_emails`. Remaining blockers: `EmailNotificationDispatcher` template path `backend/service/templates`, actual `backend/templates`, code `.html`, files `.html.jinja`; `_preparate_template` before `try`; `_validate_emails` validates `emails`, not `cleaned`; assignment subject typo `f{payload.tracking_number}`. `NotificationManager` SSE ≠ email. 
 - **Status emails never send:** `update_shipment` calls `get_client_service(..., ClientServiceType.SFTP)` only, so `service.emailService` is always `None`; needs a separate `ClientServiceType.EMAIL` lookup. 
-- **Lambda contract mismatch:** `aws/assignation_notifier/handler.py` (boto3 SES, `SES_SENDER_EMAIL`, `LAMBDA_API_TOKEN`) requires header `x-api-token` and body `{tag, gafe, client_email}`, sends plain text. Backend `AssignationLambdaClient` sends `x-api-key` + `{to, subject, html}` → 403/400 as written. Align one side before any email test. 
 
 ## SFTP / XML correction
 
@@ -73,7 +72,7 @@ A “shipment” / `ShipmentAssign` is the central object. The app tracks refere
 
 - **Backend `backend/`:** FastAPI; layered `routes` → `service`/`utility` → `repository` → `model`; services orchestrate, repositories own ORM queries/commits/refreshes; Pydantic `schema`; `deps/auth`; `api`; `integrations`; `migrations`. Run from `backend/`. `main.py`. `schema/shipment_shcema.py` misspelling. `backend/.env`. `JWT_SECRET_KEY`, `FERNET_KEY`, legacy `SECRET_KEY`, `ALGORITHM=HS256`. Fernet SFTP passwords. `DATABASE_URL`. `bcrypt` `init_db`. 
 - **Frontend `Frontend/`:** React 19 + TS 6 + Vite 8 + Mantine; feature modules `shipments`, `sftp`, `clients`, `employee`, `unit`, `login`, `notfications`, `system`, `update`; `pages`; `components`; `mocks`; `types/api.d.ts`; i18n; generated API. 
-- **AWS `aws/`:** `assignation_notifier/handler.py` Lambda that receives the backend's email POST and sends via Amazon SES. See Lambda contract mismatch above.
+- **AWS `aws/`:** `assignation_notifier/` Lambda (SES email + WhatsApp alerts) authenticated per company against DynamoDB `xborder_tenants`; `admin_api/` Cognito-protected admin Lambda; `tenants/` admin CLI. See `aws/README.md`.
 - **Infra:** Docker Compose `border_crossin`, MySQL, backend, frontend nginx, optional SFTP test, MailHog; SQLite default outside Docker; `.env`; `docker-compose`. No CI in repo. 
 - **Instruction/context files:** `AGENTS.md` operational rules; this `PROJECT_CONTEXT.md` stable project summary. 
 
@@ -86,7 +85,7 @@ Prefer executable/config over prose. Key files:
 - `backend/service/shipment_dispatch_service.py`, `backend/service/sftp_sender.py`, `backend/service/sftp_service.py`, `backend/service/xml_service.py`, `backend/service/xml_factory.py`, `backend/service/email.py`, `backend/service/jwt_service.py`, `backend/service/notification_manager.py`
 - `backend/model/db_model.py`, `backend/database.py`, `backend/config/config.py`, `backend/utility/encryption.py`, `backend/deps/auth.py`, `backend/scripts/init_db.py`, `backend/scripts/seed_reference_rules.py`
 - `Frontend/package.json`, `Frontend/src/*`, `Frontend/src/types/api.d.ts`, `Frontend/vite.config.mjs`, `Frontend/oxlint.config.ts`, `Frontend/vitest.setup.mjs`
-- `docker-compose.yml`, `backend/Dockerfile`, `Frontend/Dockerfile`, `Frontend/nginx/`, `backend/.env.example`, `Frontend/.env.example`, `.env.example`, `README.md`, `erDiagram.mmd`. 
+- `docker-compose.yml`, `backend/Dockerfile`, `Frontend/Dockerfile`, `Frontend/nginx/`, `backend/.env.example`, `Frontend/.env.example`, `README.md`, `erDiagram.mmd`. 
 
 ## Current repo state / stale notes
 

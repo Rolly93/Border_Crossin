@@ -372,3 +372,11 @@ backups/*.sql.gz
 # AWS SAM: build local y parametros del deploy (tu correo de admin, remitente)
 .aws-sam/
 samconfig.toml
+
+# Certificados y llaves (los crea deploy/enable-https.ps1 en el servidor; nunca van al repositorio)
+certs/
+ca/
+*.key
+*.pem
+*.p12
+*.pfx

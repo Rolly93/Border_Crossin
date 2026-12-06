@@ -1,1 +1,3 @@
+# Para el CLI de empresas (tenants/cli.py) y las herramientas. Las Lambdas ya traen boto3.
 boto3
+pydantic==2.14.4

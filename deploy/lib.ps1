@@ -128,7 +128,7 @@ function Set-EnvValues([string]$Path, [Collections.IDictionary]$Values) {
 function Add-MissingSettings {
     $current = Read-EnvFile $script:EnvFile
     $missing = [ordered]@{}
-    $known = [ordered]@{ LOGIN_RATE_LIMIT = '30/minute'; ENDPOINT_AWS = ''; APIKEY_AWS = ''; ALERT_WHATSAPP_ENABLED = 'false'; ALERT_EMAILS = '' }
+    $known = [ordered]@{ LOGIN_RATE_LIMIT = '30/minute'; ENDPOINT_AWS = ''; APIKEY_AWS = '' }
     foreach ($key in $known.Keys) { if (-not $current.Contains($key)) { $missing[$key] = $known[$key] } }
     if ($missing.Count) { Set-EnvValues $script:EnvFile $missing }
 }
@@ -197,15 +197,14 @@ function Get-AwsServices([string]$Url, [string]$Key) {
 
 # Devuelve los valores para .env.production. Llave vacia = servicio no contratado.
 function Resolve-AwsSettings([string]$Url, [string]$Key) {
-    $off = [ordered]@{ ENDPOINT_AWS = ''; APIKEY_AWS = ''; ALERT_WHATSAPP_ENABLED = 'false' }
+    $off = [ordered]@{ ENDPOINT_AWS = ''; APIKEY_AWS = '' }
     if (-not $Key) { return @{ Status = 'skipped'; Values = $off } }
     if ($Key -notmatch '^[A-Za-z0-9_\-]{8,200}$') { return @{ Status = 'invalid'; Values = $off } }
     $result = Get-AwsServices $Url $Key
     if ($result.Status -eq 'invalid') { return @{ Status = 'invalid'; Values = $off } }
-    $whatsapp = if ($result.Services -contains 'whatsapp') { 'true' } else { 'false' }
     return @{
         Status = $result.Status; Services = $result.Services
-        Values = [ordered]@{ ENDPOINT_AWS = $Url; APIKEY_AWS = $Key; ALERT_WHATSAPP_ENABLED = $whatsapp }
+        Values = [ordered]@{ ENDPOINT_AWS = $Url; APIKEY_AWS = $Key }
     }
 }
 
@@ -229,7 +228,7 @@ function Show-AwsResult($Settings) {
     switch ($Settings.Status) {
         'skipped' { Say 'AWS omitido: el sistema funciona sin correos ni WhatsApp. Se puede agregar despues con configure-aws.ps1' Cyan }
         'ok' { Say "Llave valida. Servicios contratados: $($Settings.Services -join ', ')" Green }
-        'unknown' { Say 'No se pudo comprobar la llave (sin conexion con la Lambda). Se guardo; WhatsApp queda apagado hasta ejecutar configure-aws.ps1' Yellow }
+        'unknown' { Say 'No se pudo comprobar la llave (sin conexion con la Lambda). Se guardo; revisala despues con configure-aws.ps1' Yellow }
     }
 }
 
