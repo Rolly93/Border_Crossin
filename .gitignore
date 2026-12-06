@@ -369,3 +369,6 @@ backups/*.sql.gz
 *.db
 *.sqbpro
 */*.sql
+# AWS SAM: build local y parametros del deploy (tu correo de admin, remitente)
+.aws-sam/
+samconfig.toml
