@@ -39,9 +39,12 @@ services:
       # Vacíos = servicio de AWS no contratado: el backend no llama a AWS.
       ENDPOINT_AWS: ${ENDPOINT_AWS:-}
       APIKEY_AWS: ${APIKEY_AWS:-}
+      UPDATES_DIR: /data/updates
     volumes:
       # Carpeta normal de Windows (C:\XBorder\xml).
       - ${XML_DIR:-./xml}:/data/xml
+      # Buzón con el agente de actualizaciones (deploy/update-agent.ps1).
+      - ./updates:/data/updates
     depends_on:
       mysql: { condition: service_healthy }
     networks: [db, web]

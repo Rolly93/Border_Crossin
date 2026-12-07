@@ -65,6 +65,20 @@ Estando en la red de la empresa, abre `http://IP-DEL-SERVIDOR/ca.crt` y:
 Una actualización respalda y comprueba los datos antes de cambiar nada. Si la versión nueva no arranca,
 regresa sola a la anterior con todos los datos. También puedes ejecutar `install.ps1` de un zip nuevo.
 
+### Actualizaciones desde la aplicación
+
+La tarea programada **XBorder actualizaciones** (`update-agent.ps1`, cada 5 minutos) busca una versión
+nueva cada 6 horas. Cuando hay una, el administrador ve un aviso en la aplicación y elige **Actualizar
+ahora**, **Programar** (fecha y hora, hasta 30 días) o **Más tarde**. Al confirmar, el servidor la
+instala solo con `update.ps1` (respaldo, comprobación y regreso automático si falla). Todos los usuarios
+ven la hora programada y el resultado. El registro queda en `C:\XBorder\updates\last-update.log`.
+
+- El equipo debe estar encendido y con la sesión de Windows iniciada (Docker Desktop corre ahí).
+- Si la actualización se interrumpe (apagón, reinicio), el agente vuelve a levantar la versión que estaba
+  instalada y lo informa en la aplicación.
+- Desde la aplicación solo cambian las imágenes. Si una versión trae cambios en los scripts o en
+  `docker-compose`, hay que instalar su zip con `install.ps1`.
+
 Hay un respaldo diario a las 13:00 en `C:\XBorder\backups` (últimos 30). Cópialos a otro disco: si el
 equipo se daña, los que estén dentro se pierden con él.
 

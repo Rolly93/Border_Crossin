@@ -22,8 +22,8 @@ from integrations.deps.aws_dep import get_lambda_client  # noqa: E402
 
 REASONS = {
     "invalid_key": "La llave (APIKEY_AWS) no existe en la tabla de empresas: revisa que sea la que llegó por correo.",
-    "expired": "La licencia de esta empresa venció: renuévala (cli.py renew).",
-    "suspended": "La empresa está suspendida: reactívala (cli.py activate).",
+    "expired": "La licencia de esta empresa venció: renuévala (aws/tools/admin.py renew).",
+    "suspended": "La empresa está suspendida: reactívala (aws/tools/admin.py activate).",
     "not_contracted": "La empresa no tiene contratado ese servicio.",
     "email_quota": "Se acabaron los correos del mes.",
 }

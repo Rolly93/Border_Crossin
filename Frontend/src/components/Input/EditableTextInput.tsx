@@ -14,8 +14,8 @@ interface EditableTextInputsProps extends Omit<
 }
 
 function hasNonEmptyValue(value: unknown): boolean {
-  if (value === null || value === undefined) return false;
-  if (typeof value === "string") return value.trim().length > 0;
+  if (value === null || value === undefined) {return false;}
+  if (typeof value === "string") {return value.trim().length > 0;}
   return Boolean(value);
 }
 
@@ -57,8 +57,8 @@ export default function EditableTextInput({
   const hasValue = hasNonEmptyValue(rest.value);
 
   const [isEditing, setIsEditing] = useState<boolean>(() => {
-    if (disabled) return false;
-    if (lockWhenFilled) return !hasValue;
+    if (disabled) {return false;}
+    if (lockWhenFilled) {return !hasValue;}
     return false;
   });
 
@@ -81,7 +81,7 @@ export default function EditableTextInput({
       }}
       onClick={(event) => {
         onClick?.(event);
-        if (disabled) return;
+        if (disabled) {return;}
         openedOnFocusRef.current = false;
         setIsEditing(true);
       }}

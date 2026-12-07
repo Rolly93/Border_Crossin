@@ -4,9 +4,9 @@
 aws/
 ├── assignation_notifier/   Lambda de avisos (xborder_email_notifier): correo SES + WhatsApp Meta
 ├── admin_api/handler.py    Lambda de administración (xborder_admin), detrás de Cognito
-├── tenants/                Alta y control de empresas: registry.py (lógica), cli.py, mailer.py
+├── tenants/                Alta y control de empresas: registry.py (lógica), schemas.py, mailer.py
 ├── infra/                  template.yaml (SAM) y create_table.py (DynamoDB Local)
-├── tools/                  package.py (arma los zip) y check_lambda.py/.bat
+├── tools/                  admin.py (administrar empresas), package.py (arma los zip), check_lambda.py/.bat
 └── email_test/             bridge.py (Lambda simulada) y e2e.py (pruebas en Docker)
 ```
 
@@ -37,25 +37,31 @@ Contrato de la Lambda de avisos (header `x-api-key`):
 
 ## Administrar empresas
 
-### Con el CLI (tus credenciales de AWS)
+Todo pasa por la API de administración: tu usuario de Cognito (grupo `admins`), contraseña y
+código MFA. No hay otra forma de cambiar empresas, ni siquiera con tus credenciales de AWS por CLI.
+
+### Desde tu PC: `aws/tools/admin.py`
 
 ```bash
 pip install -r aws/requirements.txt
-set AWS_REGION=us-east-1
-set SES_SENDER_EMAIL=avisos@tu-dominio.com
-python aws/tenants/cli.py register --rfc ABC010101AB1 --name "Transportes X" --scac ABCD --email it@x.com
-python aws/tenants/cli.py list
-python aws/tenants/cli.py renew --rfc ABC010101AB1            # +1 mes, misma llave
-python aws/tenants/cli.py revoke --rfc ABC010101AB1           # suspende
-python aws/tenants/cli.py activate --rfc ABC010101AB1
-python aws/tenants/cli.py rotate --rfc ABC010101AB1           # llave nueva por correo
-python aws/tenants/cli.py update --rfc ABC010101AB1 --max-users 20
+python aws/tools/admin.py setup                  # una vez, después de sam deploy
+python aws/tools/admin.py register --rfc ABC010101AB1 --name "Transportes X" --scac ABCD --email it@x.com
+python aws/tools/admin.py list
+python aws/tools/admin.py renew --rfc ABC010101AB1     # mes siguiente, misma llave
+python aws/tools/admin.py revoke --rfc ABC010101AB1    # suspende
+python aws/tools/admin.py activate --rfc ABC010101AB1
+python aws/tools/admin.py update --rfc ABC010101AB1 --max-users 20
+python aws/tools/admin.py rotate --rfc ABC010101AB1    # solo si la llave se filtró (pide confirmar)
+python aws/tools/admin.py shell                        # un inicio de sesión, varios comandos
 ```
+
+Cada comando pide correo, contraseña y código MFA (la contraseña no sale de tu PC: SRP). La
+primera vez te pide cambiar la contraseña temporal y activar el MFA en tu app de autenticación.
 
 SES en modo sandbox solo entrega a correos verificados: verifica el correo de la empresa o pide
 acceso de producción en SES.
 
-### Con la API de administración (app móvil o de escritorio)
+### Desde una app (móvil o de escritorio)
 
 Base: salida `AdminApiUrl` de `sam deploy`. Todas las rutas piden
 `Authorization: Bearer <token de Cognito>` de un usuario del grupo `admins`.
@@ -76,7 +82,7 @@ access token. El MFA (app de autenticación) es obligatorio.
 
 ```bash
 python aws/tools/package.py                  # arma aws/build/notifier.zip y aws/build/admin/
-cd aws/infra && sam deploy --guided          # tabla, Cognito, API y xborder_admin
+cd aws/infra && sam deploy --guided          # stack xborder-admin: tabla, Cognito, API y xborder_admin
 ```
 
 `sam deploy --guided` pide `SesSenderEmail` y `AdminEmail` (Cognito te envía la contraseña

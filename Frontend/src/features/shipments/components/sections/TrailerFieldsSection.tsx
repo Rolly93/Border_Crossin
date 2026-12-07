@@ -1,7 +1,7 @@
 /** @format */
 
 import EditableTextInput from "@/components/Input/EditableTextInput";
-import { Divider, Group, Stack, TextInput } from "@mantine/core";
+import { Group, Stack } from "@mantine/core";
 import { UseFormReturnType } from "@mantine/form";
 import { useTranslation } from "react-i18next";
 
@@ -55,7 +55,7 @@ export function TrailerFieldsSection({
         ) : (
           <>
             <EditableTextInput
-              label={t("shipment.labels.trailer") + " sdfe"}
+              label={t("shipment.labels.trailer")}
               {...form.getInputProps("trailer_number")}
             />
             {/*<EditableTextInput label="Sello" formProps={form.getInputProps("seal")}/>*/}

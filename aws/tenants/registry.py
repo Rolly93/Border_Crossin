@@ -1,4 +1,4 @@
-"""Alta y control de empresas en DynamoDB. Lo usan el CLI (cli.py) y la Lambda de administración.
+"""Alta y control de empresas en DynamoDB. Solo lo usa la Lambda de administración (y las pruebas).
 
 Cada función devuelve (status HTTP, cuerpo). Ninguna respuesta incluye la llave ni su hash:
 la llave solo viaja por correo a onboarding_email.

@@ -24,6 +24,8 @@ function Set-WindowsIntegration {
     if ($PreviewSystemChanges) {
         Say "[vista previa] Firewall: permitir TCP $Port en redes privadas y bloquearlo en publicas ('$rule')" Cyan
         Say "[vista previa] Tarea diaria 13:00: backup.ps1 ('$task')" Cyan
+        Say "[vista previa] Tarea cada 5 min: update-agent.ps1 ('XBorder actualizaciones ($Project)')" Cyan
+        New-Item -ItemType Directory -Force -Path (Join-Path $script:Dir 'updates') | Out-Null
         return
     }
     Open-Port $rule $Port
@@ -33,6 +35,7 @@ function Set-WindowsIntegration {
     # Como el usuario actual: Docker Desktop solo corre con su sesion iniciada.
     $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Highest
     Register-ScheduledTask -TaskName $task -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+    Register-UpdateAgent $Project
 }
 
 try {
@@ -46,7 +49,13 @@ try {
     if (Test-Path -LiteralPath $script:EnvFile) {
         Say "XBorder ya esta instalado en $InstallDir. Se actualizara conservando los datos." Cyan
         & (Join-Path $PSScriptRoot 'update.ps1') -InstallDir $InstallDir -Version $version -PackageDir $package -Yes:$Yes
-        exit $LASTEXITCODE
+        $code = $LASTEXITCODE
+        # Instalaciones anteriores al agente: se registra ahora (requiere administrador).
+        if ($code -eq 0 -and -not $PreviewSystemChanges) {
+            try { Register-UpdateAgent ((Read-EnvFile $script:EnvFile)['XB_PROJECT']) }
+            catch { Say 'AVISO: no se registro el agente de actualizaciones (ejecuta install.ps1 como administrador).' Yellow }
+        }
+        exit $code
     }
 
     Say 'Instalacion de XBorder' White

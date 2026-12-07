@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { AuthenticationService } from "../service/LoginService";
 import { components } from "@/types/api";
+import { getErrorMessage } from "@/components/utils/errorMessage";
 
 export type TLoginRequest = components["schemas"]["LoginRequest"];
 export type TLoginResponse = components["schemas"]["LoginResponse"];
@@ -29,10 +30,8 @@ export function useLoginForm() {
       login(data.access_token);
       navigate("/");
       return data;
-    } catch (err: any) {
-      const errorMessage = err.message || "Invalid email or password";
-
-      setError(errorMessage);
+    } catch (err) {
+      setError(getErrorMessage(err, "Usuario o contraseña incorrectos"));
     } finally {
       setLoading(false);
     }

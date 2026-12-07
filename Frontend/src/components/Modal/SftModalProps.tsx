@@ -7,6 +7,7 @@ import {
   Drawer,
   Group,
   LoadingOverlay,
+  Modal,
   Stack,
   Text,
   Title,
@@ -72,6 +73,7 @@ export default function SftModal({
   const [localError, setLocalError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ISftpTestResult | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (opened && clientId !== undefined) {
@@ -107,9 +109,7 @@ export default function SftModal({
     if (!sftpConfig?.id) {
       return;
     }
-    if (!window.confirm("¿Desactivar la configuración SFTP de este cliente?")) {
-      return;
-    }
+    setConfirmDelete(false);
     try {
       await deleteSftpConfig(sftpConfig.id);
       onClose();
@@ -175,10 +175,24 @@ export default function SftModal({
           key={`${clientId}-${sftpConfig?.id || "empty"}-${sftpConfig?.is_active}`}
           initialData={sftpConfig || DEFAULT_SFTP_CONFIG}
           onSubmit={handelSubmit}
-          onDelete={isInactive ? undefined : handelDelete}
+          onDelete={isInactive ? undefined : () => setConfirmDelete(true)}
           canEdit={isAdmin}
         />
       )}
+
+      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="Desactivar SFTP" centered>
+        <Stack gap="sm">
+          <Text size="sm">¿Desactivar la configuración SFTP de este cliente? Los envíos se detienen hasta reactivarla.</Text>
+          <Group justify="flex-end">
+            <AtomButton variant="default" onClick={() => setConfirmDelete(false)}>
+              Cancelar
+            </AtomButton>
+            <AtomButton color="red" onClick={handelDelete}>
+              Desactivar
+            </AtomButton>
+          </Group>
+        </Stack>
+      </Modal>
 
       {!loading && canTest && (
         <Stack gap="xs" mt="xl">

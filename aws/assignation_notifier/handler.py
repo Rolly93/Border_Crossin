@@ -13,7 +13,7 @@ Contrato (el mismo que usa el backend en AssignationLambdaClient):
 
 La llave se busca en DynamoDB (store.py): empresa activa, vigente y con el servicio contratado.
 Correos: máximo max_emails envíos por mes, sin importar los destinatarios (429 al pasarse). Las empresas se dan de alta con
-aws/tenants/cli.py o la Lambda de administración (aws/admin_api).
+la API de administración (aws/admin_api; desde tu PC: aws/tools/admin.py).
 
 Variables de entorno:
     DYNAMODB_TABLE (xborder_tenants), DYNAMODB_ENDPOINT (solo pruebas), AWS_REGION

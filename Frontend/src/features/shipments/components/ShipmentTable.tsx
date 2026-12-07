@@ -46,7 +46,7 @@ export default function ShipmentTable({
     useState<TShipmentResponse | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleRowDoubleClick = (element: TShipmentResponse): void => {
+  const handleRowClick = (element: TShipmentResponse): void => {
     setSelectedElement(element);
 
     open();
@@ -111,7 +111,7 @@ export default function ShipmentTable({
                     ref={isLastElement ? onLastElement : null}
                     key={shipment.id}
                     shipment={shipment}
-                    onRowDoubleClick={handleRowDoubleClick}
+                    onRowClick={handleRowClick}
                   />
                 );
               })

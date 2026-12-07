@@ -6,7 +6,6 @@ import {
   Badge,
   Box,
   Button,
-  Divider,
   Group,
   Modal,
   NumberInput,

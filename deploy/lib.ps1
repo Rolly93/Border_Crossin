@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $script:PackageFiles = 'docker-compose.prod.yml', 'docker-compose.base.yml', 'docker-compose.https.yml', 'db.sh', 'lib.ps1', 'install.ps1',
-    'update.ps1', 'backup.ps1', 'restore.ps1', 'configure-aws.ps1', 'enable-https.ps1', 'README.md'
+    'update.ps1', 'backup.ps1', 'restore.ps1', 'configure-aws.ps1', 'enable-https.ps1', 'update-agent.ps1', 'README.md'
 
 function Say([string]$Text, [string]$Color = 'Gray') { Write-Host $Text -ForegroundColor $Color }
 function Fail([string]$Text) { throw $Text }
@@ -288,6 +288,19 @@ function Get-LanAddress {
     Get-NetIPConfiguration -ErrorAction SilentlyContinue |
         Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } |
         ForEach-Object { $_.IPv4Address.IPAddress } | Select-Object -First 1
+}
+
+# --- Agente de actualizaciones -------------------------------------------------------
+# Tarea cada 5 minutos: anuncia versiones nuevas e instala la que un administrador confirme.
+function Register-UpdateAgent([string]$Project) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $script:Dir 'updates') | Out-Null
+    $agent = Join-Path $script:Dir 'update-agent.ps1'
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$agent`" -InstallDir `"$($script:Dir)`""
+    $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2)
+    # Como el usuario actual: Docker Desktop solo corre con su sesion iniciada.
+    $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Highest
+    Register-ScheduledTask -TaskName "XBorder actualizaciones ($Project)" -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
 }
 
 # --- Red y HTTPS ----------------------------------------------------------------

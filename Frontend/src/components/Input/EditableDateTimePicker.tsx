@@ -48,8 +48,8 @@ export default function EditableDateTimePicker({
     rest.value !== null && rest.value !== undefined && rest.value !== "";
 
   const [isEditing, setIsEditing] = useState<boolean>(() => {
-    if (disabled) return false;
-    if (lockWhenFilled) return !hasInitialValue;
+    if (disabled) {return false;}
+    if (lockWhenFilled) {return !hasInitialValue;}
     return false;
   });
 
@@ -99,7 +99,7 @@ export default function EditableDateTimePicker({
       }}
       onClick={(event) => {
         onClick?.(event);
-        if (disabled) return;
+        if (disabled) {return;}
         if (openedOnFocusRef.current) {
           openedOnFocusRef.current = false;
           return;

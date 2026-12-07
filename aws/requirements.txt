@@ -1,3 +1,4 @@
-# Para el CLI de empresas (tenants/cli.py) y las herramientas. Las Lambdas ya traen boto3.
+# Para las herramientas de tu PC (tools/admin.py, tools/check_lambda.py). Las Lambdas ya traen boto3.
 boto3
-pydantic==2.14.4
+pycognito==2024.5.1
+qrcode==8.2

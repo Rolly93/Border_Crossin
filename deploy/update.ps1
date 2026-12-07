@@ -64,6 +64,7 @@ try {
     $failure = $null
     try {
         if ($newPackage) { Copy-Package $PackageDir $script:Dir }
+        New-Item -ItemType Directory -Force -Path (Join-Path $script:Dir 'updates') | Out-Null
         Add-MissingSettings
         if ([IO.File]::ReadAllText((Join-Path $script:Dir 'docker-compose.prod.yml')) -match 'XML_DIR') { Initialize-XmlFolder }
         Set-EnvValues $script:EnvFile @{ APP_VERSION = $Version }

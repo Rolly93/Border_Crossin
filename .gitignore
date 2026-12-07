@@ -380,3 +380,5 @@ ca/
 *.pem
 *.p12
 *.pfx
+# Configuración local de aws/tools/admin.py (salidas de sam deploy)
+aws/tools/admin.json

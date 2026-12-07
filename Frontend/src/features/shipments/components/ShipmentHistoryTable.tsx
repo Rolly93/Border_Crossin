@@ -27,7 +27,7 @@ interface ShipmentHistoryTableProps {
   searching?: boolean;
 }
 
-/** Tabla de solo lectura: doble clic abre el detalle con la línea de tiempo. */
+/** Tabla de solo lectura: un clic (o Enter) abre el detalle con la línea de tiempo. */
 export function ShipmentHistoryTable({
   shipments,
   loading,
@@ -71,7 +71,7 @@ export function ShipmentHistoryTable({
                 <ShipmentRow
                   key={shipment.id}
                   shipment={shipment}
-                  onRowDoubleClick={handleOpen}
+                  onRowClick={handleOpen}
                 />
               ))
             )}

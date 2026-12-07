@@ -2,11 +2,14 @@
 Construye y publica una version, y genera el zip del instalador (en tu equipo, no en el servidor).
     powershell -ExecutionPolicy Bypass -File deploy\publish.ps1 -Version 1.0.0
     -NoPush  construye y genera el zip sin subir nada.
+    GitHub Actions (.github/workflows/release.yml) lo ejecuta igual al publicar una etiqueta v1.2.3.
 #>
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
     [string]$ImagePrefix,
     [string]$Output,
+    [string]$EndpointAws,
+    [string]$SourceUrl,
     [switch]$NoPush,
     [switch]$SkipTests,
     [switch]$AllowDirty
@@ -45,7 +48,10 @@ try {
 
     foreach ($part in @{ Name = 'backend'; Path = 'backend' }, @{ Name = 'frontend'; Path = 'Frontend' }) {
         $image = "$ImagePrefix-$($part.Name)"
-        Docker-OrFail @('build', '--build-arg', "APP_VERSION=$Version", '-t', "${image}:$Version", (Join-Path $root $part.Path)) "No se pudo construir $image"
+        $build = @('build', '--build-arg', "APP_VERSION=$Version", '-t', "${image}:$Version")
+        # Liga la imagen al repositorio (GHCR la muestra ahi y hereda sus permisos).
+        if ($SourceUrl) { $build += @('--label', "org.opencontainers.image.source=$SourceUrl") }
+        Docker-OrFail ($build + @((Join-Path $root $part.Path))) "No se pudo construir $image"
     }
     if (-not $NoPush) {
         foreach ($name in 'backend', 'frontend') { Docker-OrFail @('push', '-q', "$ImagePrefix-${name}:$Version") 'No se pudo publicar.' }
@@ -63,7 +69,7 @@ try {
         Copy-Package $root $stage
         # Copy-Package tambien tomaria el README del repositorio: se deja el del instalador.
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'README.md') -Destination (Join-Path $stage 'README.md') -Force
-        $endpoint = $defaults['ENDPOINT_AWS']
+        $endpoint = $(if ($EndpointAws) { $EndpointAws } else { $defaults['ENDPOINT_AWS'] })
         [IO.File]::WriteAllText((Join-Path $stage 'defaults.env'), "IMAGE_PREFIX=$ImagePrefix`nENDPOINT_AWS=$endpoint`n")
         [IO.File]::WriteAllText((Join-Path $stage 'VERSION'), $Version)
         New-Item -ItemType Directory -Force -Path $Output | Out-Null
@@ -72,7 +78,7 @@ try {
     } finally { Remove-Item -LiteralPath $stage -Recurse -Force }
     Say "Listo: $zip" Green
     if ($NoPush) { Say 'No se subio nada al registro (-NoPush).' Yellow }
-    if (-not $defaults['ENDPOINT_AWS']) { Say 'ENDPOINT_AWS esta vacio en defaults.env: el instalador pedira la URL si la empresa tiene llave.' Yellow }
+    if (-not $EndpointAws -and -not $defaults['ENDPOINT_AWS']) { Say 'ENDPOINT_AWS esta vacio en defaults.env: el instalador pedira la URL si la empresa tiene llave.' Yellow }
     exit 0
 } catch {
     Say "ERROR: $($_.Exception.Message)" Red

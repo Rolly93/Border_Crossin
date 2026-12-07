@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
@@ -8,7 +9,7 @@ from config import environment
 from database import engine
 from deps.auth import CurrentUser, get_current_user, require_admin
 from deps.service import AppErrorSvc, DBSession, SystemConfigService
-from service import service_status
+from service import service_status, update_service
 from utility.app_error_service import AppErrorOut
 from utility.field_crypto import server_public_key
 
@@ -50,6 +51,28 @@ def get_public_key() -> dict[str, str]:
 def service_status_view(db: DBSession, current_user: CurrentUser, refresh: bool = False):
     """Licencia de correo/WhatsApp para el aviso de la aplicación. refresh: solo administradores."""
     return service_status.current(db, refresh=refresh and getattr(current_user, "is_admin", False))
+
+
+class UpdateSchedule(BaseModel):
+    # Sin fecha = ahora. Con fecha: ISO con zona horaria (la del navegador).
+    at: datetime | None = None
+
+
+@router.get("/updates")
+def updates_view(current_user: CurrentUser):
+    """Versión nueva (solo administradores), actualización programada y último resultado."""
+    return update_service.view(is_admin=bool(getattr(current_user, "is_admin", False)))
+
+
+@router.post("/updates/schedule", dependencies=[Depends(require_admin)])
+def updates_schedule(data: UpdateSchedule, current_user: CurrentUser):
+    who = getattr(current_user, "email", None) or str(current_user.sub)
+    return update_service.schedule(data.at, requested_by=who)
+
+
+@router.delete("/updates/schedule", dependencies=[Depends(require_admin)])
+def updates_cancel():
+    return update_service.cancel()
 
 
 class ScacRequest(BaseModel):

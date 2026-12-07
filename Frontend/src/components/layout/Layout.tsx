@@ -9,6 +9,7 @@ import { useAuth } from '@/features/login/context/AuthContext';
 import { useScacSetup } from '@/features/system/useScacSetup';
 import { ScacSetupModal } from '../Modal/ScacSetupModal';
 import { ServiceStatusBanner } from '@/features/system/ServiceStatusBanner';
+import { UpdateBanner } from '@/features/system/UpdateBanner';
 import { IconTruck, IconBuilding, IconRoute, IconFileText, IconUsers, IconSettings, IconLogout, IconDashboard, IconHistory } from '@tabler/icons-react';
 
 const NAV_ITEMS = [
@@ -144,6 +145,7 @@ export function Layout() {
 
       <AppShell.Main>
         <ServiceStatusBanner />
+        <UpdateBanner />
         <Outlet />
       </AppShell.Main>
     </AppShell>

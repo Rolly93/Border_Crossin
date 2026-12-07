@@ -210,8 +210,8 @@ export function ShipmentForm({
                 { value: "northbound", label: "Exportación" },
                 { value: "southbound", label: "Importación" },
               ]}
-              autoSelectOnBlur
-              searchable
+              // Sin búsqueda: con solo dos opciones, el autocompletado al salir del campo lo borraba.
+              allowDeselect={false}
               required
               {...form.getInputProps("type_operation")}
               onChange={(value) => {
