@@ -1,5 +1,9 @@
 import { useCallback, useState } from "react";
 import { ISftpConfiguration } from "@/features/clients/types/Cliente";
+<<<<<<< HEAD
+=======
+import { getErrorMessage } from "@/components/utils/errorMessage";
+>>>>>>> feature/migrate-types-to-fastapi
 import { sftpService } from "../service/sftpService";
 import { ISftpTestResult } from "../types/ISftpSend";
 
@@ -19,7 +23,11 @@ export function useSftp() {
       setSftpConfig(config)
       return config
     } catch (er: any) {
+<<<<<<< HEAD
       setError(er.message);
+=======
+      setError(getErrorMessage(er, "No se pudo cargar la configuración"));
+>>>>>>> feature/migrate-types-to-fastapi
       setSftpConfig(null)
 
     } finally {
@@ -34,9 +42,12 @@ export function useSftp() {
 
       setSftpConfig(update);
       return update
+<<<<<<< HEAD
     } catch (error: any) {
       setError(error.message || "Error updating configuration");
       throw error;
+=======
+>>>>>>> feature/migrate-types-to-fastapi
     } finally {
       setLoading(false);
     }

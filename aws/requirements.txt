@@ -1,0 +1,4 @@
+# Para las herramientas de tu PC (tools/admin.py, tools/check_lambda.py). Las Lambdas ya traen boto3.
+boto3
+pycognito==2024.5.1
+qrcode==8.2

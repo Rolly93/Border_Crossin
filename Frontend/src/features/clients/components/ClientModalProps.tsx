@@ -5,12 +5,17 @@ import { IconMail, IconPlus, IconX } from "@tabler/icons-react";
 import ActionCard from "../../../components/ui/ActionCard";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { AtmoAction } from "@/components/atoms/AtomActionIcon";
+<<<<<<< HEAD
+=======
+import { getErrorMessage, getFieldErrors } from "@/components/utils/errorMessage";
+>>>>>>> feature/migrate-types-to-fastapi
 import { TClientResponse } from "../hooks/useClients";
 
 interface ClienteModalProps {
     onSelectClient: TClientResponse | null;
     opened: boolean;
     onClose: () => void;
+<<<<<<< HEAD
     onSave: (data: any) => void
     onError?: string | null | string[];
     onSetError: (v: any) => void
@@ -20,6 +25,18 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
     const [newEmail, setNewEmail] = useState("");
     const [recipients, setRecipients] = useState<string[]>([]);
     const [emailError, setEmailError] = useState<string | null>(null);
+=======
+    /** Debe rechazar (throw) si el backend falla, para que el formulario muestre el error. */
+    onSave: (data: any) => Promise<unknown>
+}
+
+export default function ClientModalProps({ onSelectClient, opened, onClose, onSave }: ClienteModalProps) {
+    const [newEmail, setNewEmail] = useState("");
+    const [recipients, setRecipients] = useState<string[]>([]);
+    const [emailError, setEmailError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+>>>>>>> feature/migrate-types-to-fastapi
     const [service, setService] = useState({
         email: onSelectClient?.emailService,
     });
@@ -38,6 +55,11 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
 
         setNewEmail('');
         setEmailError(null);
+<<<<<<< HEAD
+=======
+        setSubmitError(null);
+        form.clearErrors();
+>>>>>>> feature/migrate-types-to-fastapi
 
         if (onSelectClient) {
             form.setValues({
@@ -93,7 +115,12 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
     };
     const handleSubmit = async (values: typeof form.values) => {
 
+<<<<<<< HEAD
         if (!values.companyName) {
+=======
+        if (!values.companyName.trim()) {
+            form.setFieldError('companyName', 'Requerido');
+>>>>>>> feature/migrate-types-to-fastapi
             return;
         }
         const finalData = {
@@ -101,10 +128,28 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
             email: recipients,
             emailService: service.email
         };
+<<<<<<< HEAD
+=======
+        setSubmitError(null);
+        setSubmitting(true);
+>>>>>>> feature/migrate-types-to-fastapi
         try {
             await onSave(finalData)
             onClose();
         } catch (err: any) {
+<<<<<<< HEAD
+=======
+            const { name, phonenumber, ...others } = getFieldErrors(err);
+            form.setErrors({
+                ...(name && { companyName: name }),
+                ...(phonenumber && { phoneNumber: phonenumber }),
+            });
+            if ((!name && !phonenumber) || Object.keys(others).length > 0) {
+                setSubmitError(getErrorMessage(err, "No se pudo guardar el cliente"));
+            }
+        } finally {
+            setSubmitting(false);
+>>>>>>> feature/migrate-types-to-fastapi
         }
     };
 
@@ -120,11 +165,20 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
         <>
 
             <Modal opened={opened} onClose={onClose} title={onSelectClient ? "Editar Cliente" : "Nuevo Cliente"} size="lg">
+<<<<<<< HEAD
                 {onError && (
                     <Alert color="red" mb="md" onClose={() => onSetError(null)} withCloseButton>
                         {onError}
                     </Alert>
                 )}                <SimpleGrid cols={{ base: 1, sm: 2, lg: 2 }} spacing="md">
+=======
+                {submitError && (
+                    <Alert color="red" mb="md" onClose={() => setSubmitError(null)} withCloseButton>
+                        {submitError}
+                    </Alert>
+                )}
+                <SimpleGrid cols={{ base: 1, sm: 2, lg: 2 }} spacing="md">
+>>>>>>> feature/migrate-types-to-fastapi
 
                     <ActionCard
                         title="Email Notification"
@@ -210,7 +264,11 @@ export default function ClientModalProps({ onSelectClient, opened, onClose, onSa
                         <Group justify="flex-end" mt="md">
 
                             <AtomButton variant="default" onClick={onClose}>Cancel</AtomButton>
+<<<<<<< HEAD
                             <AtomButton type="submit" color="teal">Save</AtomButton>
+=======
+                            <AtomButton type="submit" color="teal" loading={submitting}>Save</AtomButton>
+>>>>>>> feature/migrate-types-to-fastapi
                         </Group>
                     </Stack>
                 </form>

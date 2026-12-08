@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 from datetime import UTC, datetime, time
 
 from fastapi import HTTPException, status
@@ -13,12 +14,129 @@ from schema.shipment_shcema import (
     ShipmentCreateRequest,
 )
 
+=======
+from datetime import UTC, date, datetime, time, timedelta
+
+from fastapi import HTTPException, status
+from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy.orm import Session
+
+from model.db_model import (
+    Client,
+    Consolidate,
+    ShipmentAssign,
+    ShipmentEventModel,
+    Trailer,
+    UnitTruck,
+)
+from repository.base_repository import BaseRepository
+from schema.shipment_shcema import (
+    EventCategory,
+    HistorySortField,
+    HistoryStatus,
+    ServiceType,
+    ServiceTypeUnionRequestUpdate,
+    ShipmentCreateRequest,
+    SortDirection,
+)
+
+# Columnas de evento del historial: (categoría, fecha u observaciones).
+_EVENT_SORT = {
+    HistorySortField.PICK_UP: (EventCategory.PICK_UP, "time"),
+    HistorySortField.DEPARTURE: (EventCategory.DEPARTURE, "time"),
+    HistorySortField.CLEAR_MEX: (EventCategory.CLEAR_MEX, "time"),
+    HistorySortField.MEX_INSPECCION: (EventCategory.MEX_INSPECCION, "time"),
+    HistorySortField.MEX_NOTES: (EventCategory.MEX_INSPECCION, "notes"),
+    HistorySortField.CLEAR_USA: (EventCategory.CLEAR_USA, "time"),
+    HistorySortField.USA_INSPECCION: (EventCategory.USA_INSPECCION, "time"),
+    HistorySortField.USA_NOTES: (EventCategory.USA_INSPECCION, "notes"),
+    HistorySortField.DELIVER: (EventCategory.DELIVERY, "time"),
+    HistorySortField.DELIVER_NOTES: (EventCategory.DELIVERY, "notes"),
+}
+_JOINED_SORT = {HistorySortField.CLIENTE, HistorySortField.TRUCK, HistorySortField.TRAILER}
+
+
+def _first_guide():
+    return (
+        select(func.min(Consolidate.guide_number))
+        .where(Consolidate.trip_assigned_id == ShipmentAssign.id)
+        .scalar_subquery()
+    )
+
+
+def _history_sort_expr(field: HistorySortField):
+    """Expresión SQL para ordenar por una columna de la tabla del historial."""
+    if field in _EVENT_SORT:
+        category, kind = _EVENT_SORT[field]
+        column = (
+            ShipmentEventModel.event_time if kind == "time" else ShipmentEventModel.notes
+        )
+        # Igual que la tabla: se muestran todos los eventos (también de cancelados).
+        return (
+            select(func.max(column))
+            .where(
+                ShipmentEventModel.trip_assigned_id == ShipmentAssign.id,
+                ShipmentEventModel.category == category.value,
+            )
+            .scalar_subquery()
+        )
+    return {
+        HistorySortField.TRACKING_NUMBER: ShipmentAssign.tracking_number,
+        HistorySortField.CUSTOMER_TRACKING: ShipmentAssign.customer_tracking,
+        HistorySortField.TRAILER: func.coalesce(Trailer.trailer_number, _first_guide()),
+        HistorySortField.CLIENTE: Client.name,
+        HistorySortField.TRUCK: UnitTruck.unit_number,
+        HistorySortField.ASSIGNATION: ShipmentAssign.assigned_day,
+        HistorySortField.TYPE_OPERATION: ShipmentAssign.type_operation,
+        HistorySortField.ORIGEN: ShipmentAssign.origen,
+        HistorySortField.DESTINATION: ShipmentAssign.destination,
+    }[field]
+
+
+def _history_search(word: str):
+    """El texto aparece en algún dato visible del embarque (sin distinguir mayúsculas)."""
+    def has(column):
+        # autoescape: un % o _ escrito por el usuario se busca literal.
+        return column.icontains(word, autoescape=True)
+
+    return or_(
+        has(ShipmentAssign.tracking_number),
+        has(ShipmentAssign.customer_tracking),
+        has(ShipmentAssign.origen),
+        has(ShipmentAssign.destination),
+        has(ShipmentAssign.type_operation),
+        has(ShipmentAssign.cfdi_uuid),
+        has(ShipmentAssign.cancel_reason),
+        has(Client.name),
+        has(UnitTruck.unit_number),
+        has(Trailer.trailer_number),
+        has(Trailer.plates),
+        has(Trailer.seal),
+        exists(
+            select(Consolidate.id).where(
+                Consolidate.trip_assigned_id == ShipmentAssign.id,
+                has(Consolidate.guide_number),
+            )
+        ),
+        exists(
+            select(ShipmentEventModel.id).where(
+                ShipmentEventModel.trip_assigned_id == ShipmentAssign.id,
+                has(ShipmentEventModel.notes),
+            )
+        ),
+    )
+
+>>>>>>> feature/migrate-types-to-fastapi
 _EDITABLE_FIELDS = {
     "tracking_number",
     "customer_tracking",
     "type_operation",
     "origen",
     "destination",
+<<<<<<< HEAD
+=======
+    "cfdi_uuid",
+>>>>>>> feature/migrate-types-to-fastapi
 }
 _TRAILER_FIELDS = {"trailer_number", "plates", "state", "seal"}
 
@@ -37,10 +155,30 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
             .first()
         )
 
+<<<<<<< HEAD
     def delete_shipment(
         self, shipment_to_inactive: ShipmentAssign, who_deleted: int
     ) -> str | None:
         shipment_to_inactive.is_active = False
+=======
+    def get_active_by_cfdi(
+        self, cfdi_uuid: str, exclude_id: int | None = None
+    ) -> ShipmentAssign | None:
+        query = self._db.query(ShipmentAssign).filter(
+            ShipmentAssign.cfdi_uuid == cfdi_uuid,
+            ShipmentAssign.is_active.is_(True),
+        )
+        if exclude_id is not None:
+            query = query.filter(ShipmentAssign.id != exclude_id)
+        return query.first()
+
+    def delete_shipment(
+        self, shipment_to_inactive: ShipmentAssign, who_deleted: int, reason: str
+    ) -> str | None:
+        shipment_to_inactive.is_active = False
+        shipment_to_inactive.cancel_reason = reason
+        shipment_to_inactive.canceled_at = datetime.now(tz=UTC)
+>>>>>>> feature/migrate-types-to-fastapi
 
         for event in shipment_to_inactive.events:
             event.is_active = False
@@ -78,6 +216,10 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
             unit_truck_id=int(data.truck),
             origen=data.origen,
             destination=data.destination,
+<<<<<<< HEAD
+=======
+            cfdi_uuid=data.cfdi_uuid,
+>>>>>>> feature/migrate-types-to-fastapi
             is_active=True,
             trailer_id=new_trailer.id if new_trailer else None,
             consolidate_guide=consolidates_list,
@@ -188,6 +330,7 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
 
     def get_shipments_history(
         self,
+<<<<<<< HEAD
         date_from: datetime | None = None,
         date_to: datetime | None = None,
         client_name: int | None = None,
@@ -226,6 +369,79 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
             .offset((page - 1) * limit)
             .limit(limit)
             .all()
+=======
+        status: HistoryStatus = HistoryStatus.DELIVERED,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        client_id: int | None = None,
+        type_operation: str | None = None,
+        q: str | None = None,
+        sort_by: HistorySortField | None = None,
+        sort_dir: SortDirection = SortDirection.DESC,
+        page: int = 1,
+        limit: int = 20,
+    ) -> tuple[list[ShipmentAssign], int]:
+        """Historial: entregados, pendientes de entrega o cancelados.
+
+        Las fechas filtran por día de asignación; date_to incluye el día completo.
+        `q`: cada palabra debe aparecer en algún dato del embarque. Búsqueda y
+        orden se aplican a todo el historial filtrado, antes de paginar.
+        """
+        query = self._db.query(ShipmentAssign)
+
+        if status == HistoryStatus.CANCELED:
+            query = query.filter(ShipmentAssign.is_active.is_(False))
+        else:
+            has_delivered = exists(
+                select(ShipmentEventModel.id).where(
+                    ShipmentEventModel.trip_assigned_id == ShipmentAssign.id,
+                    ShipmentEventModel.is_active.is_(True),
+                    ShipmentEventModel.category == EventCategory.DELIVERY.value,
+                )
+            )
+            query = query.filter(
+                ShipmentAssign.is_active.is_(True),
+                has_delivered if status == HistoryStatus.DELIVERED else ~has_delivered,
+            )
+
+        if date_from is not None:
+            query = query.filter(
+                ShipmentAssign.assigned_day >= datetime.combine(date_from, time.min)
+            )
+        if date_to is not None:
+            query = query.filter(
+                ShipmentAssign.assigned_day
+                < datetime.combine(date_to + timedelta(days=1), time.min)
+            )
+        if client_id is not None:
+            query = query.filter(ShipmentAssign.client_id == client_id)
+        if type_operation is not None:
+            query = query.filter(ShipmentAssign.type_operation == type_operation)
+
+        words = (q or "").split()
+        if words or sort_by in _JOINED_SORT:
+            # Uno a uno: no duplican filas (el conteo sigue siendo correcto).
+            query = (
+                query.outerjoin(Client, Client.id == ShipmentAssign.client_id)
+                .outerjoin(UnitTruck, UnitTruck.id == ShipmentAssign.unit_truck_id)
+                .outerjoin(Trailer, Trailer.id == ShipmentAssign.trailer_id)
+            )
+        for word in words:
+            query = query.filter(_history_search(word))
+
+        total = query.count()
+
+        if sort_by is None:
+            order = [ShipmentAssign.assigned_day.desc(), ShipmentAssign.id.desc()]
+        else:
+            expr = _history_sort_expr(sort_by)
+            direction = expr.asc() if sort_dir == SortDirection.ASC else expr.desc()
+            # Vacíos al final en ambos sentidos (MySQL los pone primero en ASC).
+            order = [expr.is_(None), direction, ShipmentAssign.id.desc()]
+
+        shipments = (
+            query.order_by(*order).offset((page - 1) * limit).limit(limit).all()
+>>>>>>> feature/migrate-types-to-fastapi
         )
 
         return shipments, total

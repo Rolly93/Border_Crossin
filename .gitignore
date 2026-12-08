@@ -6,6 +6,8 @@ yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*
 .pnpm-debug.log*
+*sftp_data/
+xml_pruebas/
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
@@ -116,6 +118,7 @@ dist
 
 # DynamoDB Local files
 .dynamodb/
+*.db
 
 # TernJS port file
 .tern-port
@@ -354,4 +357,32 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+<<<<<<< HEAD
 .vscode/
+=======
+.vscode/
+
+*.opencode/
+*.env
+
+# Despliegue: secretos fuera, valores comunes dentro
+.env.production*
+backups/*.sql.gz
+!deploy/defaults.env
+*.db
+*.sqbpro
+*/*.sql
+# AWS SAM: build local y parametros del deploy (tu correo de admin, remitente)
+.aws-sam/
+samconfig.toml
+
+# Certificados y llaves (los crea deploy/enable-https.ps1 en el servidor; nunca van al repositorio)
+certs/
+ca/
+*.key
+*.pem
+*.p12
+*.pfx
+# Configuración local de aws/tools/admin.py (salidas de sam deploy)
+aws/tools/admin.json
+>>>>>>> feature/migrate-types-to-fastapi

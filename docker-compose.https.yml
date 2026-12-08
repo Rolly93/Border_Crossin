@@ -1,0 +1,11 @@
+# HTTPS en producción. Lo agrega lib.ps1 cuando HTTPS_PORT está en .env.production
+# (deploy/enable-https.ps1); sin él la instalación funciona por HTTP.
+services:
+  frontend:
+    environment:
+      HTTPS_PORT: ${HTTPS_PORT:?falta en .env.production}
+    ports:
+      - "${HTTPS_PORT}:443"
+    volumes:
+      # Solo el certificado; la llave de la autoridad está en .\ca y no se monta.
+      - ./certs:/certs:ro

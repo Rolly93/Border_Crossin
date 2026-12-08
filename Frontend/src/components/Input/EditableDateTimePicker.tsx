@@ -48,8 +48,13 @@ export default function EditableDateTimePicker({
     rest.value !== null && rest.value !== undefined && rest.value !== "";
 
   const [isEditing, setIsEditing] = useState<boolean>(() => {
+<<<<<<< HEAD
     if (disabled) return false;
     if (lockWhenFilled) return !hasInitialValue;
+=======
+    if (disabled) {return false;}
+    if (lockWhenFilled) {return !hasInitialValue;}
+>>>>>>> feature/migrate-types-to-fastapi
     return false;
   });
 
@@ -99,7 +104,11 @@ export default function EditableDateTimePicker({
       }}
       onClick={(event) => {
         onClick?.(event);
+<<<<<<< HEAD
         if (disabled) return;
+=======
+        if (disabled) {return;}
+>>>>>>> feature/migrate-types-to-fastapi
         if (openedOnFocusRef.current) {
           openedOnFocusRef.current = false;
           return;

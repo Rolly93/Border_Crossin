@@ -1,6 +1,12 @@
 /** @format */
 
+<<<<<<< HEAD
 import { Modal, LoadingOverlay, Box } from "@mantine/core";
+=======
+import { Modal, LoadingOverlay, Box, Group } from "@mantine/core";
+import { IconBan } from "@tabler/icons-react";
+import { AtomButton } from "@/components/atoms/AtomButton";
+>>>>>>> feature/migrate-types-to-fastapi
 import ShipmentUpdateForm from "./ShipmentUpdateForm";
 import { useTranslation } from "react-i18next";
 import { TShipmentResponse, TShipmentUpdate } from "../hooks/useShipments";
@@ -10,6 +16,10 @@ interface EmbarqueModalProps {
   onClose: () => void;
   selectedElement: TShipmentResponse | null;
   onSubmit: (formData: TShipmentUpdate) => Promise<void>;
+<<<<<<< HEAD
+=======
+  onRequestCancel: () => void;
+>>>>>>> feature/migrate-types-to-fastapi
   loading: boolean;
 }
 
@@ -18,6 +28,10 @@ export function EmbarqueModal({
   onClose,
   selectedElement,
   onSubmit,
+<<<<<<< HEAD
+=======
+  onRequestCancel,
+>>>>>>> feature/migrate-types-to-fastapi
   loading,
 }: EmbarqueModalProps) {
   const { t } = useTranslation();
@@ -39,6 +53,21 @@ export function EmbarqueModal({
         <LoadingOverlay visible={loading} overlayProps={{ blur: 2 }} />
 
         {selectedElement && (
+<<<<<<< HEAD
+=======
+          <Group justify="flex-end" mb="sm">
+            <AtomButton
+              variant="light"
+              color="red"
+              size="xs"
+              leftSection={<IconBan size={14} />}
+              onClick={onRequestCancel}>
+              Cancelar embarque
+            </AtomButton>
+          </Group>
+        )}
+        {selectedElement && (
+>>>>>>> feature/migrate-types-to-fastapi
           <ShipmentUpdateForm
             initialShipment={selectedElement}
             onSubmit={(updatedValues) => {

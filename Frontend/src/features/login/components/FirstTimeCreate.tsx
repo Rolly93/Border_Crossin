@@ -1,24 +1,40 @@
 import { useEffect, useState } from "react";
 import { Container, Paper, Title, Text, Stack, Group, PasswordInput, TextInput, SegmentedControl, Alert } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
+<<<<<<< HEAD
 import { useEmployee } from "@/features/employee/hook/useEmployee";
 import { useEmployeeForm } from "@/features/employee/hook/useEmployeeForm";
+=======
+import { employeeService } from "@/features/employee/service/EmployeeService";
+import { todayIso, useEmployeeForm } from "@/features/employee/hook/useEmployeeForm";
+>>>>>>> feature/migrate-types-to-fastapi
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { DateInput } from "@mantine/dates";
 
 function FirstTimeLog() {
   const [isComplete, setIsComplete] = useState<boolean>(false);
   const navigate = useNavigate()
+<<<<<<< HEAD
   const { createEmployeeAccount } = useEmployee();
   const employeeForm = useEmployeeForm({
     onSubmitAction: async (payload) => {
 
       const newEmployee = await createEmployeeAccount(payload);
+=======
+  const employeeForm = useEmployeeForm({
+    onSubmitAction: async (payload) => {
+
+      // Directo al servicio: useEmployee pediría la lista, y aquí todavía no hay sesión.
+      const newEmployee = await employeeService.createEmployee(payload);
+>>>>>>> feature/migrate-types-to-fastapi
       if (newEmployee) {
 
         setIsComplete(true);
       }
+<<<<<<< HEAD
       return newEmployee
+=======
+>>>>>>> feature/migrate-types-to-fastapi
 
     }
   });
@@ -58,7 +74,11 @@ function FirstTimeLog() {
             <SegmentedControl
               fullWidth
               data={[
+<<<<<<< HEAD
                 { value: "cargo", label: "C.S.R (Representante de Cuenta)" },
+=======
+                { value: "csr", label: "C.S.R (Representante de Cuenta)" },
+>>>>>>> feature/migrate-types-to-fastapi
               ]}
               {...form.getInputProps("employeeType")}
             />
@@ -69,7 +89,11 @@ function FirstTimeLog() {
             </Group>
 
             <Group grow>
+<<<<<<< HEAD
               <DateInput label="Fecha de nacimiento" required maxDate={new Date()} {...form.getInputProps('dateOfBirth')} />
+=======
+              <DateInput label="Fecha de nacimiento" required maxDate={todayIso()} {...form.getInputProps('dateOfBirth')} />
+>>>>>>> feature/migrate-types-to-fastapi
               <TextInput label="RFC" required style={{ textTransform: 'uppercase' }} {...form.getInputProps('rfc')} />
             </Group>
 

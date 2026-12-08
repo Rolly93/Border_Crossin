@@ -1,0 +1,193 @@
+# Tabla de empresas + API de administración (Cognito) para Border Crossing.
+#
+#   python aws/tools/package.py                    (arma aws/build/admin)
+#   cd aws/infra && sam deploy --guided            (la primera vez; luego solo: sam deploy)
+#
+# La Lambda de avisos (xborder_email_notifier) NO se crea aquí: se sigue subiendo a mano
+# (aws/build/notifier.zip). Adjunta a su rol la política de la salida NotifierTablePolicyArn.
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Border Crossing - empresas (DynamoDB) y API de administracion
+
+Parameters:
+  TableName:
+    Type: String
+    Default: xborder_tenants
+  SesSenderEmail:
+    Type: String
+    Description: Remitente verificado en SES (envia la llave a cada empresa)
+  AdminEmail:
+    Type: String
+    Description: Tu correo; se crea tu usuario administrador y Cognito te envia la contrasena temporal
+
+Globals:
+  Function:
+    # Deben coincidir con LAMBDA_PYTHON y LAMBDA_PLATFORM de tools/package.py.
+    Runtime: python3.12
+    Architectures: [x86_64]
+    Timeout: 15
+    MemorySize: 256
+
+Resources:
+  TenantsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Ref TableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  # ---------------- Login de administradores ----------------
+  AdminUserPool:
+    Type: AWS::Cognito::UserPool
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UserPoolName: xborder-admins
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true # nadie se registra solo
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      MfaConfiguration: "ON"
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - { Name: verified_email, Priority: 1 }
+
+  AdminAppClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: xborder-admin-app
+      UserPoolId: !Ref AdminUserPool
+      GenerateSecret: false # app movil/escritorio: no puede guardar secretos
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 7
+      TokenValidityUnits: { AccessToken: minutes, IdToken: minutes, RefreshToken: days }
+
+  AdminsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: admins
+      UserPoolId: !Ref AdminUserPool
+
+  OwnerUser:
+    Type: AWS::Cognito::UserPoolUser
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      Username: !Ref AdminEmail
+      DesiredDeliveryMediums: [EMAIL]
+      UserAttributes:
+        - { Name: email, Value: !Ref AdminEmail }
+        - { Name: email_verified, Value: "true" }
+
+  OwnerInAdmins:
+    Type: AWS::Cognito::UserPoolUserToGroupAttachment
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      GroupName: !Ref AdminsGroup
+      Username: !Ref OwnerUser
+
+  # ---------------- API de administración ----------------
+  AdminApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      Auth:
+        DefaultAuthorizer: CognitoAdmins
+        Authorizers:
+          CognitoAdmins:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${AdminUserPool}
+              audience: [!Ref AdminAppClient]
+
+  AdminFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: xborder_admin
+      CodeUri: ../build/admin
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          DYNAMODB_TABLE: !Ref TenantsTable
+          SES_SENDER_EMAIL: !Ref SesSenderEmail
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref TenantsTable }
+        - Statement:
+            - Effect: Allow
+              Action: [ses:SendEmail]
+              Resource: "*"
+      Events:
+        List: { Type: HttpApi, Properties: { ApiId: !Ref AdminApi, Method: GET, Path: /companies } }
+        Register: { Type: HttpApi, Properties: { ApiId: !Ref AdminApi, Method: POST, Path: /companies } }
+        Show: { Type: HttpApi, Properties: { ApiId: !Ref AdminApi, Method: GET, Path: "/companies/{rfc}" } }
+        Update: { Type: HttpApi, Properties: { ApiId: !Ref AdminApi, Method: PATCH, Path: "/companies/{rfc}" } }
+        Renew: { Type: HttpApi, Properties: { ApiId: !Ref AdminApi, Method: POST, Path: "/companies/{rfc}/renew" } }
+        Revoke: { Type: HttpApi, Properties: { ApiId: !Ref AdminApi, Method: POST, Path: "/companies/{rfc}/revoke" } }
+        Activate: { Type: HttpApi, Properties: { ApiId: !Ref AdminApi, Method: POST, Path: "/companies/{rfc}/activate" } }
+        Rotate: { Type: HttpApi, Properties: { ApiId: !Ref AdminApi, Method: POST, Path: "/companies/{rfc}/rotate-token" } }
+
+  # ---------------- Permiso para la Lambda de avisos ----------------
+  # Aunque la Lambda tuviera un error, no puede crear empresas, cambiar llaves, límites,
+  # servicios ni vigencia: solo leer su empresa y llevar sus contadores.
+  NotifierTablePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Lambda de avisos - leer la empresa y actualizar solo sus contadores
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LeerEmpresaYLlave
+            Effect: Allow
+            Action: dynamodb:GetItem
+            Resource: !GetAtt TenantsTable.Arn
+            Condition:
+              ForAllValues:StringLike:
+                dynamodb:LeadingKeys: ["COMPANY#*", "TOKEN#*"]
+          - Sid: SoloContadores
+            Effect: Allow
+            Action: dynamodb:UpdateItem
+            Resource: !GetAtt TenantsTable.Arn
+            Condition:
+              ForAllValues:StringLike:
+                dynamodb:LeadingKeys: ["COMPANY#*"]
+              # Campos que puede nombrar la petición (incluye pk y sk, que siempre van).
+              ForAllValues:StringEquals:
+                dynamodb:Attributes:
+                  [pk, sk, active, emails_sent, cycle_month, active_users, users_reported_at]
+              # No devuelve valores: la respuesta no sirve para leer otros campos.
+              StringEqualsIfExists:
+                dynamodb:ReturnValues: NONE
+
+Outputs:
+  AdminApiUrl:
+    Value: !Sub https://${AdminApi}.execute-api.${AWS::Region}.amazonaws.com
+  UserPoolId:
+    Value: !Ref AdminUserPool
+  AppClientId:
+    Value: !Ref AdminAppClient
+  NotifierTablePolicyArn:
+    Description: Adjuntala al rol de xborder_email_notifier
+    Value: !Ref NotifierTablePolicy

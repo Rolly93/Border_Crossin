@@ -142,3 +142,131 @@ def upgrade_unit_schema(engine: Engine) -> None:
         with engine.begin() as conn:
             conn.execute(text(f"CREATE UNIQUE INDEX {UNIT_NUMBER_INDEX} ON unit_truck (unit_number)"))
         logger.info("Esquema: índice %s creado", UNIT_NUMBER_INDEX)
+<<<<<<< HEAD
+=======
+
+
+def upgrade_shipment_schema(engine: Engine) -> None:
+    """Agrega trip_assigned.cancel_reason / canceled_at / cfdi_uuid (idempotente, solo agrega)."""
+    inspector = inspect(engine)
+    if "trip_assigned" not in inspector.get_table_names():
+        return  # create_all acaba de crearla con el esquema completo
+
+    columns = {c["name"] for c in inspector.get_columns("trip_assigned")}
+    with engine.begin() as conn:
+        if "cancel_reason" not in columns:
+            conn.execute(text("ALTER TABLE trip_assigned ADD COLUMN cancel_reason VARCHAR(255) NULL"))
+            logger.info("Esquema: columna trip_assigned.cancel_reason agregada")
+        if "canceled_at" not in columns:
+            conn.execute(text("ALTER TABLE trip_assigned ADD COLUMN canceled_at TIMESTAMP NULL"))
+            logger.info("Esquema: columna trip_assigned.canceled_at agregada")
+        if "cfdi_uuid" not in columns:
+            conn.execute(text("ALTER TABLE trip_assigned ADD COLUMN cfdi_uuid VARCHAR(36) NULL"))
+            logger.info("Esquema: columna trip_assigned.cfdi_uuid agregada")
+
+
+# tabla, llave primaria, columnas cifradas
+PERSONAL_DATA = (
+    ("employee", "id", ("rfc",)),
+    ("driver_details", "employee_id", ("license_number", "gafet_id")),
+    ("unit_truck", "id", ("tag_id",)),
+)
+
+
+def encrypt_personal_data(engine: Engine) -> None:
+    """Cifra RFC, licencia, gafete y tag guardados en texto plano, y llena sus *_hash.
+
+    Idempotente. Un valor cifrado con otra FERNET_KEY o un repetido detienen el arranque
+    antes de cambiar ningún dato (los mensajes nunca incluyen el valor).
+    """
+    from cryptography.fernet import InvalidToken
+
+    from utility.encryption import (
+        ENCRYPTED_LENGTH,
+        FERNET_PREFIX,
+        blind_index,
+        decrypt_value,
+        encrypt_value,
+    )
+
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    targets = [t for t in PERSONAL_DATA if t[0] in tables]
+
+    # 1. Primero se lee y valida todo; hasta aquí no se cambia nada.
+    updates: list[tuple[str, str, int, dict[str, str | None]]] = []
+    with engine.connect() as conn:
+        for table, pk, names in targets:
+            existing = {c["name"] for c in inspector.get_columns(table)}
+            hashes = [f"{n}_hash" for n in names if f"{n}_hash" in existing]
+            select_cols = ", ".join([pk, *names, *hashes])
+            owners: dict[str, int] = {}
+            for row in conn.execute(text(f"SELECT {select_cols} FROM {table}")).mappings():
+                changes: dict[str, str | None] = {}
+                for name in names:
+                    stored = row[name]
+                    plain = stored
+                    if stored and stored.startswith(FERNET_PREFIX):
+                        try:
+                            plain = decrypt_value(stored)
+                        except InvalidToken:
+                            raise RuntimeError(
+                                f"{table}.{name} (id {row[pk]}) se cifró con otra FERNET_KEY. "
+                                "Usa la llave original; no se cambió nada."
+                            ) from None
+                    elif stored:
+                        changes[name] = encrypt_value(stored)
+                    digest = blind_index(name, plain)
+                    if digest and digest in owners:
+                        raise RuntimeError(
+                            f"{table}.{name} está repetido en los registros {owners[digest]} y "
+                            f"{row[pk]}. Corrige uno y vuelve a iniciar; no se cambió nada."
+                        )
+                    if digest:
+                        owners[digest] = row[pk]
+                    if row.get(f"{name}_hash") != digest:
+                        changes[f"{name}_hash"] = digest
+                if changes:
+                    updates.append((table, pk, row[pk], changes))
+
+    # 2. Columnas (solo se amplían o agregan).
+    for table, _, names in targets:
+        columns = {c["name"]: c for c in inspector.get_columns(table)}
+        with engine.begin() as conn:
+            for name in names:
+                length = getattr(columns[name]["type"], "length", None)
+                if length is not None and length < ENCRYPTED_LENGTH:
+                    null = "NULL" if columns[name]["nullable"] else "NOT NULL"
+                    wide = f"VARCHAR({ENCRYPTED_LENGTH})"
+                    # SQLite no limita el largo de VARCHAR.
+                    if engine.dialect.name == "mysql":
+                        conn.execute(text(f"ALTER TABLE {table} MODIFY {name} {wide} {null}"))
+                    elif engine.dialect.name == "postgresql":
+                        conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN {name} TYPE {wide}"))
+                if f"{name}_hash" not in columns:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name}_hash VARCHAR(64) NULL"))
+
+    # 3. Datos: todos o ninguno.
+    if updates:
+        with engine.begin() as conn:
+            for table, pk, row_id, changes in updates:
+                sets = ", ".join(f"{k} = :{k}" for k in changes)
+                conn.execute(
+                    text(f"UPDATE {table} SET {sets} WHERE {pk} = :row_id"),
+                    {**changes, "row_id": row_id},
+                )
+        logger.info("Esquema: datos personales cifrados en %s registros", len(updates))
+
+    # 4. La unicidad ahora la da la huella.
+    for table, _, names in targets:
+        fresh = inspect(engine)
+        unique = {
+            tuple(i["column_names"]) for i in fresh.get_indexes(table) if i["unique"]
+        } | {tuple(u["column_names"]) for u in fresh.get_unique_constraints(table)}
+        for name in names:
+            if (f"{name}_hash",) not in unique:
+                with engine.begin() as conn:
+                    conn.execute(
+                        text(f"CREATE UNIQUE INDEX uq_{table}_{name}_hash ON {table} ({name}_hash)")
+                    )
+>>>>>>> feature/migrate-types-to-fastapi

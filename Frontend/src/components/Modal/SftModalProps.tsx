@@ -7,6 +7,10 @@ import {
   Drawer,
   Group,
   LoadingOverlay,
+<<<<<<< HEAD
+=======
+  Modal,
+>>>>>>> feature/migrate-types-to-fastapi
   Stack,
   Text,
   Title,
@@ -72,6 +76,10 @@ export default function SftModal({
   const [localError, setLocalError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ISftpTestResult | null>(null);
+<<<<<<< HEAD
+=======
+  const [confirmDelete, setConfirmDelete] = useState(false);
+>>>>>>> feature/migrate-types-to-fastapi
 
   useEffect(() => {
     if (opened && clientId !== undefined) {
@@ -107,9 +115,13 @@ export default function SftModal({
     if (!sftpConfig?.id) {
       return;
     }
+<<<<<<< HEAD
     if (!window.confirm("¿Desactivar la configuración SFTP de este cliente?")) {
       return;
     }
+=======
+    setConfirmDelete(false);
+>>>>>>> feature/migrate-types-to-fastapi
     try {
       await deleteSftpConfig(sftpConfig.id);
       onClose();
@@ -129,6 +141,10 @@ export default function SftModal({
       root_folder: values.root_folder.trim(),
       remote_folder: values.remote_folder.trim(),
     };
+<<<<<<< HEAD
+=======
+    setLocalError(null);
+>>>>>>> feature/migrate-types-to-fastapi
     try {
       const saved = sftpConfig?.id
         ? await updateSftpConfig(payload)
@@ -174,11 +190,32 @@ export default function SftModal({
           key={`${clientId}-${sftpConfig?.id || "empty"}-${sftpConfig?.is_active}`}
           initialData={sftpConfig || DEFAULT_SFTP_CONFIG}
           onSubmit={handelSubmit}
+<<<<<<< HEAD
           onDelete={isInactive ? undefined : handelDelete}
+=======
+          onDelete={isInactive ? undefined : () => setConfirmDelete(true)}
+>>>>>>> feature/migrate-types-to-fastapi
           canEdit={isAdmin}
         />
       )}
 
+<<<<<<< HEAD
+=======
+      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="Desactivar SFTP" centered>
+        <Stack gap="sm">
+          <Text size="sm">¿Desactivar la configuración SFTP de este cliente? Los envíos se detienen hasta reactivarla.</Text>
+          <Group justify="flex-end">
+            <AtomButton variant="default" onClick={() => setConfirmDelete(false)}>
+              Cancelar
+            </AtomButton>
+            <AtomButton color="red" onClick={handelDelete}>
+              Desactivar
+            </AtomButton>
+          </Group>
+        </Stack>
+      </Modal>
+
+>>>>>>> feature/migrate-types-to-fastapi
       {!loading && canTest && (
         <Stack gap="xs" mt="xl">
           <Divider label="Verificación del servidor" labelPosition="left" />
@@ -293,7 +330,12 @@ function SftpForm({
             />
             <AtomTextInput
               label="Carpeta local (XML de respaldo)"
+<<<<<<< HEAD
               placeholder="C:/xml/cliente"
+=======
+              placeholder="expeditors"
+              description="Escribe solo un nombre: los XML quedan en la carpeta xml de la instalación"
+>>>>>>> feature/migrate-types-to-fastapi
               required
               {...form.getInputProps("root_folder")}
             />

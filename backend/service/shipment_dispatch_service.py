@@ -9,8 +9,11 @@ from model.db_model import (
     SftpSend,
     ShipmentAssign,
     ShipmentEventModel,
+<<<<<<< HEAD
     UnitAssignment,
     UnitTruck,
+=======
+>>>>>>> feature/migrate-types-to-fastapi
 )
 from repository.sftp_send_repository import Sftp_Send_Repository
 from repository.system_config_repository import SystemConfigRepository
@@ -46,19 +49,38 @@ class ShipmentDispatchService:
         *,
         emails: list[str],
         data: ShipmentAssign,
+<<<<<<< HEAD
         unit: UnitTruck,
         assigment: UnitAssignment,
     ):
 
         def build() -> UnifyNotification:
+=======
+    ):
+        """Aviso de asignación (tag, gafete y UUID de la Carta Porte para el DODA).
+
+        Toma unidad y operador del propio embarque: sirve al asignar y cuando
+        después se agrega o corrige el UUID.
+        """
+
+        def build() -> UnifyNotification:
+            unit = data.truck
+            driver = data.driver
+>>>>>>> feature/migrate-types-to-fastapi
             return PayloadAssginationNotificationEvent(
                 target_email=emails,
                 customer_tracking=data.customer_tracking,
                 tracking_number=data.tracking_number,
                 type_operation=TypeOperation(data.type_operation),
+<<<<<<< HEAD
                 tag=unit.tag_id or "ANAM2025LOTE0T0000000001",
                 cfdi="N/A",
                 gafet=assigment.driver.gafet_id or "N/A",
+=======
+                tag=(unit.tag_id if unit else None) or "ANAM2025LOTE0T0000000001",
+                cfdi=data.cfdi_uuid,
+                gafet=(driver.gafet_id if driver else None) or "N/A",
+>>>>>>> feature/migrate-types-to-fastapi
                 notification_type=NotificationType.NOTIFACTION,
             )
 

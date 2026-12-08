@@ -1,14 +1,23 @@
 /** @format */
 
 import { useCallback, useEffect, useState } from "react";
+<<<<<<< HEAD
 import { getErrorMessage } from "@/components/utils/errorMessage";
+=======
+import { getErrorMessage, toApiError } from "@/components/utils/errorMessage";
+>>>>>>> feature/migrate-types-to-fastapi
 import { unitService } from "../service/ApiUnitService";
 import { AxiosError } from "axios";
 import { components } from "@/types/api";
 
 /**
  * Estado de la lista de unidades y sus acciones.
+<<<<<<< HEAD
  * Cada acción recarga la lista al terminar y devuelve true/false para que la UI cierre o no el modal.
+=======
+ * Cada acción recarga la lista al terminar; si falla lanza, para que el modal muestre el
+ * error. `error` es solo de la lista.
+>>>>>>> feature/migrate-types-to-fastapi
  */
 
 export type TUnitRespose = components["schemas"]["UnitOut"];
@@ -48,6 +57,7 @@ export function useUnits() {
 
   const run = useCallback(
     async (action: () => Promise<unknown>, fallback: string) => {
+<<<<<<< HEAD
       setError(null);
       try {
         await action();
@@ -57,6 +67,14 @@ export function useUnits() {
         setError(getErrorMessage(err, fallback));
         return false;
       }
+=======
+      try {
+        await action();
+      } catch (err) {
+        throw toApiError(err, fallback);
+      }
+      await refresh();
+>>>>>>> feature/migrate-types-to-fastapi
     },
     [refresh],
   );

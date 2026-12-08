@@ -5,17 +5,37 @@ import { Alert, Table, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useDisclosure } from "@mantine/hooks";
 import { ShipmentRow } from "./ShipmentRow";
+<<<<<<< HEAD
 import { useTranslation } from "react-i18next";
 import { EmbarqueModal } from "./EmbarqueModalProps";
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
 import { TShipmentResponse, TShipmentUpdate } from "../hooks/useShipments";
+=======
+import { SHIPMENT_COLUMN_COUNT, ShipmentTableHead } from "./ShipmentTableHead";
+import { EmbarqueModal } from "./EmbarqueModalProps";
+import { CancelShipmentModal } from "./CancelShipmentModal";
+import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
+import { TShipmentResponse, TShipmentUpdate } from "../hooks/useShipments";
+import { ShipmentColumnKey, ShipmentSort } from "../domain/shipmentColumns";
+>>>>>>> feature/migrate-types-to-fastapi
 
 interface ShipmentTableProps {
   shipments: TShipmentResponse[];
   loading: boolean;
   error: string | null;
   onUpdateShipment: (id: number, data: TShipmentUpdate) => Promise<unknown>;
+<<<<<<< HEAD
   onLastElement?: (node: HTMLTableRowElement | null) => void;
+=======
+  onCancelShipment: (id: number, reason: string) => Promise<void>;
+  onLastElement?: (node: HTMLTableRowElement | null) => void;
+  sort?: ShipmentSort | null;
+  onSort?: (key: ShipmentColumnKey) => void;
+  /** Hay texto en el buscador: cambia el mensaje cuando no hay coincidencias. */
+  searching?: boolean;
+  /** Se están trayendo las páginas que faltan para ordenar/buscar: solo skeleton. */
+  completing?: boolean;
+>>>>>>> feature/migrate-types-to-fastapi
 }
 
 export default function ShipmentTable({
@@ -23,15 +43,32 @@ export default function ShipmentTable({
   loading,
   error,
   onUpdateShipment,
+<<<<<<< HEAD
   onLastElement,
 }: ShipmentTableProps) {
   const { t } = useTranslation();
   const [opened, { open, close }] = useDisclosure(false);
+=======
+  onCancelShipment,
+  onLastElement,
+  sort = null,
+  onSort,
+  searching = false,
+  completing = false,
+}: ShipmentTableProps) {
+  const [opened, { open, close }] = useDisclosure(false);
+  const [cancelOpened, { open: openCancel, close: closeCancel }] =
+    useDisclosure(false);
+>>>>>>> feature/migrate-types-to-fastapi
   const [selectedElement, setSelectedElement] =
     useState<TShipmentResponse | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+<<<<<<< HEAD
   const handleRowDoubleClick = (element: TShipmentResponse): void => {
+=======
+  const handleRowClick = (element: TShipmentResponse): void => {
+>>>>>>> feature/migrate-types-to-fastapi
     setSelectedElement(element);
 
     open();
@@ -54,8 +91,27 @@ export default function ShipmentTable({
     }
   };
 
+<<<<<<< HEAD
   const COLUMN_COUNT = 19;
   const isEmpty = !loading && !error && shipments.length === 0;
+=======
+  // Si el backend rechaza, el error sube al modal del motivo (no se cierra).
+  const handleCancelConfirm = async (reason: string) => {
+    if (!selectedElement) {
+      return;
+    }
+    await onCancelShipment(selectedElement.id, reason);
+    closeCancel();
+    close();
+    notifications.show({
+      title: "Embarque cancelado",
+      message: `${selectedElement.tracking_number} quedó en Historial › Cancelados.`,
+      color: "green",
+    });
+  };
+
+  const isEmpty = !loading && !completing && !error && shipments.length === 0;
+>>>>>>> feature/migrate-types-to-fastapi
 
   return (
     <>
@@ -70,6 +126,7 @@ export default function ShipmentTable({
           horizontalSpacing="md"
           verticalSpacing="sm"
           layout="fixed">
+<<<<<<< HEAD
           <Table.Thead>
             <Table.Tr>
               <Table.Th w={100}>{t("shipment.table.trackingNumber")}</Table.Th>
@@ -102,6 +159,11 @@ export default function ShipmentTable({
           </Table.Thead>
           <Table.Tbody>
             {loading && shipments.length === 0 ? (
+=======
+          <ShipmentTableHead sort={sort} onSort={onSort} />
+          <Table.Tbody>
+            {completing || (loading && shipments.length === 0) ? (
+>>>>>>> feature/migrate-types-to-fastapi
               <TableSkeletonRows rows={5} columns={15} />
             ) : (
               shipments.map((shipment, index) => {
@@ -111,19 +173,35 @@ export default function ShipmentTable({
                     ref={isLastElement ? onLastElement : null}
                     key={shipment.id}
                     shipment={shipment}
+<<<<<<< HEAD
                     onRowDoubleClick={handleRowDoubleClick}
+=======
+                    onRowClick={handleRowClick}
+>>>>>>> feature/migrate-types-to-fastapi
                   />
                 );
               })
             )}
+<<<<<<< HEAD
             {loading && shipments.length > 0 && (
+=======
+            {loading && !completing && shipments.length > 0 && (
+>>>>>>> feature/migrate-types-to-fastapi
               <TableSkeletonRows rows={3} columns={15} />
             )}
             {isEmpty && (
               <Table.Tr>
+<<<<<<< HEAD
                 <Table.Td colSpan={COLUMN_COUNT}>
                   <Text size="sm" c="dimmed" ta="center" py="md">
                     No hay embarques activos.
+=======
+                <Table.Td colSpan={SHIPMENT_COLUMN_COUNT}>
+                  <Text size="sm" c="dimmed" ta="center" py="md">
+                    {searching
+                      ? "Ningún embarque coincide con la búsqueda."
+                      : "No hay embarques activos."}
+>>>>>>> feature/migrate-types-to-fastapi
                   </Text>
                 </Table.Td>
               </Table.Tr>
@@ -137,8 +215,21 @@ export default function ShipmentTable({
         onClose={close}
         selectedElement={selectedElement}
         onSubmit={handleUpdateSubmit}
+<<<<<<< HEAD
         loading={isSaving}
       />
+=======
+        onRequestCancel={openCancel}
+        loading={isSaving}
+      />
+
+      <CancelShipmentModal
+        opened={cancelOpened}
+        onClose={closeCancel}
+        trackingNumber={selectedElement?.tracking_number}
+        onConfirm={handleCancelConfirm}
+      />
+>>>>>>> feature/migrate-types-to-fastapi
     </>
   );
 }

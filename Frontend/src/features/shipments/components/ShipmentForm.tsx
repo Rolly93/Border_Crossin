@@ -23,6 +23,10 @@ import { TShipmentCreateFormValues } from "../types/Shipment";
 import { useClientOptions } from "@/features/clients/hooks/useClientOptions";
 import { TrailerFieldsSection } from "./sections/TrailerFieldsSection";
 import { ConsolidatedGuidesSection } from "./sections/ConsolidatedGuidesSection";
+<<<<<<< HEAD
+=======
+import { CartaPorteUuidField } from "./sections/CartaPorteUuidField";
+>>>>>>> feature/migrate-types-to-fastapi
 
 export enum TypeOperation {
   NORTHBOUND = "northbound",
@@ -209,8 +213,13 @@ export function ShipmentForm({
                 { value: "northbound", label: "Exportación" },
                 { value: "southbound", label: "Importación" },
               ]}
+<<<<<<< HEAD
               autoSelectOnBlur
               searchable
+=======
+              // Sin búsqueda: con solo dos opciones, el autocompletado al salir del campo lo borraba.
+              allowDeselect={false}
+>>>>>>> feature/migrate-types-to-fastapi
               required
               {...form.getInputProps("type_operation")}
               onChange={(value) => {
@@ -263,6 +272,18 @@ export function ShipmentForm({
             />
           </Group>
 
+<<<<<<< HEAD
+=======
+          <CartaPorteUuidField
+            value={form.values.cfdi_uuid}
+            onChange={(value) => form.setFieldValue("cfdi_uuid", value)}
+            error={form.errors.cfdi_uuid}
+            typeOperation={form.values.type_operation}
+            serviceType={form.values.service_type}
+            plates={form.values.plates}
+          />
+
+>>>>>>> feature/migrate-types-to-fastapi
           <Group justify="end" mt="xl">
             <Button variant="default" onClick={onCancel}>
               Cancel

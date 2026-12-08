@@ -58,6 +58,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+<<<<<<< HEAD
+=======
+    "/system/public-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Public Key
+         * @description Llave pública con la que el navegador cifra los datos sensibles que envía.
+         */
+        get: operations["get_public_key_system_public_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+>>>>>>> feature/migrate-types-to-fastapi
     "/shipment/": {
         parameters: {
             query?: never;
@@ -75,6 +98,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+<<<<<<< HEAD
+=======
+    "/shipment/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shipment History
+         * @description Embarques entregados (por defecto), pendientes de entrega o cancelados.
+         *
+         *     La búsqueda (`q`) y el orden (`sort_by`, `sort_dir`) abarcan todo el
+         *     historial filtrado, no solo la página.
+         */
+        get: operations["shipment_history_shipment_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+>>>>>>> feature/migrate-types-to-fastapi
     "/shipment/create": {
         parameters: {
             query?: never;
@@ -122,7 +171,14 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+<<<<<<< HEAD
         /** Delete Shipment */
+=======
+        /**
+         * Delete Shipment
+         * @description Cancela el embarque (no lo borra); el motivo es obligatorio.
+         */
+>>>>>>> feature/migrate-types-to-fastapi
         patch: operations["delete_shipment_shipment__id__delete_patch"];
         trace?: never;
     };
@@ -245,7 +301,11 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+<<<<<<< HEAD
     "/client/update/{id}": {
+=======
+    "/client/{id}": {
+>>>>>>> feature/migrate-types-to-fastapi
         parameters: {
             query?: never;
             header?: never;
@@ -254,7 +314,11 @@ export interface paths {
         };
         get?: never;
         /** Update Client */
+<<<<<<< HEAD
         put: operations["update_client_client_update__id__put"];
+=======
+        put: operations["update_client_client__id__put"];
+>>>>>>> feature/migrate-types-to-fastapi
         post?: never;
         delete?: never;
         options?: never;
@@ -356,7 +420,12 @@ export interface paths {
         };
         /** Get Employee by ID */
         get: operations["get_employee_data_employees__id__get"];
+<<<<<<< HEAD
         put?: never;
+=======
+        /** Update Employee */
+        put: operations["update_employee_employees__id__put"];
+>>>>>>> feature/migrate-types-to-fastapi
         post?: never;
         delete?: never;
         options?: never;
@@ -680,6 +749,14 @@ export interface components {
             /** Releasedat */
             releasedAt: string | null;
         };
+<<<<<<< HEAD
+=======
+        /** CancelShipmentRequest */
+        CancelShipmentRequest: {
+            /** Reason */
+            reason: string;
+        };
+>>>>>>> feature/migrate-types-to-fastapi
         /**
          * CargoTypeEnum
          * @enum {string}
@@ -792,6 +869,11 @@ export interface components {
             truck: string;
             /** Destination */
             destination: string;
+<<<<<<< HEAD
+=======
+            /** Cfdi Uuid */
+            cfdi_uuid?: string | null;
+>>>>>>> feature/migrate-types-to-fastapi
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -826,6 +908,15 @@ export interface components {
             destination: string;
             /** Events */
             events: components["schemas"]["ShipmentEvent"][] | null;
+<<<<<<< HEAD
+=======
+            /** Cfdi Uuid */
+            cfdi_uuid?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
+            /** Canceled At */
+            canceled_at?: string | null;
+>>>>>>> feature/migrate-types-to-fastapi
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1073,6 +1164,51 @@ export interface components {
             /** Id */
             id: number;
         };
+<<<<<<< HEAD
+=======
+        /** EmployeeUserUpdate */
+        EmployeeUserUpdate: {
+            /** Firstname */
+            firstName: string;
+            /** Lastname */
+            lastName: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "operador" | "csr";
+            /** Rfc */
+            rfc: string;
+            /**
+             * Hiredate
+             * Format: date
+             */
+            hireDate?: string;
+            /**
+             * Stillemployee
+             * @default true
+             */
+            stillEmployee: boolean;
+            /**
+             * Dateofbirth
+             * Format: date
+             */
+            dateOfBirth: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            employeeType: "csr";
+            /** Username */
+            username: string;
+            /** Email */
+            email: string;
+            /** Password */
+            password?: string | null;
+            /** Isadmin */
+            isAdmin: boolean;
+        };
+>>>>>>> feature/migrate-types-to-fastapi
         /**
          * EventCategory
          * @enum {string}
@@ -1083,6 +1219,20 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+<<<<<<< HEAD
+=======
+        /**
+         * HistorySortField
+         * @description Columnas ordenables del historial (mismas llaves que la tabla del frontend).
+         * @enum {string}
+         */
+        HistorySortField: "tracking_number" | "customer_tracking" | "trailer" | "cliente" | "truck" | "assignation" | "type_operation" | "origen" | "destination" | "pick_up" | "departure" | "clear_mex" | "mex_inspeccion" | "mex_notes" | "clear_usa" | "usa_inspeccion" | "usa_notes" | "deliver" | "deliver_notes";
+        /**
+         * HistoryStatus
+         * @enum {string}
+         */
+        HistoryStatus: "delivered" | "pending" | "canceled";
+>>>>>>> feature/migrate-types-to-fastapi
         /** LoginRequest */
         LoginRequest: {
             /** Username */
@@ -1234,6 +1384,14 @@ export interface components {
             status: string;
             data: components["schemas"]["UpdateShipment"];
         };
+<<<<<<< HEAD
+=======
+        /**
+         * SortDirection
+         * @enum {string}
+         */
+        SortDirection: "asc" | "desc";
+>>>>>>> feature/migrate-types-to-fastapi
         /** TrailerRequest */
         TrailerRequest: {
             /** Tracking Number */
@@ -1256,6 +1414,11 @@ export interface components {
             truck: string;
             /** Destination */
             destination: string;
+<<<<<<< HEAD
+=======
+            /** Cfdi Uuid */
+            cfdi_uuid?: string | null;
+>>>>>>> feature/migrate-types-to-fastapi
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1299,6 +1462,15 @@ export interface components {
             destination: string;
             /** Events */
             events: components["schemas"]["ShipmentEvent"][] | null;
+<<<<<<< HEAD
+=======
+            /** Cfdi Uuid */
+            cfdi_uuid?: string | null;
+            /** Cancel Reason */
+            cancel_reason?: string | null;
+            /** Canceled At */
+            canceled_at?: string | null;
+>>>>>>> feature/migrate-types-to-fastapi
             /**
              * Assignation
              * Format: date
@@ -1342,11 +1514,16 @@ export interface components {
              * @enum {string}
              */
             state: "ACTIVA" | "BAJA" | "MANTENIMIENTO";
+<<<<<<< HEAD
             /**
              * Tag
              * @default ANAM2025LOTE0T0000000001
              */
             tag: string;
+=======
+            /** Tag */
+            tag?: string | null;
+>>>>>>> feature/migrate-types-to-fastapi
             /**
              * Typeunit
              * @enum {string}
@@ -1494,11 +1671,85 @@ export interface operations {
             };
         };
     };
+<<<<<<< HEAD
+=======
+    get_public_key_system_public_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+>>>>>>> feature/migrate-types-to-fastapi
     shipment_dashboard_shipment__get: {
         parameters: {
             query?: {
                 page?: number;
                 limit?: number;
+<<<<<<< HEAD
+=======
+                timeout?: number;
+                token?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedShipmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shipment_history_shipment_history_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["HistoryStatus"];
+                date_from?: string | null;
+                date_to?: string | null;
+                client_id?: number | null;
+                type_operation?: components["schemas"]["TypeOperation"] | null;
+                /** @description Texto a buscar */
+                q?: string | null;
+                sort_by?: components["schemas"]["HistorySortField"] | null;
+                sort_dir?: components["schemas"]["SortDirection"];
+                page?: number;
+                limit?: number;
+                timeout?: number;
+>>>>>>> feature/migrate-types-to-fastapi
                 token?: string | null;
             };
             header?: {
@@ -1533,6 +1784,10 @@ export interface operations {
         parameters: {
             query?: {
                 token?: string | null;
+<<<<<<< HEAD
+=======
+                timeout?: number;
+>>>>>>> feature/migrate-types-to-fastapi
             };
             header?: {
                 authorization?: string | null;
@@ -1570,6 +1825,10 @@ export interface operations {
         parameters: {
             query?: {
                 token?: string | null;
+<<<<<<< HEAD
+=======
+                timeout?: number;
+>>>>>>> feature/migrate-types-to-fastapi
             };
             header?: {
                 authorization?: string | null;
@@ -1609,6 +1868,10 @@ export interface operations {
         parameters: {
             query?: {
                 token?: string | null;
+<<<<<<< HEAD
+=======
+                timeout?: number;
+>>>>>>> feature/migrate-types-to-fastapi
             };
             header?: {
                 authorization?: string | null;
@@ -1618,7 +1881,15 @@ export interface operations {
             };
             cookie?: never;
         };
+<<<<<<< HEAD
         requestBody?: never;
+=======
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelShipmentRequest"];
+            };
+        };
+>>>>>>> feature/migrate-types-to-fastapi
         responses: {
             /** @description Successful Response */
             202: {
@@ -1854,7 +2125,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+<<<<<<< HEAD
                     "application/json": unknown;
+=======
+                    "application/json": components["schemas"]["ClientOptionResponse"];
+>>>>>>> feature/migrate-types-to-fastapi
                 };
             };
             /** @description Validation Error */
@@ -1868,7 +2143,11 @@ export interface operations {
             };
         };
     };
+<<<<<<< HEAD
     update_client_client_update__id__put: {
+=======
+    update_client_client__id__put: {
+>>>>>>> feature/migrate-types-to-fastapi
         parameters: {
             query?: {
                 token?: string | null;
@@ -1982,6 +2261,10 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+<<<<<<< HEAD
+=======
+                timeout?: number;
+>>>>>>> feature/migrate-types-to-fastapi
                 token?: string | null;
             };
             header?: {
@@ -2015,6 +2298,10 @@ export interface operations {
     register_employee_employees_create_post: {
         parameters: {
             query?: {
+<<<<<<< HEAD
+=======
+                timeout?: number;
+>>>>>>> feature/migrate-types-to-fastapi
                 token?: string | null;
             };
             header?: {
@@ -2052,6 +2339,10 @@ export interface operations {
     list_operators_employees_operators_get: {
         parameters: {
             query?: {
+<<<<<<< HEAD
+=======
+                timeout?: number;
+>>>>>>> feature/migrate-types-to-fastapi
                 token?: string | null;
             };
             header?: {
@@ -2088,6 +2379,10 @@ export interface operations {
                 /** @description Type of employee: 'csr' or 'operador' */
                 cargoType: components["schemas"]["CargoTypeEnum"];
                 token?: string | null;
+<<<<<<< HEAD
+=======
+                timeout?: number;
+>>>>>>> feature/migrate-types-to-fastapi
             };
             header?: {
                 authorization?: string | null;
@@ -2119,6 +2414,49 @@ export interface operations {
             };
         };
     };
+<<<<<<< HEAD
+=======
+    update_employee_employees__id__put: {
+        parameters: {
+            query?: {
+                token?: string | null;
+                timeout?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeUserUpdate"] | components["schemas"]["EmployeeDriverRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeUserResponse"] | components["schemas"]["EmployeeDriverResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+>>>>>>> feature/migrate-types-to-fastapi
     list_sends_sftp_sends_get: {
         parameters: {
             query?: {

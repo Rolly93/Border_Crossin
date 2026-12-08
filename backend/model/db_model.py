@@ -21,8 +21,15 @@ from sqlalchemy.orm import (
     Mapped,
     mapped_column,
     relationship,
+<<<<<<< HEAD
 )
 
+=======
+    validates,
+)
+
+from utility.encryption import EncryptedString, blind_index
+>>>>>>> feature/migrate-types-to-fastapi
 from schema.cargo_schema import CargoTypeEnum
 from schema.employee_schema import TypeUnit
 from schema.shipment_shcema import ServiceType, TypeOperation
@@ -49,7 +56,12 @@ class Employee(Base):
     )
     date_birth: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
     hire_date: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
+<<<<<<< HEAD
     rfc: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
+=======
+    rfc: Mapped[str] = mapped_column(EncryptedString, nullable=False)
+    rfc_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+>>>>>>> feature/migrate-types-to-fastapi
     still_employee: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # Relaciones
@@ -60,6 +72,14 @@ class Employee(Base):
         "DriverDetails", back_populates="employee", uselist=False
     )
 
+<<<<<<< HEAD
+=======
+    @validates("rfc")
+    def _index_rfc(self, _: str, value: str) -> str:
+        self.rfc_hash = blind_index("rfc", value)
+        return value
+
+>>>>>>> feature/migrate-types-to-fastapi
 
 class User(Base):
     __tablename__ = "user"
@@ -89,12 +109,21 @@ class DriverDetails(Base):
     employee_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("employee.id"), primary_key=True
     )
+<<<<<<< HEAD
     license_number: Mapped[str] = mapped_column(String(50), unique=True)
     expiration_date: Mapped[date] = mapped_column(Date, nullable=False)
     hire_by: Mapped[int] = mapped_column(Integer, ForeignKey("user.id"))
     gafet_id: Mapped[str] = mapped_column(
         String(24), nullable=True, unique=True, default="N/A"
     )
+=======
+    license_number: Mapped[str] = mapped_column(EncryptedString)
+    license_number_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    expiration_date: Mapped[date] = mapped_column(Date, nullable=False)
+    hire_by: Mapped[int] = mapped_column(Integer, ForeignKey("user.id"))
+    gafet_id: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
+    gafet_id_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+>>>>>>> feature/migrate-types-to-fastapi
 
     # Relaciones
     employee: Mapped[Employee] = relationship(
@@ -104,6 +133,14 @@ class DriverDetails(Base):
         "ShipmentAssign", back_populates="driver"
     )
 
+<<<<<<< HEAD
+=======
+    @validates("license_number", "gafet_id")
+    def _index_fields(self, name: str, value: str | None) -> str | None:
+        setattr(self, f"{name}_hash", blind_index(name, value))
+        return value
+
+>>>>>>> feature/migrate-types-to-fastapi
     @property
     def id(self) -> int:
         return self.employee_id
@@ -209,9 +246,14 @@ class UnitTruck(Base):
     state: Mapped[str] = mapped_column(
         String(50), nullable=False, default=UnitState.ACTIVA
     )
+<<<<<<< HEAD
     tag_id: Mapped[str | None] = mapped_column(
         String(24), nullable=True, unique=True, default="N/A"
     )
+=======
+    tag_id: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
+    tag_id_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+>>>>>>> feature/migrate-types-to-fastapi
     type_unit: Mapped[str] = mapped_column(
         String(50), nullable=False, default=TypeUnit.TRAILER
     )
@@ -229,6 +271,14 @@ class UnitTruck(Base):
         order_by="UnitAssignment.assigned_at.desc()",
     )
 
+<<<<<<< HEAD
+=======
+    @validates("tag_id")
+    def _index_tag(self, _: str, value: str | None) -> str | None:
+        self.tag_id_hash = blind_index("tag_id", value)
+        return value
+
+>>>>>>> feature/migrate-types-to-fastapi
 
 class UnitAssignment(Base):
     """Historial de asignación de una unidad a un operador."""
@@ -343,6 +393,14 @@ class ShipmentAssign(Base):
     unit_truck_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("unit_truck.id"), nullable=True
     )
+<<<<<<< HEAD
+=======
+    # UUID (folio fiscal) del CFDI con Carta Porte; lo pide el DODA. Opcional.
+    cfdi_uuid: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Cancelación (PATCH /shipment/{id}/delete): motivo obligatorio y cuándo.
+    cancel_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    canceled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+>>>>>>> feature/migrate-types-to-fastapi
 
     # Relaciones
     consolidate_guide: Mapped[list[Consolidate]] = relationship(
@@ -475,6 +533,21 @@ class AppError(Base):
     notified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+<<<<<<< HEAD
+=======
+class ServiceStatus(Base):
+    """Estado de la licencia de AWS (correo/WhatsApp) que se muestra a los usuarios. Una fila."""
+
+    __tablename__ = "service_status"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # None = sin problemas; si no: expired, suspended, invalid_key, email_quota, not_contracted.
+    code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    expiration_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+>>>>>>> feature/migrate-types-to-fastapi
 class SystemConfig(Base):
     """Configuración global del sistema. Guarda el SCAC pedido al iniciar."""
 

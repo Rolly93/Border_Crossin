@@ -109,11 +109,18 @@ export function useShipments() {
     return shipmentData;
   };
 
+<<<<<<< HEAD
   const deleteShipment = async (id: number) => {
     const result = await shipmentService.delete(id);
     const deletedId = result?.id ?? id;
     setShipments((prev) => prev.filter((item) => item.id !== deletedId));
     return result;
+=======
+  // El embarque cancelado sale del dashboard (queda en Historial > Cancelados).
+  const cancelShipment = async (id: number, reason: string): Promise<void> => {
+    await shipmentService.cancel(id, reason);
+    setShipments((prev) => prev.filter((item) => item.id !== id));
+>>>>>>> feature/migrate-types-to-fastapi
   };
 
   // POST /shipment/create no devuelve el embarque (cuerpo null): se recarga
@@ -134,6 +141,10 @@ export function useShipments() {
     fetchShipments,
     addShipment,
     updateShipment,
+<<<<<<< HEAD
     deleteShipment,
+=======
+    cancelShipment,
+>>>>>>> feature/migrate-types-to-fastapi
   } as const;
 }

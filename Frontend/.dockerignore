@@ -52,7 +52,11 @@ docs/
 Dockerfile
 .dockerignore
 docker-compose.yml
+<<<<<<< HEAD
 # nginx.conf is needed for the build
+=======
+# nginx/ is needed for the build
+>>>>>>> feature/migrate-types-to-fastapi
 
 # Misc
 *.tgz

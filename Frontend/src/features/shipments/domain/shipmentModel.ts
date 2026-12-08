@@ -127,6 +127,10 @@ export class ShipmentModel {
       origen: initialShipment?.origen ?? "",
       destination: initialShipment?.destination ?? "",
       type_operation: initialShipment?.type_operation ?? "northbound",
+<<<<<<< HEAD
+=======
+      cfdi_uuid: initialShipment?.cfdi_uuid ?? "",
+>>>>>>> feature/migrate-types-to-fastapi
 
       events: ShipmentModel.prepareInitialEvents(
         initialShipment?.events,
@@ -197,6 +201,10 @@ export class ShipmentModel {
       truck: data.truck,
       origen: data.origen,
       destination: data.destination,
+<<<<<<< HEAD
+=======
+      cfdi_uuid: data.cfdi_uuid ?? "",
+>>>>>>> feature/migrate-types-to-fastapi
       service_type: data.service_type,
       trailer_number: !isConsolidate ? data.trailer_number : "",
       seal: !isConsolidate ? data.seal : "",
@@ -233,6 +241,10 @@ export class ShipmentModel {
         truck: values.truck,
         origen: values.origen,
         destination: values.destination,
+<<<<<<< HEAD
+=======
+        cfdi_uuid: values.cfdi_uuid.trim() || null,
+>>>>>>> feature/migrate-types-to-fastapi
         consolidate_guide: values.consolidate_guide.map(
           (guide: TConsolidateGuideItemResponse) => ({
             client_id: client_id,
@@ -252,6 +264,10 @@ export class ShipmentModel {
       truck: values.truck,
       origen: values.origen,
       destination: values.destination,
+<<<<<<< HEAD
+=======
+      cfdi_uuid: values.cfdi_uuid.trim() || null,
+>>>>>>> feature/migrate-types-to-fastapi
       plates: values.plates,
       seal: values.seal,
       // Estado es opcional para el usuario; el backend exige ≥1 carácter y su

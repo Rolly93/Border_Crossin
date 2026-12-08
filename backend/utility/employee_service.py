@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+import logging
+>>>>>>> feature/migrate-types-to-fastapi
 from datetime import date
 from typing import Literal
 
@@ -5,6 +9,10 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from stdnum.mx import rfc as rfc_validator
 
+<<<<<<< HEAD
+=======
+from integrations.aws_lambda_client import AssignationLambdaClient, UserLimitReached
+>>>>>>> feature/migrate-types-to-fastapi
 from model.db_model import Employee
 from repository import DriverRepository, EmployeeRepository, UserRepository
 from schema.cargo_schema import CargoTypeEnum
@@ -14,6 +22,10 @@ from schema.employee_schema import (
     EmployeeDriverResponse,
     EmployeeRequestDash,
     EmployeeResponseUnion,
+<<<<<<< HEAD
+=======
+    EmployeeUpdateUnion,
+>>>>>>> feature/migrate-types-to-fastapi
     EmployeeUserResponse,
     OperatorOptionResponse,
     PaginatedEmployeeResponse,
@@ -24,14 +36,46 @@ from utility.driver_service import DriverService
 from utility.user_service import UserService
 
 
+<<<<<<< HEAD
 class EmployeeService:
 
     def __init__(self, db: Session):
+=======
+logger = logging.getLogger(__name__)
+
+
+class EmployeeService:
+
+    def __init__(self, db: Session, aws_client: AssignationLambdaClient | None = None):
+>>>>>>> feature/migrate-types-to-fastapi
         self._employee_repo = EmployeeRepository(db)
         self._user_repo = UserRepository(db)
         self._driver_repo = DriverRepository(db)
         self._user_service = UserService(db)
         self._driver_service = DriverService(db)
+<<<<<<< HEAD
+=======
+        self._aws_client = aws_client
+
+    def _check_user_limit(self) -> None:
+        """Informa a AWS los usuarios activos (ya con el nuevo, sin confirmar).
+
+        Solo un 409 de la Lambda (límite contratado) detiene el alta. Sin AWS configurado no hay
+        límite, y si AWS no responde se permite: la operación diaria no depende de AWS.
+        """
+        if self._aws_client is None:
+            return
+        try:
+            self._aws_client.report_users(self._user_repo.count_active_users())
+        except UserLimitReached as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Límite de usuarios alcanzado ({exc.max_users}). "
+                "Contacta a tu proveedor para ampliarlo.",
+            ) from None
+        except Exception as exc:  # red, 403 (vencido) o 5xx: no bloquea el alta
+            logger.warning("No se pudo informar los usuarios a AWS: %s", type(exc).__name__)
+>>>>>>> feature/migrate-types-to-fastapi
 
     @staticmethod
     def validate_rfc(rfc_value: str) -> str:
@@ -40,7 +84,11 @@ class EmployeeService:
         if not rfc_validator.is_valid(clean_rfc):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
+<<<<<<< HEAD
                 detail=f"Invalid RFC format: {rfc_value}",
+=======
+                detail="El RFC no es válido",
+>>>>>>> feature/migrate-types-to-fastapi
             )
         return clean_rfc
 
@@ -123,7 +171,11 @@ class EmployeeService:
             stillEmployee=employee.still_employee,
             licenseNumber=driver.license_number,
             licenseExpiration=driver.expiration_date,
+<<<<<<< HEAD
             gafetId=driver.gafet_id,
+=======
+            gafetId=driver.gafet_id or "",
+>>>>>>> feature/migrate-types-to-fastapi
         )
 
     def list_operators(self) -> list[OperatorOptionResponse]:
@@ -143,38 +195,85 @@ class EmployeeService:
     # Alta de empleados
     # ------------------------------------------------------------------
 
+<<<<<<< HEAD
     def _validate_account(self, data: EmployeeCreateUnion, clean_rfc: str) -> None:
         """Valida todo antes de escribir, para no dejar registros a medias."""
         if self._employee_repo.get_employee(clean_rfc):
+=======
+    def _validate_account(
+        self,
+        data: EmployeeCreateUnion | EmployeeUpdateUnion,
+        clean_rfc: str,
+        current: Employee | None = None,
+    ) -> None:
+        """Valida todo antes de escribir, para no dejar registros a medias.
+
+        Con `current` (edición) sus propios datos no cuentan como repetidos.
+        """
+        own_id = current.id if current else None
+
+        def taken(owner_id: int | None, found: bool) -> bool:
+            return found and (own_id is None or owner_id != own_id)
+
+        other = self._employee_repo.get_employee(clean_rfc)
+        if taken(other.id if other else None, other is not None):
+>>>>>>> feature/migrate-types-to-fastapi
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Ya existe un empleado con ese RFC",
             )
 
         if data.employeeType == CargoTypeEnum.CSR:
+<<<<<<< HEAD
             if self._user_repo.get_username(data.username.strip()):
+=======
+            user = self._user_repo.get_username(data.username.strip())
+            if taken(user.employee_id if user else None, user is not None):
+>>>>>>> feature/migrate-types-to-fastapi
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Ese nombre de usuario ya existe",
                 )
+<<<<<<< HEAD
             if self._user_repo.get_email(data.email.strip().lower()):
+=======
+            user = self._user_repo.get_email(data.email.strip().lower())
+            if taken(user.employee_id if user else None, user is not None):
+>>>>>>> feature/migrate-types-to-fastapi
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Ese correo ya está registrado",
                 )
             return
 
+<<<<<<< HEAD
         if data.licenseExpiration <= date.today():
+=======
+        # Al editar, una licencia que ya estaba vencida no impide corregir lo demás.
+        own_driver = current.driver_details if current else None
+        unchanged = own_driver and own_driver.expiration_date == data.licenseExpiration
+        if data.licenseExpiration <= date.today() and not unchanged:
+>>>>>>> feature/migrate-types-to-fastapi
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="La licencia del operador está vencida",
             )
+<<<<<<< HEAD
         if self._driver_repo.find_by_license_number(data.licenseNumber.strip()):
+=======
+        driver = self._driver_repo.find_by_license_number(data.licenseNumber.strip())
+        if taken(driver.employee_id if driver else None, driver is not None):
+>>>>>>> feature/migrate-types-to-fastapi
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Ese número de licencia ya está registrado",
             )
+<<<<<<< HEAD
         if self._driver_repo.find_by_gafet_id(data.gafetId.strip()):
+=======
+        driver = self._driver_repo.find_by_gafet_id(data.gafetId)
+        if taken(driver.employee_id if driver else None, driver is not None):
+>>>>>>> feature/migrate-types-to-fastapi
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Ese gafete ya está asignado a otro operador",
@@ -224,6 +323,10 @@ class EmployeeService:
                 self._user_service.create_new_user(
                     data=data, employee=employee, is_bootstrap=is_bootstrap
                 )
+<<<<<<< HEAD
+=======
+                self._check_user_limit()
+>>>>>>> feature/migrate-types-to-fastapi
             else:
                 # Un operador nunca tiene cuenta ni privilegios; lo registra un admin.
                 if created_by_id is None:
@@ -259,3 +362,54 @@ class EmployeeService:
             rfc=employee.rfc,
             dateOfBirth=employee.date_birth,
         )
+<<<<<<< HEAD
+=======
+
+    # ------------------------------------------------------------------
+    # Edición de empleados
+    # ------------------------------------------------------------------
+
+    def update_employee(
+        self, id: int, data: EmployeeUpdateUnion
+    ) -> EmployeeResponseUnion:
+        if not (employee := self._employee_repo.get_active_by_id(id)):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Empleado no encontrado"
+            )
+        if employee.role != data.employeeType:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No se puede cambiar el tipo de empleado",
+            )
+
+        clean_rfc = self.validate_rfc(data.rfc)
+        self._validate_account(data, clean_rfc, current=employee)
+
+        try:
+            if data.employeeType == CargoTypeEnum.CSR:
+                if not (user := self._user_repo.get_by_employee_id(id)):
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="El empleado no tiene cuenta de usuario",
+                    )
+                self._user_service.update_user(user, data)
+            else:
+                if not (driver := self._driver_repo.get_by_employee_id(id)):
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="Operador no encontrado",
+                    )
+                self._driver_service.update_driver(driver, data)
+
+            # Fecha de ingreso, estado y tipo no se editan aquí.
+            employee.name = data.firstName.strip()
+            employee.last_name = data.lastName.strip()
+            employee.rfc = clean_rfc
+            employee.date_birth = data.dateOfBirth
+            self._employee_repo.commit()
+        except Exception:
+            self._employee_repo.rollback()
+            raise
+
+        return self.get_employee_info(id=id, cargoType=data.employeeType.value)
+>>>>>>> feature/migrate-types-to-fastapi

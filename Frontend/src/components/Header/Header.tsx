@@ -1,6 +1,11 @@
 import { ShipmentForm } from "@/features/shipments/components/ShipmentForm";
 import { TShipmentCreateFormValues } from "@/features/shipments/types/Shipment";
+<<<<<<< HEAD
 import { Group, Input, Modal, LoadingOverlay, Box } from "@mantine/core";
+=======
+import { Group, Modal, LoadingOverlay, Box } from "@mantine/core";
+import { TableSearch } from "@/components/table/TableSearch";
+>>>>>>> feature/migrate-types-to-fastapi
 import { useDisclosure } from "@mantine/hooks";
 import { AtomButton } from "../atoms/AtomButton";
 
@@ -22,10 +27,18 @@ export default function Headers({ onAddShipment, isCreating, searchValue, onSear
 
   return (
     <Group justify="space-between" gap="xl">
+<<<<<<< HEAD
       <Input
         placeholder="Search shipments..."
         value={searchValue}
         onChange={(event) => onSearchChange(event.currentTarget.value)}
+=======
+      <TableSearch
+        placeholder="Buscar: embarque, referencia, cliente, tractor, tráiler, guía..."
+        value={searchValue}
+        onChange={onSearchChange}
+        style={{ flex: 1 }}
+>>>>>>> feature/migrate-types-to-fastapi
       />
 
       <AtomButton variant="default" onClick={open}>

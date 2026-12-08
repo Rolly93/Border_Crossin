@@ -1,24 +1,116 @@
+# PRUEBAS (por defecto). Todo local y simulado: no usa AWS, Meta ni el SFTP de clientes,
+# y no lee ningún .env real. Las llaves de abajo son solo de prueba.
+#
+#   Levantar:  docker compose up -d --build --wait
+#   App:       http://localhost:18080     (primer administrador: /onetime)
+#   Correos:   http://localhost:18025
+#   WhatsApp:  http://localhost:19000     (mensajes que se habrían enviado)
+#   API:       http://localhost:18000/docs
+#   SFTP:      en la app usa servidor "sftp", puerto 22, usuario "prueba",
+#              contraseña "prueba", carpeta remota "/upload", local "expeditors"
+#              Archivos recibidos: docker compose exec sftp ls /home/prueba/upload
+#   Apagar:    docker compose down        (agrega -v para borrar los datos de prueba)
+#
+# PRODUCCIÓN: docker-compose.prod.yml, con deploy/install.ps1.
+name: border_crossin_testing
+
 services:
-  backend:
-    build: ./backend
-    container_name: backend_api
-    ports:
-      - "8000:8000"
+  mysql:
+    extends: { file: docker-compose.base.yml, service: mysql }
+    environment:
+      MYSQL_ROOT_PASSWORD: test-root
+      MYSQL_DATABASE: shipments
+      MYSQL_USER: border
+      MYSQL_PASSWORD: test
     volumes:
-      - ./backend:/app
-    env_file:
-      - .env
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+      - mysql_data:/var/lib/mysql
+
+  backend:
+    extends: { file: docker-compose.base.yml, service: backend }
+    build: ./backend
+    image: border_crossin_backend:testing
+    environment:
+      ENVIRONMENT: testing
+      DB_NAME: shipments
+      DB_USER: border
+      DB_PASSWORD: test
+      JWT_SECRET_KEY: only-for-the-testing-environment-not-a-secret
+      FERNET_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      ENDPOINT_AWS: http://fake-lambda:9000/notify
+      APIKEY_AWS: test-full-key
+      INSTALLATION_NAME: Pruebas
+      JSON_LOGS: "false"
+    volumes:
+      # Carpeta normal de Windows; se puede abrir y borrar.
+      - ./xml_pruebas:/data/xml
+    ports:
+      - "127.0.0.1:18000:8000"
+    depends_on:
+      mysql: { condition: service_healthy }
+      fake-lambda: { condition: service_healthy }
 
   frontend:
-    build: ./frontend
-    container_name: frontend_ui
+    extends: { file: docker-compose.base.yml, service: frontend }
+    build: ./Frontend
+    image: border_crossin_frontend:testing
     ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules # Important to keep container modules separate
-    env_file:
-      - .env
+      - "127.0.0.1:18080:80"
     depends_on:
-      - backend
+      backend: { condition: service_healthy }
+
+  # ---------------- Simuladores ----------------
+  sftp:
+    image: atmoz/sftp:latest
+    command: ["prueba:prueba:1001:100:upload"]
+    ports:
+      - "127.0.0.1:12222:22"
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "127.0.0.1:18025:8025"
+
+  # Tabla de empresas de la Lambda (en memoria: se borra al apagar).
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+
+  # Ejecuta el handler.py real de la Lambda; SES entrega a MailHog y Meta es falso.
+  # Empresas de prueba (aws/email_test/bridge.py): llaves test-email-key (solo correo)
+  # y test-full-key (correo y WhatsApp).
+  fake-lambda:
+    build: ./backend
+    image: border_crossin_backend:testing
+    command: ["python", "/aws/email_test/bridge.py"]
+    environment:
+      ENVIRONMENT: testing
+      PYTHONDONTWRITEBYTECODE: "1"
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      DYNAMODB_TABLE: xborder_tenants
+      SES_SENDER_EMAIL: pruebas@example.com
+      WHATSAPP_TOKEN: test
+      WHATSAPP_PHONE_NUMBER_ID: "1"
+      WHATSAPP_TEMPLATE: server_error_alert
+      WHATSAPP_API_VERSION: v0
+      SUPPORT_WHATSAPP_TO: "520000000000"
+      SUPPORT_EMAIL_TO: soporte@example.com
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+    volumes:
+      - ./aws:/aws:ro
+    ports:
+      - "127.0.0.1:19000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9000')"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      - mailhog
+      - dynamodb
+
+volumes:
+  mysql_data:

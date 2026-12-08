@@ -30,5 +30,8 @@ class Env:
 
     # Alertas de errores del servidor a soporte (email y WhatsApp vía Lambda).
     INSTALLATION_NAME = os.getenv("INSTALLATION_NAME", "") or socket.gethostname()
+<<<<<<< HEAD
     ALERT_EMAILS = [e.strip() for e in os.getenv("ALERT_EMAILS", "").split(",") if e.strip()]
     ALERT_WHATSAPP_ENABLED = os.getenv("ALERT_WHATSAPP_ENABLED", "").strip().lower() == "true"
+=======
+>>>>>>> feature/migrate-types-to-fastapi
