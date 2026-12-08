@@ -1,13 +1,9 @@
-<<<<<<< HEAD
-from cryptography.fernet import Fernet
-=======
 import hashlib
 import hmac
 
 from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import String
 from sqlalchemy.types import TypeDecorator
->>>>>>> feature/migrate-types-to-fastapi
 
 from config import Env
 
@@ -34,9 +30,6 @@ def decrypt_password(encrypted_password: str) -> str:
 
 # Nombres genéricos: también se cifran host y usuario SFTP, no solo contraseñas.
 encrypt_value = encrypt_password
-<<<<<<< HEAD
-decrypt_value = decrypt_password
-=======
 decrypt_value = decrypt_password
 
 
@@ -80,4 +73,3 @@ class EncryptedString(TypeDecorator):
             return decrypt_value(value)
         except InvalidToken as err:
             raise ValueError("Dato cifrado con otra FERNET_KEY") from err
->>>>>>> feature/migrate-types-to-fastapi

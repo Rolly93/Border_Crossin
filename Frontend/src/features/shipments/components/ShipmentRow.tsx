@@ -7,12 +7,8 @@ import { TShipmentResponse } from "../hooks/useShipments";
 
 interface ShipmentRowProps {
   shipment: TShipmentResponse;
-<<<<<<< HEAD
-  onRowDoubleClick: (element: TShipmentResponse) => void;
-=======
   /** Un clic (o Enter) abre el embarque. */
   onRowClick: (element: TShipmentResponse) => void;
->>>>>>> feature/migrate-types-to-fastapi
 }
 
 interface IShipmentData {
@@ -69,19 +65,12 @@ const displayDataShipment = (model: ShipmentModel): IShipmentData => {
 };
 
 export const ShipmentRow = forwardRef<HTMLTableRowElement, ShipmentRowProps>(
-<<<<<<< HEAD
-  ({ shipment: rawShipment, onRowDoubleClick }, ref) => {
-=======
   ({ shipment: rawShipment, onRowClick }, ref) => {
->>>>>>> feature/migrate-types-to-fastapi
     const row = displayDataShipment(new ShipmentModel(rawShipment));
 
     return (
       <Table.Tr
         ref={ref}
-<<<<<<< HEAD
-        onDoubleClick={() => onRowDoubleClick(rawShipment)}
-=======
         onClick={() => onRowClick(rawShipment)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -90,7 +79,6 @@ export const ShipmentRow = forwardRef<HTMLTableRowElement, ShipmentRowProps>(
         }}
         tabIndex={0}
         title="Abrir embarque"
->>>>>>> feature/migrate-types-to-fastapi
         style={{ cursor: "pointer" }}>
         <Table.Td>{row.tracking_Trailer}</Table.Td>
         <Table.Td>{row.costumer_tracking}</Table.Td>

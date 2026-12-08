@@ -4,10 +4,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
-<<<<<<< HEAD
-=======
 from integrations.aws_lambda_client import ServiceBlocked
->>>>>>> feature/migrate-types-to-fastapi
 from integrations.deps.aws_dep import LambdaClientDep
 from schema.email_schema import (
     NotificationType,
@@ -23,10 +20,6 @@ _EMAIL_ADAPTER = TypeAdapter(EmailStr)
 
 
 def _report_email_failure(err: Exception, what: str) -> None:
-<<<<<<< HEAD
-    """El correo a clientes falló (Lambda/SES): es un error del servidor, se alerta."""
-    from service import alerting
-=======
     """El correo a clientes falló (Lambda/SES): es un error del servidor, se alerta.
 
     Si lo rechazó la licencia (vencida, suspendida, sin cupo...) no es error del servidor:
@@ -38,7 +31,6 @@ def _report_email_failure(err: Exception, what: str) -> None:
         logger.warning("Correo de %s no enviado: licencia %s", what, err.code)
         service_status.record_blocked(err.code)
         return
->>>>>>> feature/migrate-types-to-fastapi
 
     title, detail, _ = alerting.describe_exception(err)
     alerting.report("email_failed", f"Correo de {what} no enviado: {title}", detail, location="email:lambda")

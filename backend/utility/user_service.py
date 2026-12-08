@@ -7,11 +7,7 @@ from sqlalchemy.orm import Session
 from config.config import Env
 from model.db_model import Employee, User
 from repository import UserRepository
-<<<<<<< HEAD
-from schema.employee_schema import EmployeeUserRequest
-=======
 from schema.employee_schema import EmployeeUserRequest, EmployeeUserUpdate
->>>>>>> feature/migrate-types-to-fastapi
 from schema.user_schema import LoginRequest, LoginResponse
 from service.jwt_service import JWTService
 
@@ -76,8 +72,6 @@ class UserService:
             isAdmin=user.is_admin,
         )
 
-<<<<<<< HEAD
-=======
     def update_user(self, user: User, data: EmployeeUserUpdate) -> None:
         """Cambia la cuenta, sin confirmar (lo hace quien llama). Ya está validada."""
         if user.is_admin and not data.isAdmin and self._user_repo.count_admins() <= 1:
@@ -91,7 +85,6 @@ class UserService:
         if data.password:
             user.hashed_password = self.hash_password(data.password)
 
->>>>>>> feature/migrate-types-to-fastapi
     def create_new_user(
         self, data: EmployeeUserRequest, employee: Employee, is_bootstrap: bool = False
     ) -> User:

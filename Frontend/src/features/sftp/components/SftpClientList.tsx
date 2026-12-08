@@ -6,10 +6,6 @@ import {
   Alert,
   Badge,
   Button,
-<<<<<<< HEAD
-  Group,
-=======
->>>>>>> feature/migrate-types-to-fastapi
   Loader,
   Stack,
   Table,
@@ -18,11 +14,6 @@ import {
 } from "@mantine/core";
 import SftModal from "@/components/Modal/SftModalProps";
 import { useClientOptions } from "@/features/clients/hooks/useClientOptions";
-<<<<<<< HEAD
-
-export function SftpClientList() {
-  const { options: clients, loading, error, reload } = useClientOptions();
-=======
 import { TClientOption } from "@/features/clients/hooks/useClients";
 import { SortableTh } from "@/components/table/SortableTh";
 import { TableSearch } from "@/components/table/TableSearch";
@@ -44,7 +35,6 @@ const searchFields = (c: TClientOption): CellValue[] => [
 export function SftpClientList() {
   const { options: clients, loading, error, reload } = useClientOptions();
   const view = useTableView(clients, { sortValues: SORT_VALUES, searchFields });
->>>>>>> feature/migrate-types-to-fastapi
   const [selectedId, setSelectedId] = useState<number | undefined>(undefined);
   const [opened, setOpened] = useState<boolean>(false);
 
@@ -73,15 +63,12 @@ export function SftpClientList() {
 
       {error && <Alert color="red">{error}</Alert>}
 
-<<<<<<< HEAD
-=======
       <TableSearch
         placeholder="Buscar cliente o estado..."
         value={view.search}
         onChange={view.setSearch}
       />
 
->>>>>>> feature/migrate-types-to-fastapi
       {loading ? (
         <Loader />
       ) : clients.length === 0 ? (
@@ -90,24 +77,16 @@ export function SftpClientList() {
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
-<<<<<<< HEAD
-              <Table.Th>Cliente</Table.Th>
-              <Table.Th>Estado SFTP</Table.Th>
-=======
               <SortableTh sortKey="name" sort={view.sort} onSort={view.toggleSort}>
                 Cliente
               </SortableTh>
               <SortableTh sortKey="has_sftp" sort={view.sort} onSort={view.toggleSort}>
                 Estado SFTP
               </SortableTh>
->>>>>>> feature/migrate-types-to-fastapi
               <Table.Th>Opciones</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-<<<<<<< HEAD
-            {clients.map((client) => (
-=======
             {view.rows.length === 0 && (
               <Table.Tr>
                 <Table.Td colSpan={3}>
@@ -118,7 +97,6 @@ export function SftpClientList() {
               </Table.Tr>
             )}
             {view.rows.map((client) => (
->>>>>>> feature/migrate-types-to-fastapi
               <Table.Tr key={client.id}>
                 <Table.Td>{client.name}</Table.Td>
                 <Table.Td>

@@ -9,12 +9,6 @@ import {
   TShipmentRequest,
   TShipmentResponse,
 } from "@/features/shipments/hooks/useShipments";
-<<<<<<< HEAD
-import { TUnitStateOptions, TUnitType } from "@/features/unit/hook/useUnits";
-import { http, HttpResponse, delay, PathParams } from "msw";
-
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000"; //http://127.0.0.1:8000
-=======
 import {
   ShipmentColumnKey,
   SortDirection,
@@ -26,17 +20,12 @@ import { http, HttpResponse, delay, PathParams } from "msw";
 
 // La misma dirección que usa axios; vacía = mismo origen.
 const BASE_URL = import.meta.env.VITE_API_URL || "";
->>>>>>> feature/migrate-types-to-fastapi
 
 // Type helpers for MSW
 type JsonBody = Record<string, unknown>;
 
 // Mock data
-<<<<<<< HEAD
-interface MockClient extends TClientResponse { }
-=======
 interface MockClient extends TClientResponse {}
->>>>>>> feature/migrate-types-to-fastapi
 
 // Mismo contrato que GET /shipment/ (cliente = nombre, truck = número de unidad).
 type MockShipment = TShipmentResponse;
@@ -45,11 +34,7 @@ interface MockSftpConfig extends ISftpConfiguration {
   is_active: boolean;
 }
 
-<<<<<<< HEAD
-interface MockSftpSend extends ISftpFileStatus { }
-=======
 interface MockSftpSend extends ISftpFileStatus {}
->>>>>>> feature/migrate-types-to-fastapi
 
 interface MockUnit {
   id: number;
@@ -113,10 +98,7 @@ const mockShipments: MockShipment[] = [
     events: [
       { category: "pick_up", dateTime: "2026-01-15T08:00:00", notes: null },
       { category: "departure", dateTime: "2026-01-15T09:30:00", notes: null },
-<<<<<<< HEAD
-=======
       { category: "deliver", dateTime: "2026-01-15T14:10:00", notes: "J. Pérez" },
->>>>>>> feature/migrate-types-to-fastapi
     ],
   },
   {
@@ -155,10 +137,7 @@ const toMockShipment = (id: number, body: TShipmentRequest): MockShipment => {
     destination: body.destination,
     truck: unitNumber,
     assignation: today(),
-<<<<<<< HEAD
-=======
     cfdi_uuid: body.cfdi_uuid?.trim().toUpperCase() || null,
->>>>>>> feature/migrate-types-to-fastapi
     events: [],
   };
   if (body.service_type === "consolidated") {
@@ -251,15 +230,6 @@ const mockEmployees: MockEmployee[] = [
     firstName: "John",
     lastName: "Doe",
     email: "john@test.com",
-<<<<<<< HEAD
-    username: "test-admin",
-    password: "test123456",
-    isAdmin: true,
-    role: "csr",
-    rfc: "rfc32165181",
-    dateOfBirth: "10/15/1993",
-    hireDate: "10/15/2010",
-=======
     username: "nld-rolando",
     password: "hunterX0369*",
     isAdmin: true,
@@ -267,7 +237,6 @@ const mockEmployees: MockEmployee[] = [
     rfc: "rfc32165181",
     dateOfBirth: "1993-10-15",
     hireDate: "2010-10-15",
->>>>>>> feature/migrate-types-to-fastapi
     employeeType: "csr",
     stillEmployee: true,
   },
@@ -282,13 +251,8 @@ const mockEmployees: MockEmployee[] = [
     isAdmin: false,
     role: "csr",
     rfc: "rfc3165161",
-<<<<<<< HEAD
-    hireDate: "10/15/2005",
-    dateOfBirth: "11/20/1998",
-=======
     hireDate: "2005-10-15",
     dateOfBirth: "1998-11-20",
->>>>>>> feature/migrate-types-to-fastapi
     employeeType: "csr",
     stillEmployee: true,
   },
@@ -299,13 +263,8 @@ const mockEmployees: MockEmployee[] = [
     lastName: "Martinez",
     role: "operador",
     rfc: "rfc3165161",
-<<<<<<< HEAD
-    hireDate: "10/15/2005",
-    dateOfBirth: "11/20/1998",
-=======
     hireDate: "2005-10-15",
     dateOfBirth: "1998-11-20",
->>>>>>> feature/migrate-types-to-fastapi
     employeeType: "operador",
     licenseNumber: "LIC-12345",
     licenseExpiration: "2030-01-01",
@@ -319,13 +278,8 @@ const mockEmployees: MockEmployee[] = [
     lastName: "Sanchez",
     role: "operador",
     rfc: "rfc9876541",
-<<<<<<< HEAD
-    hireDate: "10/15/2005",
-    dateOfBirth: "11/20/1998",
-=======
     hireDate: "2005-10-15",
     dateOfBirth: "1998-11-20",
->>>>>>> feature/migrate-types-to-fastapi
     employeeType: "operador",
     licenseNumber: "LIC-12345",
     licenseExpiration: "2030-01-01",
@@ -372,11 +326,6 @@ export const handlers = [
 
     const foundUser = mockEmployees.find((user) => {
       if ("username" in user && "password" in user) {
-<<<<<<< HEAD
-        console.log(user);
-
-=======
->>>>>>> feature/migrate-types-to-fastapi
         return user.username === username && user.password === password;
       }
       return false;
@@ -400,11 +349,6 @@ export const handlers = [
       });
     }
 
-<<<<<<< HEAD
-    console.log(username, password);
-
-=======
->>>>>>> feature/migrate-types-to-fastapi
     return HttpResponse.json(
       { detail: "Invalid credentials" },
       { status: 401 },
@@ -504,18 +448,10 @@ export const handlers = [
     return HttpResponse.json({ id: newClient.id, name: newClient.name });
   }),
 
-<<<<<<< HEAD
-  http.put(`${BASE_URL}/client/update`, async ({ request }) => {
-    await delay(500);
-    const body = await getJsonBody(request);
-    const url = new URL(request.url);
-    const clientId = parseInt(url.searchParams.get("client_id") || "0", 10);
-=======
   http.put(`${BASE_URL}/client/:id`, async ({ params, request }) => {
     await delay(500);
     const body = await getJsonBody(request);
     const clientId = parseInt(getPathId(params), 10);
->>>>>>> feature/migrate-types-to-fastapi
     const idx = mockClients.findIndex((c) => c.id === clientId);
     if (idx >= 0) {
       mockClients[idx] = { ...mockClients[idx], ...body } as MockClient;
@@ -529,14 +465,9 @@ export const handlers = [
     const id = parseInt(getPathId(params), 10);
     const idx = mockClients.findIndex((c) => c.id === id);
     if (idx >= 0) {
-<<<<<<< HEAD
-      const deleted = mockClients.splice(idx, 1)[0];
-      return HttpResponse.json(deleted);
-=======
       // Igual que el backend: baja lógica, sin cuerpo.
       mockClients[idx].still_active = false;
       return HttpResponse.json(null);
->>>>>>> feature/migrate-types-to-fastapi
     }
     return HttpResponse.json({ detail: "Not found" }, { status: 404 });
   }),
@@ -559,15 +490,6 @@ export const handlers = [
     const page = parseInt(url.searchParams.get("page") || "1", 10);
     const limit = parseInt(url.searchParams.get("limit") || "10", 10);
     const start = (page - 1) * limit;
-<<<<<<< HEAD
-
-    return HttpResponse.json({
-      data: mockShipments.slice(start, start + limit),
-      page,
-      limit,
-      totalRecords: mockShipments.length,
-      hasNextPage: start + limit < mockShipments.length,
-=======
     const active = mockShipments.filter((s) => !s.canceled_at);
 
     return HttpResponse.json({
@@ -646,7 +568,6 @@ export const handlers = [
       limit,
       totalRecords: result.length,
       hasNextPage: start + limit < result.length,
->>>>>>> feature/migrate-types-to-fastapi
     });
   }),
 
@@ -815,10 +736,6 @@ export const handlers = [
 
     if (idx >= 0) {
       mockUnits[idx] = { ...mockUnits[idx], ...body } as MockUnit;
-<<<<<<< HEAD
-      console.log(mockUnits[idx]);
-=======
->>>>>>> feature/migrate-types-to-fastapi
       return HttpResponse.json(mockUnits[idx]);
     }
     return HttpResponse.json({ detail: "Not found" }, { status: 404 });
@@ -839,14 +756,8 @@ export const handlers = [
     return HttpResponse.json({ detail: "Unit released" });
   }),
 
-<<<<<<< HEAD
-  http.get(`${BASE_URL}/unit/:id/history`, async ({ params }) => {
-    await delay(300);
-    const unitId = parseInt(getPathId(params), 10);
-=======
   http.get(`${BASE_URL}/unit/:id/history`, async () => {
     await delay(300);
->>>>>>> feature/migrate-types-to-fastapi
     return HttpResponse.json([
       {
         id: 1,
@@ -904,18 +815,12 @@ export const handlers = [
       const id = parseInt(getPathId(params), 10);
       const emp = mockEmployees.find((e) => e.id === id);
       if (emp) {
-<<<<<<< HEAD
-        return HttpResponse.json({ data: emp });
-=======
         return HttpResponse.json(emp);
->>>>>>> feature/migrate-types-to-fastapi
       }
       return HttpResponse.json({ detail: "Not found" }, { status: 404 });
     },
   ),
 
-<<<<<<< HEAD
-=======
   http.put(`${BASE_URL}/employees/:id`, async ({ params, request }) => {
     await delay(500);
     const id = parseInt(getPathId(params), 10);
@@ -928,7 +833,6 @@ export const handlers = [
     return HttpResponse.json(mockEmployees[idx]);
   }),
 
->>>>>>> feature/migrate-types-to-fastapi
   http.post(`${BASE_URL}/employees/create`, async ({ request }) => {
     await delay(500);
     const body = await getJsonBody(request);

@@ -52,13 +52,8 @@ export function useEmployee() {
     error,
     hasMore,
     setError,
-<<<<<<< HEAD
-    fetchNextPage,
-    setLoading,
-=======
     fetchPage,
     fetchNextPage,
->>>>>>> feature/migrate-types-to-fastapi
   } = usePaginatedList<TEmployeeBaseResponse>(fetchFn);
 
   const updateEmployee = async (
@@ -66,11 +61,7 @@ export function useEmployee() {
     updatedData: TEmployeeCreateUnionResponse,
   ): Promise<TEmployeeCreateUnionResponse> => {
     const updated = await employeeService.update(id, updatedData);
-<<<<<<< HEAD
-    setEmployeeData((prev) => prev.map((c) => (c.id === id ? updated : c)));
-=======
     setEmployeeData((prev) => prev.map((c) => (c.id === id ? { ...c, ...updated } : c)));
->>>>>>> feature/migrate-types-to-fastapi
     return updated;
   };
 
@@ -93,25 +84,10 @@ export function useEmployee() {
   const createEmployeeAccount = async (
     payload: TEmployeeCreateUnion,
   ): Promise<TEmployeeCreateUnionResponse> => {
-<<<<<<< HEAD
-    setLoading(true);
-    setError(null);
-    try {
-      const created = await employeeService.createEmployee(payload);
-      setEmployeeData((prev) => [created, ...prev]);
-      return created;
-    } catch (e: any) {
-      setError(e.message);
-      throw e;
-    } finally {
-      setLoading(false);
-    }
-=======
     // El error sube al formulario; `error` es solo de la lista.
     const created = await employeeService.createEmployee(payload);
     setEmployeeData((prev) => [created, ...prev]);
     return created;
->>>>>>> feature/migrate-types-to-fastapi
   };
 
   return {
@@ -120,10 +96,7 @@ export function useEmployee() {
     error,
     hasMore,
     createEmployeeAccount,
-<<<<<<< HEAD
-=======
     fetchPage,
->>>>>>> feature/migrate-types-to-fastapi
     fetchNextPage,
     setError,
     updateEmployee,

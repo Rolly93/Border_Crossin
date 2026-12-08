@@ -1,8 +1,3 @@
-<<<<<<< HEAD
-from schema.xml_file_schema import BaseXMLTransformer, ExpeditorsXMLService
-
-
-=======
 from schema.shipment_shcema import TypeOperation
 from schema.xml_file_schema import BaseXMLTransformer, ExpeditorsXMLService
 
@@ -16,7 +11,6 @@ def sends_xml(type_operation: str) -> bool:
     return type_operation.strip().lower() in XML_OPERATIONS
 
 
->>>>>>> feature/migrate-types-to-fastapi
 class XMLServiceFactory:
     @staticmethod
     def get_xml_service(client_identifier: str) -> BaseXMLTransformer:

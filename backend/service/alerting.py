@@ -3,11 +3,7 @@
 Se reportan: excepciones no controladas (500), HTTPException >= 500, envíos SFTP que
 fallan tras los 4 intentos, fallas del correo a clientes y configuraciones SFTP que no
 se pueden descifrar. Las respuestas 4xx (validación, reglas de negocio, permisos,
-<<<<<<< HEAD
-no encontrado, conflicto) NO se reportan.
-=======
 no encontrado, conflicto) NO se reportan. Un dato repetido tampoco (utility/db_errors.py).
->>>>>>> feature/migrate-types-to-fastapi
 
 Cada error se guarda en `app_error`. Si el mismo error (misma huella) ya se vio en los
 últimos 15 minutos, solo se incrementa su contador y no se vuelve a notificar.
@@ -24,10 +20,7 @@ from datetime import datetime, timedelta
 
 from config import Env
 from database import SessionLocal
-<<<<<<< HEAD
-=======
 from integrations.aws_lambda_client import ServiceBlocked
->>>>>>> feature/migrate-types-to-fastapi
 from integrations.deps.aws_dep import get_lambda_client
 from repository.app_error_repository import AppErrorRepository
 from repository.system_config_repository import SystemConfigRepository
@@ -116,8 +109,6 @@ def report(
     return error_id
 
 
-<<<<<<< HEAD
-=======
 def _blocked_channel(blocked: ServiceBlocked) -> None:
     """La licencia rechazó la alerta: la ve el usuario en la aplicación (si afecta al correo)."""
     if blocked.code == "not_contracted":
@@ -130,7 +121,6 @@ def _blocked_channel(blocked: ServiceBlocked) -> None:
     service_status.record_blocked(blocked.code)
 
 
->>>>>>> feature/migrate-types-to-fastapi
 def _notify(
     error_id: int,
     kind: str,
@@ -146,43 +136,11 @@ def _notify(
 
     route = " ".join(p for p in (ctx.method, ctx.path) if p) or "-"
 
-<<<<<<< HEAD
-    # Sin servicio contratado (nada configurado) no se llama a AWS.
-    if not (env.ALERT_EMAILS or env.ALERT_WHATSAPP_ENABLED):
-        return
-=======
     # Sin AWS configurado no se llama a nada.
->>>>>>> feature/migrate-types-to-fastapi
     lambda_client = get_lambda_client()
     if lambda_client is None:
         return
 
-<<<<<<< HEAD
-    if env.ALERT_EMAILS:
-        body = (
-            f"<h3>Error del servidor en {html.escape(installation)}</h3>"
-            f"<p><b>Código:</b> {error_id}<br><b>Tipo:</b> {html.escape(kind)}<br>"
-            f"<b>Fecha:</b> {stamp}<br>"
-            f"<b>Ruta:</b> {html.escape(route)}</p>"
-            f"<p><b>{html.escape(title)}</b></p>"
-            f"<pre style='white-space:pre-wrap'>{html.escape(detail[-3000:])}</pre>"
-        )
-        try:
-            lambda_client.send_notice(
-                to=env.ALERT_EMAILS,
-                subject=f"[Border Crossin] Error {error_id} en {installation}: {title[:80]}",
-                html=body,
-            )
-        except Exception:
-            # Solo se registra: una falla del canal de alertas no genera otra alerta.
-            logger.exception("No se pudo enviar el correo de alerta %s", error_id)
-
-    if env.ALERT_WHATSAPP_ENABLED:
-        try:
-            lambda_client.send_whatsapp([installation, f"#{error_id} {title}", stamp])
-        except Exception:
-            logger.exception("No se pudo enviar el WhatsApp de alerta %s", error_id)
-=======
     # Correo y WhatsApp van a soporte por la Lambda: los destinos viven allá (SUPPORT_EMAIL_TO,
     # SUPPORT_WHATSAPP_TO) y la licencia de la empresa decide qué canales hay.
     body = (
@@ -212,4 +170,3 @@ def _notify(
         _blocked_channel(blocked)
     except Exception:
         logger.exception("No se pudo enviar el WhatsApp de alerta %s", error_id)
->>>>>>> feature/migrate-types-to-fastapi

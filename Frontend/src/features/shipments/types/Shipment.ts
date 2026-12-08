@@ -1,11 +1,8 @@
 /** @format */
 
 import { IBaseService } from "@/components/service/IBaseService";
-<<<<<<< HEAD
-=======
 import { components } from "@/types/api";
 import { ShipmentSort } from "../domain/shipmentColumns";
->>>>>>> feature/migrate-types-to-fastapi
 import {
   TShipmentResponse,
   TShipmentUpdate,
@@ -39,8 +36,6 @@ export interface TShipmentCreateFormValues {
   consolidate_guide: TConsolidateGuideItemResponse[];
   origen: string;
   destination: string;
-<<<<<<< HEAD
-=======
   /** UUID de la Carta Porte (opcional); "" = sin UUID. */
   cfdi_uuid: string;
 }
@@ -59,7 +54,6 @@ export interface TShipmentHistoryFilters {
   search: string;
   /** Orden por columna (null = más recientes primero). */
   sort: ShipmentSort | null;
->>>>>>> feature/migrate-types-to-fastapi
 }
 
 export interface IShipmentService extends IBaseService<
@@ -70,10 +64,6 @@ export interface IShipmentService extends IBaseService<
 > {
   insert(data: TShipmentRequest): Promise<TShipmentResponse>;
   getPaginated(page: number, limit: number): Promise<TShipmentPaginate>;
-<<<<<<< HEAD
-  update(id: number, data: TShipmentUpdate): Promise<TShipmentUpdateResponse>;
-  delete(id: number): Promise<TShipmentResponse>;
-=======
   getHistory(
     filters: TShipmentHistoryFilters,
     page: number,
@@ -82,5 +72,4 @@ export interface IShipmentService extends IBaseService<
   update(id: number, data: TShipmentUpdate): Promise<TShipmentUpdateResponse>;
   delete(id: number): Promise<TShipmentResponse>;
   cancel(id: number, reason: string): Promise<void>;
->>>>>>> feature/migrate-types-to-fastapi
 }

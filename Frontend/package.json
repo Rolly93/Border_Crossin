@@ -47,10 +47,7 @@
     "react-dom": "^19.2.0",
     "react-i18next": "^17.0.11",
     "react-router-dom": "^7.9.4",
-<<<<<<< HEAD
-=======
     "tweetnacl": "^1.0.3",
->>>>>>> feature/migrate-types-to-fastapi
     "y": "^0.3.2"
   },
   "devDependencies": {
@@ -81,7 +78,7 @@
     "storybook": "^10.0.0",
     "stylelint": "^17.0.0",
     "stylelint-config-standard-scss": "^17.0.0",
-    "typescript": "^5.9.3",
+    "typescript": "6.0.3",
     "vite": "^8.0.0",
     "vitest": "^4.1.0"
   },

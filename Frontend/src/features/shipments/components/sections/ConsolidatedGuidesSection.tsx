@@ -6,10 +6,6 @@ import {
   Badge,
   Box,
   Button,
-<<<<<<< HEAD
-  Divider,
-=======
->>>>>>> feature/migrate-types-to-fastapi
   Group,
   Modal,
   NumberInput,

@@ -1,18 +1,11 @@
-<<<<<<< HEAD
-from fastapi import APIRouter, Query, Request, status
-=======
 from fastapi import APIRouter, Depends, Query, Request, status
->>>>>>> feature/migrate-types-to-fastapi
 
 from deps.auth import (
     CurrentUser,
     OptionalCurrentUser,
     get_client_ip,
     get_user_id,
-<<<<<<< HEAD
-=======
     require_admin,
->>>>>>> feature/migrate-types-to-fastapi
 )
 from deps.service import EmployeeSvc
 from schema import EmployeeResponseUnion
@@ -20,10 +13,7 @@ from schema.cargo_schema import CargoTypeEnum
 from schema.employee_schema import (
     EmployeeCreateUnion,
     EmployeeRequestDash,
-<<<<<<< HEAD
-=======
     EmployeeUpdateUnion,
->>>>>>> feature/migrate-types-to-fastapi
     OperatorOptionResponse,
     PaginatedEmployeeResponse,
 )
@@ -94,8 +84,6 @@ async def get_employee_data(
     ),
 ) -> EmployeeResponseUnion:
     return service.get_employee_info(id=id, cargoType=cargoType.value)
-<<<<<<< HEAD
-=======
 
 
 @router.put(
@@ -112,4 +100,3 @@ async def update_employee(
     service: EmployeeSvc,
 ) -> EmployeeResponseUnion:
     return service.update_employee(id=id, data=data)
->>>>>>> feature/migrate-types-to-fastapi

@@ -3,20 +3,13 @@ import hashlib
 import logging
 import os
 import socket
-<<<<<<< HEAD
-=======
 import stat
->>>>>>> feature/migrate-types-to-fastapi
 
 import paramiko
 from paramiko.hostkeys import HostKeyEntry
 
 from config import environment
-<<<<<<< HEAD
-from exeption.sftp_exception import SftpConnectionError
-=======
 from exeption.sftp_exception import SftpConnectionError, SftpFolderError
->>>>>>> feature/migrate-types-to-fastapi
 from schema.sftp_schema import SftpConfigurationRequest
 
 logger = logging.getLogger(__name__)
@@ -119,13 +112,6 @@ class SFTPService:
         if self.sftp is None:
             raise SftpConnectionError("No hay una sesión SFTP activa")
         try:
-<<<<<<< HEAD
-            self.sftp.stat(self._remote_folder)
-        except FileNotFoundError as err:
-            raise SftpConnectionError(f"La carpeta remota '{self._remote_folder}' no existe") from err
-        except PermissionError as err:
-            raise SftpConnectionError(f"Sin permiso para la carpeta remota '{self._remote_folder}'") from err
-=======
             mode = self.sftp.stat(self._remote_folder).st_mode
             if mode is not None and not stat.S_ISDIR(mode):
                 raise SftpFolderError(f"La ruta remota '{self._remote_folder}' no es una carpeta")
@@ -135,7 +121,6 @@ class SFTPService:
             ) from err
         except PermissionError as err:
             raise SftpFolderError(f"Sin permiso para la carpeta remota '{self._remote_folder}'") from err
->>>>>>> feature/migrate-types-to-fastapi
 
     def upload_file(self, local_path: str) -> str:
         """Sube local_path a remote_folder y devuelve la ruta remota."""
@@ -144,8 +129,6 @@ class SFTPService:
         remote_path = f"{self._remote_folder.rstrip('/')}/{os.path.basename(local_path)}"
         try:
             self.sftp.put(local_path, remote_path)
-<<<<<<< HEAD
-=======
         except (FileNotFoundError, PermissionError) as err:
             # "No such file" no dice de qué lado: se aclara si es la carpeta remota.
             self.check_remote_folder()
@@ -154,7 +137,6 @@ class SFTPService:
                     f"Sin permiso para escribir en la carpeta remota '{self._remote_folder}'"
                 ) from err
             raise SftpConnectionError(f"No se pudo subir {os.path.basename(local_path)}: {err}") from err
->>>>>>> feature/migrate-types-to-fastapi
         except (OSError, paramiko.SSHException) as err:
             raise SftpConnectionError(f"No se pudo subir {os.path.basename(local_path)}: {err}") from err
         return remote_path

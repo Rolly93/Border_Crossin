@@ -1,11 +1,7 @@
 /** @format */
 
 import EditableTextInput from "@/components/Input/EditableTextInput";
-<<<<<<< HEAD
-import { Divider, Group, Stack, TextInput } from "@mantine/core";
-=======
 import { Group, Stack } from "@mantine/core";
->>>>>>> feature/migrate-types-to-fastapi
 import { UseFormReturnType } from "@mantine/form";
 import { useTranslation } from "react-i18next";
 
@@ -59,11 +55,7 @@ export function TrailerFieldsSection({
         ) : (
           <>
             <EditableTextInput
-<<<<<<< HEAD
-              label={t("shipment.labels.trailer") + " sdfe"}
-=======
               label={t("shipment.labels.trailer")}
->>>>>>> feature/migrate-types-to-fastapi
               {...form.getInputProps("trailer_number")}
             />
             {/*<EditableTextInput label="Sello" formProps={form.getInputProps("seal")}/>*/}

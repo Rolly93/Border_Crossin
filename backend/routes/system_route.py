@@ -1,8 +1,5 @@
 import os
-<<<<<<< HEAD
-=======
 from datetime import datetime
->>>>>>> feature/migrate-types-to-fastapi
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
@@ -11,15 +8,10 @@ from sqlalchemy import text
 from config import environment
 from database import engine
 from deps.auth import CurrentUser, get_current_user, require_admin
-<<<<<<< HEAD
-from deps.service import AppErrorSvc, SystemConfigService
-from utility.app_error_service import AppErrorOut
-=======
 from deps.service import AppErrorSvc, DBSession, SystemConfigService
 from service import service_status, update_service
 from utility.app_error_service import AppErrorOut
 from utility.field_crypto import server_public_key
->>>>>>> feature/migrate-types-to-fastapi
 
 # Health check router (no auth required)
 health_router = APIRouter(tags=["health"])
@@ -49,8 +41,6 @@ def health_check():
     }
 
 
-<<<<<<< HEAD
-=======
 @health_router.get("/system/public-key")
 def get_public_key() -> dict[str, str]:
     """Llave pública con la que el navegador cifra los datos sensibles que envía."""
@@ -85,7 +75,6 @@ def updates_cancel():
     return update_service.cancel()
 
 
->>>>>>> feature/migrate-types-to-fastapi
 class ScacRequest(BaseModel):
     scac: str = Field(min_length=2, max_length=4)
 

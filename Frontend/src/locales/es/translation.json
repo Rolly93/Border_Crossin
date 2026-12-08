@@ -2,13 +2,8 @@
   "shipment": {
     "title": "Captura de Embarque",
     "labels": {
-<<<<<<< HEAD
-      "trackingNumber": "No  Embarque",
-      "customer_tracking": "Referencia",
-=======
       "trackingNumber": "No. Embarque",
       "customer_tracking": "Referencia del cliente",
->>>>>>> feature/migrate-types-to-fastapi
       "cliente": "Cliente",
       "truck": "Tractor",
       "service_type": "Tipo de Vehiculo",
@@ -29,13 +24,8 @@
       "operation_type": "Tipo Operacion"
     },
     "placeholders": {
-<<<<<<< HEAD
-      "trackingNumber": "Num de Seguimiento",
-      "customer_tracking": "Referencia del cliente",
-=======
       "trackingNumber": "Ej. TFF-00123",
       "customer_tracking": "Ej. 82B1234567",
->>>>>>> feature/migrate-types-to-fastapi
       "cliente": "Cliente",
       "truck": "Num. Unidad",
       "service_type": "Tractor /  Unidad",
@@ -46,13 +36,8 @@
       "operation_type": "Ex: Exportacion / Importacion"
     },
     "table": {
-<<<<<<< HEAD
-      "trackingNumber": "Referencia",
-      "customer_tracking": "No. Embarque",
-=======
       "trackingNumber": "No. Embarque",
       "customer_tracking": "Referencia cliente",
->>>>>>> feature/migrate-types-to-fastapi
       "cliente": "Cliente",
       "truck": "Tractor",
       "service_type": "Tipo de Vehiculo",

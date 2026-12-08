@@ -10,10 +10,6 @@ import { ClientMetrics } from "./ClientMetrics";
 import { ClientTableRow } from "./ClientTableRow";
 import { TClientResponse, useClients } from "../hooks/useClients";
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
-<<<<<<< HEAD
-import { AtomButton } from "@/components/atoms/AtomButton";
-import { useAuth } from "@/features/login/context/AuthContext";
-=======
 import { TableError } from "@/components/ui/TableError";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { useAuth } from "@/features/login/context/AuthContext";
@@ -57,7 +53,6 @@ const clientSearchFields = (c: TClientResponse): CellValue[] => [
   c.still_active ? "activo" : "inactivo",
   ...(c.email ?? []),
 ];
->>>>>>> feature/migrate-types-to-fastapi
 
 export function ClientTable() {
   const [selectedClient, setselectedClient] = useState<TClientResponse | null>(null);
@@ -65,11 +60,8 @@ export function ClientTable() {
     id: number;
     name: string;
   } | null>(null);
-<<<<<<< HEAD
-=======
   const [clientToDelete, setClientToDelete] =
     useState<TClientResponse | null>(null);
->>>>>>> feature/migrate-types-to-fastapi
   const navigate = useNavigate();
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure();
   const { isAdmin } = useAuth();
@@ -80,10 +72,7 @@ export function ClientTable() {
     error,
     fetchNextPage,
     fetchPage,
-<<<<<<< HEAD
-=======
     fetchClientsMetrics,
->>>>>>> feature/migrate-types-to-fastapi
     addClient,
     updateClient,
     setError,
@@ -91,8 +80,6 @@ export function ClientTable() {
     reActiveCliente,
     metrics,
   } = useClients();
-<<<<<<< HEAD
-=======
   const view = useTableView(clients, {
     sortValues: CLIENT_SORT_VALUES,
     searchFields: clientSearchFields,
@@ -104,16 +91,11 @@ export function ClientTable() {
     error,
     fetchNextPage,
   });
->>>>>>> feature/migrate-types-to-fastapi
 
   const observer = useRef<IntersectionObserver | null>(null);
   const lastElementRef = useCallback(
     (node: HTMLTableRowElement | null) => {
-<<<<<<< HEAD
-      if (loading) {
-=======
       if (loading || view.active) {
->>>>>>> feature/migrate-types-to-fastapi
         return;
       }
       if (observer.current) {
@@ -128,11 +110,6 @@ export function ClientTable() {
         return observer.current.observe(node);
       }
     },
-<<<<<<< HEAD
-    [loading, hasMore, fetchNextPage],
-  );
-
-=======
     [loading, hasMore, fetchNextPage, view.active],
   );
 
@@ -141,7 +118,6 @@ export function ClientTable() {
     fetchClientsMetrics();
   }
 
->>>>>>> feature/migrate-types-to-fastapi
   function handleSelectClient(onSelectClient: TClientResponse) {
     setselectedClient(onSelectClient);
     openModal();
@@ -171,12 +147,6 @@ export function ClientTable() {
   }
 
   function handelDeleteClient(id: number) {
-<<<<<<< HEAD
-    if (!id) {
-      return;
-    }
-    deleteCliente(id);
-=======
     setClientToDelete(clients.find((client) => client.id === id) ?? null);
   }
   function confirmDelete() {
@@ -184,7 +154,6 @@ export function ClientTable() {
       deleteCliente(clientToDelete.id);
     }
     setClientToDelete(null);
->>>>>>> feature/migrate-types-to-fastapi
   }
   function handelReactive(id: number) {
     if (!id) {
@@ -214,19 +183,13 @@ export function ClientTable() {
           <AtomButton
             variant="default"
             leftSection={<IconRefresh size={16} />}
-<<<<<<< HEAD
-            onClick={() => fetchPage(1)}>
-=======
             onClick={handleRefresh}>
->>>>>>> feature/migrate-types-to-fastapi
             {" "}
             Actualizar
           </AtomButton>
         </Group>
       </Group>
       <ClientMetrics onMetrics={metrics} />
-<<<<<<< HEAD
-=======
       <TableSearch
         placeholder="Buscar cliente, teléfono o correo..."
         value={view.search}
@@ -238,7 +201,6 @@ export function ClientTable() {
         onClose={() => setError(null)}
         onRetry={handleRefresh}
       />
->>>>>>> feature/migrate-types-to-fastapi
       <Table.ScrollContainer minWidth={760} h={500}>
         <Table
           highlightOnHover
@@ -250,14 +212,6 @@ export function ClientTable() {
           mt={25}>
           <Table.Thead>
             <Table.Tr>
-<<<<<<< HEAD
-              <Table.Th>Cliente</Table.Th>
-              <Table.Th>Telefono</Table.Th>
-              <Table.Th>estatus</Table.Th>
-              <Table.Th>SFTP Service</Table.Th>
-              <Table.Th>Email Service</Table.Th>
-              <Table.Th>Email Registrate</Table.Th>
-=======
               {CLIENT_COLUMNS.map((column) => (
                 <SortableTh
                   key={column.key}
@@ -267,19 +221,11 @@ export function ClientTable() {
                   {column.label}
                 </SortableTh>
               ))}
->>>>>>> feature/migrate-types-to-fastapi
               <Table.Th>Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
 
           <Table.Tbody>
-<<<<<<< HEAD
-            {loading && clients.length === 0 ? (
-              <TableSkeletonRows rows={4} columns={6} />
-            ) : (
-              clients.map((cliente, index) => {
-                const isLastElement = clients.length === index + 1;
-=======
             {completing || (loading && clients.length === 0) ? (
               <TableSkeletonRows rows={4} columns={7} />
             ) : view.rows.length === 0 && !loading ? (
@@ -295,7 +241,6 @@ export function ClientTable() {
             ) : (
               view.rows.map((cliente, index) => {
                 const isLastElement = view.rows.length === index + 1;
->>>>>>> feature/migrate-types-to-fastapi
                 return (
                   <ClientTableRow
                     ref={isLastElement ? lastElementRef : null}
@@ -309,13 +254,9 @@ export function ClientTable() {
                 );
               })
             )}
-<<<<<<< HEAD
-            {loading && <TableSkeletonRows rows={4} columns={6} />}
-=======
             {loading && !completing && clients.length > 0 && (
               <TableSkeletonRows rows={4} columns={7} />
             )}
->>>>>>> feature/migrate-types-to-fastapi
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
@@ -344,8 +285,6 @@ export function ClientTable() {
           </AtomButton>
         </Group>
       </Modal>
-<<<<<<< HEAD
-=======
       <Modal
         opened={clientToDelete !== null}
         onClose={() => setClientToDelete(null)}
@@ -364,17 +303,11 @@ export function ClientTable() {
           </AtomButton>
         </Group>
       </Modal>
->>>>>>> feature/migrate-types-to-fastapi
       <ClientModalProps
         onSelectClient={selectedClient}
         opened={modalOpened}
         onClose={closeModal}
         onSave={handleSaveClient}
-<<<<<<< HEAD
-        onError={error}
-        onSetError={setError}
-=======
->>>>>>> feature/migrate-types-to-fastapi
       />
     </>
   );

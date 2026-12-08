@@ -5,10 +5,7 @@ from sqlalchemy.orm import Session
 from model.db_model import DriverDetails, Employee, UnitAssignment, UnitTruck
 from repository.base_repository import BaseRepository
 from schema.unit_schema import UnitIn
-<<<<<<< HEAD
-=======
 from utility.encryption import blind_index
->>>>>>> feature/migrate-types-to-fastapi
 
 
 class UnitRepository(BaseRepository[UnitTruck]):
@@ -92,13 +89,9 @@ class UnitRepository(BaseRepository[UnitTruck]):
     def find_by_tag_id(
         self, tag_id: str, exclude_id: int | None = None
     ) -> UnitTruck | None:
-<<<<<<< HEAD
-        query = self._db.query(UnitTruck).filter(UnitTruck.tag_id == tag_id)
-=======
         query = self._db.query(UnitTruck).filter(
             UnitTruck.tag_id_hash == blind_index("tag_id", tag_id)
         )
->>>>>>> feature/migrate-types-to-fastapi
         if exclude_id is not None:
             query = query.filter(UnitTruck.id != exclude_id)
         return query.first()

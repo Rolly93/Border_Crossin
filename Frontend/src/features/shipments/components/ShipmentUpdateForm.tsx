@@ -21,16 +21,10 @@ import { useTranslation } from "react-i18next";
 import { notify } from "../../../components/utils/notifications";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { TShipmentResponse } from "../hooks/useShipments";
-<<<<<<< HEAD
-import { useMemo } from "react";
-import { TrailerFieldsSection } from "./sections/TrailerFieldsSection";
-import { ConsolidatedGuidesSection } from "./sections/ConsolidatedGuidesSection";
-=======
 import { useMemo, useState } from "react";
 import { TrailerFieldsSection } from "./sections/TrailerFieldsSection";
 import { ConsolidatedGuidesSection } from "./sections/ConsolidatedGuidesSection";
 import { CartaPorteUuidField } from "./sections/CartaPorteUuidField";
->>>>>>> feature/migrate-types-to-fastapi
 import EditableDateTimePicker from "@/components/Input/EditableDateTimePicker";
 
 export default function ShipmentUpdateForm({
@@ -65,13 +59,10 @@ export default function ShipmentUpdateForm({
   });
 
   const values = form.getValues();
-<<<<<<< HEAD
-=======
   // El formulario es no controlado: el campo del UUID lleva su propio estado.
   const [cfdiUuid, setCfdiUuid] = useState<string>(
     shipmentModel.data.cfdi_uuid ?? "",
   );
->>>>>>> feature/migrate-types-to-fastapi
   const isConsolidated = values.service_type === "consolidated";
   // Southbound (USA → MEX) muestra primero la aduana americana.
   const eventFields = getEventFields(values.type_operation);
@@ -92,12 +83,8 @@ export default function ShipmentUpdateForm({
       );
       return;
     }
-<<<<<<< HEAD
-    if (!form.isDirty("events")) {
-=======
     // Se guarda si cambió algún evento o el UUID de la Carta Porte.
     if (!form.isDirty("events") && !form.isDirty("cfdi_uuid")) {
->>>>>>> feature/migrate-types-to-fastapi
       notify.warning(
         "No has realizado ninguna modificación en los las fechas",
         "Sin Cambios",
@@ -147,8 +134,6 @@ export default function ShipmentUpdateForm({
               <TrailerFieldsSection form={form} disabled />
             ) : null}
 
-<<<<<<< HEAD
-=======
             <CartaPorteUuidField
               value={cfdiUuid}
               onChange={(value) => {
@@ -161,7 +146,6 @@ export default function ShipmentUpdateForm({
               plates={(values as { plates?: string }).plates}
             />
 
->>>>>>> feature/migrate-types-to-fastapi
             {isConsolidated && guides.length > 0 && (
               <ConsolidatedGuidesSection form={form} disabled={false} />
             )}

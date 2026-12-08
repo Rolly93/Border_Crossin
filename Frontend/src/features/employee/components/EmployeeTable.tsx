@@ -1,22 +1,10 @@
 /** @format */
 
-<<<<<<< HEAD
-import { Group, Table, Title } from "@mantine/core";
-=======
 import { Group, Table, Text, Title } from "@mantine/core";
->>>>>>> feature/migrate-types-to-fastapi
 import { IconPlus } from "@tabler/icons-react";
 import { useRef, useCallback, useState } from "react";
 import { useDisclosure } from "@mantine/hooks";
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
-<<<<<<< HEAD
-import { AtomButton } from "@/components/atoms/AtomButton";
-import { useAuth } from "@/features/login/context/AuthContext";
-import {
-  TEmployeeBaseResponse,
-  TEmployeeCreateUnion, TEmployeeCreateUnionResponse, TEmployeeDriverRequest,
-  TEmployeeType, TEmployeeUserRequest, useEmployee
-=======
 import { TableError } from "@/components/ui/TableError";
 import { getErrorMessage } from "@/components/utils/errorMessage";
 import { AtomButton } from "@/components/atoms/AtomButton";
@@ -32,7 +20,6 @@ import {
   TEmployeeBaseResponse,
   TEmployeeCreateUnion, TEmployeeCreateUnionResponse,
   TEmployeeType, useEmployee
->>>>>>> feature/migrate-types-to-fastapi
 } from "../hook/useEmployee";
 import { useEmployeeForm } from "../hook/useEmployeeForm";
 import { EmployeeTableRow } from "./EmployeeTableRow";
@@ -43,11 +30,7 @@ const DEFAULT_FORM_VALUES = {
   employeeType: "csr" as TEmployeeType,
   firstName: "",
   lastName: "",
-<<<<<<< HEAD
-  dateOfBirth: null,
-=======
   dateOfBirth: null as string | null,
->>>>>>> feature/migrate-types-to-fastapi
   rfc: "",
   username: "",
   email: "",
@@ -55,23 +38,6 @@ const DEFAULT_FORM_VALUES = {
   confirmPassword: "",
   isAdmin: false,
   licenseNumber: "",
-<<<<<<< HEAD
-  licenseExpiration: null,
-  gafetId: "",
-};
-
-function isUserResponse(
-  employee: TEmployeeCreateUnion,
-): employee is TEmployeeUserRequest {
-  return "username" in employee;
-}
-
-function isDriverResponse(
-  employee: TEmployeeCreateUnion,
-): employee is TEmployeeDriverRequest {
-  return "licenseNumber" in employee;
-}
-=======
   licenseExpiration: null as string | null,
   gafetId: "",
 };
@@ -104,28 +70,21 @@ const employeeSearchFields = (e: TEmployeeBaseResponse): CellValue[] => [
   e.hireDate,
   e.rfc,
 ];
->>>>>>> feature/migrate-types-to-fastapi
 
 export function EmployeeTable() {
   const { isAdmin } = useAuth();
   const {
     employeeData,
     loading,
-<<<<<<< HEAD
-    hasMore,
-=======
     error,
     setError,
     hasMore,
     fetchPage,
->>>>>>> feature/migrate-types-to-fastapi
     fetchNextPage,
     createEmployeeAccount,
     updateEmployee,
     getEmployeeData,
   } = useEmployee();
-<<<<<<< HEAD
-=======
   const view = useTableView(employeeData, {
     sortValues: EMPLOYEE_SORT_VALUES,
     searchFields: employeeSearchFields,
@@ -137,7 +96,6 @@ export function EmployeeTable() {
     error,
     fetchNextPage,
   });
->>>>>>> feature/migrate-types-to-fastapi
 
   const [modalOpened, { open: openModal, close: closeModal }] =
     useDisclosure(false);
@@ -169,12 +127,6 @@ export function EmployeeTable() {
   };
 
   const handleOpenEdit = async (employee: TEmployeeBaseResponse) => {
-<<<<<<< HEAD
-    const employeeToEdit = await getEmployeeData(
-      employee.id!,
-      employee.role as TEmployeeType,
-    );
-=======
     setError(null);
     let employeeToEdit: TEmployeeCreateUnionResponse;
     try {
@@ -187,45 +139,11 @@ export function EmployeeTable() {
       setError(getErrorMessage(err, "No se pudo abrir el empleado"));
       return;
     }
->>>>>>> feature/migrate-types-to-fastapi
     if (!employeeToEdit) {
       return;
     }
 
     const formValues = {
-<<<<<<< HEAD
-      employeeType: (employeeToEdit.role === 'csr'
-        ? "operador"
-        : "csr") as TEmployeeType,
-
-      firstName: employeeToEdit.firstName || "",
-      lastName: employeeToEdit.lastName || "",
-      dateOfBirth: employeeToEdit.dateOfBirth
-        ? new Date(employeeToEdit.dateOfBirth)
-        : null,
-      rfc: employeeToEdit.rfc || "",
-      username: isUserResponse(employeeToEdit)
-        ? employeeToEdit.username || ""
-        : "",
-      email: (isUserResponse(employeeToEdit) && employeeToEdit.email) || "",
-      password: "",
-      confirmPassword: "",
-      isAdmin: isUserResponse(employeeToEdit)
-        ? employeeToEdit.isAdmin || false
-        : false,
-      licenseNumber: isDriverResponse(employeeToEdit)
-        ? employeeToEdit.licenseNumber || ""
-        : "",
-      licenseExpiration:
-        isDriverResponse(employeeToEdit) && employeeToEdit.licenseExpiration
-          ? new Date(employeeToEdit.licenseExpiration)
-          : null,
-      gafetId: isDriverResponse(employeeToEdit)
-        ? employeeToEdit.gafetId || ""
-        : "",
-    };
-
-=======
       ...DEFAULT_FORM_VALUES,
       employeeType: employeeToEdit.employeeType as TEmployeeType,
       firstName: employeeToEdit.firstName || "",
@@ -246,7 +164,6 @@ export function EmployeeTable() {
     };
 
     setSelectedEmployee(employeeToEdit);
->>>>>>> feature/migrate-types-to-fastapi
     employeeForm.form.setInitialValues(formValues);
     employeeForm.form.setValues(formValues);
     employeeForm.form.clearErrors();
@@ -256,11 +173,7 @@ export function EmployeeTable() {
 
   const lastElementRef = useCallback(
     (node: HTMLTableRowElement | null) => {
-<<<<<<< HEAD
-      if (loading) {
-=======
       if (loading || view.active) {
->>>>>>> feature/migrate-types-to-fastapi
         return;
       }
       if (observer.current) {
@@ -276,11 +189,7 @@ export function EmployeeTable() {
         return observer.current.observe(node);
       }
     },
-<<<<<<< HEAD
-    [loading, hasMore, fetchNextPage],
-=======
     [loading, hasMore, fetchNextPage, view.active],
->>>>>>> feature/migrate-types-to-fastapi
   );
 
   return (
@@ -303,8 +212,6 @@ export function EmployeeTable() {
         employeeForm={employeeForm}
       />
 
-<<<<<<< HEAD
-=======
       <TableSearch
         placeholder="Buscar nombre, cargo, fecha o RFC..."
         value={view.search}
@@ -318,7 +225,6 @@ export function EmployeeTable() {
         onRetry={() => fetchPage(1)}
       />
 
->>>>>>> feature/migrate-types-to-fastapi
       <Table.ScrollContainer minWidth={760} h={500}>
         <Table
           highlightOnHover
@@ -330,13 +236,6 @@ export function EmployeeTable() {
           mt={25}>
           <Table.Thead>
             <Table.Tr>
-<<<<<<< HEAD
-              <Table.Th>Nombre</Table.Th>
-              <Table.Th>Apellido</Table.Th>
-              <Table.Th>Cargo</Table.Th>
-              <Table.Th>Fecha de Ingreso</Table.Th>
-              <Table.Th>R.F.C</Table.Th>
-=======
               {EMPLOYEE_COLUMNS.map((column) => (
                 <SortableTh
                   key={column.key}
@@ -346,18 +245,10 @@ export function EmployeeTable() {
                   {column.label}
                 </SortableTh>
               ))}
->>>>>>> feature/migrate-types-to-fastapi
             </Table.Tr>
           </Table.Thead>
 
           <Table.Tbody>
-<<<<<<< HEAD
-            {loading && employeeData.length === 0 ? (
-              <TableSkeletonRows rows={4} columns={5} />
-            ) : (
-              employeeData.map((employee, index) => {
-                const isLastElement = employeeData.length === index + 1;
-=======
             {completing || (loading && employeeData.length === 0) ? (
               <TableSkeletonRows rows={4} columns={5} />
             ) : view.rows.length === 0 && !loading ? (
@@ -373,28 +264,19 @@ export function EmployeeTable() {
             ) : (
               view.rows.map((employee, index) => {
                 const isLastElement = view.rows.length === index + 1;
->>>>>>> feature/migrate-types-to-fastapi
                 return (
                   <EmployeeTableRow
                     employee={employee}
                     ref={isLastElement ? lastElementRef : null}
                     key={employee.id}
-<<<<<<< HEAD
-                    onClick={() => handleOpenEdit(employee)}
-=======
                     onClick={isAdmin ? () => handleOpenEdit(employee) : undefined}
->>>>>>> feature/migrate-types-to-fastapi
                   />
                 );
               })
             )}
-<<<<<<< HEAD
-            {loading && <TableSkeletonRows rows={4} columns={5} />}
-=======
             {loading && !completing && employeeData.length > 0 && (
               <TableSkeletonRows rows={4} columns={5} />
             )}
->>>>>>> feature/migrate-types-to-fastapi
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>

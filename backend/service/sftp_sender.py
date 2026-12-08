@@ -20,10 +20,7 @@ from schema.shipment_shcema import EventCategory, EventPayload
 from service.sftp_service import SFTPService
 from service.xml_factory import XMLServiceFactory
 from service.xml_service import XMLService
-<<<<<<< HEAD
-=======
 from utility import xml_folder
->>>>>>> feature/migrate-types-to-fastapi
 
 logger = logging.getLogger(__name__)
 
@@ -67,13 +64,6 @@ def _attempt_round(
     sends: list[SftpSend],
     scac: str,
     final: bool,
-<<<<<<< HEAD
-) -> list[SftpSend]:
-    """Un intento para cada envío con una sola conexión. Devuelve los que fallaron."""
-
-    def fail(send: SftpSend, message: str) -> None:
-        (repo.mark_failed if final else repo.mark_retry)(send, message)
-=======
     errors: dict[int, Exception] | None = None,
 ) -> list[SftpSend]:
     """Un intento para cada envío con una sola conexión. Devuelve los que fallaron."""
@@ -82,21 +72,14 @@ def _attempt_round(
         if errors is not None:
             errors[send.id] = err
         (repo.mark_failed if final else repo.mark_retry)(send, _error_text(err))
->>>>>>> feature/migrate-types-to-fastapi
 
     sftp = SFTPService(config)
     try:
         try:
             sftp.connect()
         except Exception as err:
-<<<<<<< HEAD
-            message = _error_text(err)
-            for send in sends:
-                fail(send, message)
-=======
             for send in sends:
                 fail(send, err)
->>>>>>> feature/migrate-types-to-fastapi
             return list(sends)
 
         failed: list[SftpSend] = []
@@ -104,22 +87,14 @@ def _attempt_round(
             try:
                 # Si el XML no existe (no se generó o se borró), se genera de nuevo.
                 if not send.local_path or not os.path.isfile(send.local_path):
-<<<<<<< HEAD
-                    local_path = build_event_xml(send, scac, config.root_folder)
-=======
                     local_path = build_event_xml(
                         send, scac, xml_folder.prepare(config.root_folder)
                     )
->>>>>>> feature/migrate-types-to-fastapi
                     repo.save_generated_xml(send, local_path, os.path.basename(local_path))
                 sftp.upload_file(send.local_path)
                 repo.mark_sent(send)
             except Exception as err:
-<<<<<<< HEAD
-                fail(send, _error_text(err))
-=======
                 fail(send, err)
->>>>>>> feature/migrate-types-to-fastapi
                 failed.append(send)
         return failed
     finally:
@@ -133,14 +108,6 @@ def send_with_retries(
     scac: str,
     delays: tuple[int, ...] = RETRY_DELAYS,
     sleep: Callable[[float], None] = time.sleep,
-<<<<<<< HEAD
-) -> list[SftpSend]:
-    """Hasta MAX_ATTEMPTS intentos con espera entre rondas. Devuelve los que quedaron fallidos."""
-    repo = Sftp_Send_Repository(db)
-    remaining = list(sends)
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        remaining = _attempt_round(repo, config, remaining, scac, final=attempt == MAX_ATTEMPTS)
-=======
     errors: dict[int, Exception] | None = None,
 ) -> list[SftpSend]:
     """Hasta MAX_ATTEMPTS intentos con espera entre rondas. Devuelve los que quedaron fallidos.
@@ -151,7 +118,6 @@ def send_with_retries(
     remaining = list(sends)
     for attempt in range(1, MAX_ATTEMPTS + 1):
         remaining = _attempt_round(repo, config, remaining, scac, final=attempt == MAX_ATTEMPTS, errors=errors)
->>>>>>> feature/migrate-types-to-fastapi
         if not remaining:
             break
         logger.warning(

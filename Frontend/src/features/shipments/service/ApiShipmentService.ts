@@ -10,10 +10,7 @@ import {
   TShipmentUpdate,
   TShipmentUpdateResponse,
 } from "../hooks/useShipments";
-<<<<<<< HEAD
-=======
 import { TShipmentHistoryFilters } from "../types/Shipment";
->>>>>>> feature/migrate-types-to-fastapi
 
 // api.d.ts solo aporta tipos (no existen en runtime). El Record obliga a listar
 // exactamente los service_type generados: si el backend agrega uno y se corre
@@ -64,8 +61,6 @@ export class ApiShipmentService extends BaseCrudApiService<
     }
   }
 
-<<<<<<< HEAD
-=======
   // Backend: GET /shipment/history (los filtros vacíos no se envían).
   async getHistory(
     filters: TShipmentHistoryFilters,
@@ -98,7 +93,6 @@ export class ApiShipmentService extends BaseCrudApiService<
     }
   }
 
->>>>>>> feature/migrate-types-to-fastapi
   // Backend: PUT /shipment/{id}/update
   override async update(
     id: number,
@@ -121,19 +115,6 @@ export class ApiShipmentService extends BaseCrudApiService<
     }
   }
 
-<<<<<<< HEAD
-  // Backend: PATCH /shipment/{id}/delete
-  async delete(id: number): Promise<TShipmentResponse> {
-    try {
-      const response = await this.api.patch<TShipmentResponse>(
-        `/${this.resourcePath}/${id}/delete`,
-      );
-      return response.data;
-    } catch (err) {
-      throw new Error(getErrorMessage(err, "No se pudo eliminar el embarque"));
-    }
-  }
-=======
   // Backend: PATCH /shipment/{id}/delete. Cancela (no borra) y exige el motivo.
   async cancel(id: number, reason: string): Promise<void> {
     try {
@@ -147,5 +128,4 @@ export class ApiShipmentService extends BaseCrudApiService<
   override async delete(): Promise<TShipmentResponse> {
     throw new Error("Usa cancel(id, motivo) para cancelar un embarque");
   }
->>>>>>> feature/migrate-types-to-fastapi
 }

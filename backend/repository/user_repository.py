@@ -1,14 +1,7 @@
-<<<<<<< HEAD
-from sqlalchemy import and_, exists, func, select
-from sqlalchemy.orm import Session
-
-from model.db_model import User
-=======
 from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from model.db_model import Employee, User
->>>>>>> feature/migrate-types-to-fastapi
 from repository.base_repository import BaseRepository
 
 
@@ -33,8 +26,6 @@ class UserRepository(BaseRepository[User]):
     def count_users(self) -> int:
         return self._db.scalar(select(func.count()).select_from(User)) or 0
 
-<<<<<<< HEAD
-=======
     def count_admins(self) -> int:
         """Administradores que todavía pueden entrar (empleado activo)."""
         stmt = (
@@ -58,7 +49,6 @@ class UserRepository(BaseRepository[User]):
         )
         return self._db.scalar(stmt) or 0
 
->>>>>>> feature/migrate-types-to-fastapi
     def get_all_users(self) -> list[User]:
         return self._db.query(User).all()
 

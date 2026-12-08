@@ -34,9 +34,6 @@ class ClienteService:
             )
         return client
 
-<<<<<<< HEAD
-    def create_client(self, data: ClientRequest) -> Client:
-=======
     def _validate_name(self, name: str, client_id: int | None = None) -> None:
         if not (other := self._db.find_by_name(name, exclude_id=client_id)):
             return
@@ -47,7 +44,6 @@ class ClienteService:
 
     def create_client(self, data: ClientRequest) -> Client:
         self._validate_name(data.name)
->>>>>>> feature/migrate-types-to-fastapi
         new_client = self._db.create_new_client(data)
 
         emails_to_add = data.email if data.email else []
@@ -64,10 +60,7 @@ class ClienteService:
                 detail="Client not found",
             )
 
-<<<<<<< HEAD
-=======
         self._validate_name(data.name, client_id)
->>>>>>> feature/migrate-types-to-fastapi
         client.name = data.name
         client.phonenumber = data.phonenumber
         if data.email:

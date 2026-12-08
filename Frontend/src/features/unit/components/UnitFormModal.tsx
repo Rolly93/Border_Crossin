@@ -1,14 +1,8 @@
 import { useEffect, useState } from "react";
-<<<<<<< HEAD
-import { Modal, Select, Stack, TextInput, Group } from "@mantine/core";
-import { useForm } from "@mantine/form";
-import { AtomButton } from "@/components/atoms/AtomButton";
-=======
 import { Alert, Modal, Select, Stack, TextInput, Group } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { ApiError, getErrorMessage } from "@/components/utils/errorMessage";
->>>>>>> feature/migrate-types-to-fastapi
 import { UNIT_STATE_OPTIONS, UNIT_TYPE } from "../type/unit.interface";
 import { TUnitRequest, TUnitRespose, TUnitStateOptions, TUnitType } from "../hook/useUnits";
 
@@ -16,12 +10,8 @@ interface UnitFormModalProps {
   opened: boolean;
   unit: TUnitRespose | null; // null = alta
   onClose: () => void;
-<<<<<<< HEAD
-  onSubmit: (input: TUnitRequest) => Promise<boolean>;
-=======
   /** Debe rechazar (throw) si el backend falla, para que el formulario muestre el error. */
   onSubmit: (input: TUnitRequest) => Promise<void>;
->>>>>>> feature/migrate-types-to-fastapi
 }
 
 interface UnitFormValues {
@@ -34,10 +24,7 @@ interface UnitFormValues {
 
 export function UnitFormModal({ opened, unit, onClose, onSubmit }: UnitFormModalProps) {
   const [submitting, setSubmitting] = useState(false);
-<<<<<<< HEAD
-=======
   const [submitError, setSubmitError] = useState<string | null>(null);
->>>>>>> feature/migrate-types-to-fastapi
   const form = useForm<UnitFormValues>({
     initialValues: { plates: "", unitNumber: "", state: "ACTIVA", tag: "", typeUnit: 'trailer_53ft' },
     validate: {
@@ -57,36 +44,17 @@ export function UnitFormModal({ opened, unit, onClose, onSubmit }: UnitFormModal
       plates: unit?.plates ?? "",
       unitNumber: unit?.unitNumber ?? "",
       state: unit?.status ?? "ACTIVA",
-<<<<<<< HEAD
-      typeUnit: unit?.typeUnit,
-      tag: unit?.tag ?? "",
-    });
-    form.resetDirty();
-=======
       typeUnit: unit?.typeUnit ?? UNIT_TYPE[0].value,
       tag: unit?.tag ?? "",
     });
     form.resetDirty();
     form.clearErrors();
     setSubmitError(null);
->>>>>>> feature/migrate-types-to-fastapi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, unit]);
 
   const handleSubmit = async (values: UnitFormValues) => {
     setSubmitting(true);
-<<<<<<< HEAD
-    const ok = await onSubmit({
-      plates: values.plates.trim(),
-      unitNumber: values.unitNumber.trim(),
-      state: values.state,
-      typeUnit: values.typeUnit,
-      tag: values.tag.trim() || "",
-    });
-    setSubmitting(false);
-    if (ok) {
-      onClose();
-=======
     setSubmitError(null);
     try {
       await onSubmit({
@@ -106,7 +74,6 @@ export function UnitFormModal({ opened, unit, onClose, onSubmit }: UnitFormModal
       }
     } finally {
       setSubmitting(false);
->>>>>>> feature/migrate-types-to-fastapi
     }
   };
 
@@ -114,14 +81,11 @@ export function UnitFormModal({ opened, unit, onClose, onSubmit }: UnitFormModal
     <Modal opened={opened} onClose={onClose} title={unit ? "Editar unidad" : "Nueva unidad"} centered>
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <Stack gap="sm">
-<<<<<<< HEAD
-=======
           {submitError && (
             <Alert color="red" withCloseButton onClose={() => setSubmitError(null)}>
               {submitError}
             </Alert>
           )}
->>>>>>> feature/migrate-types-to-fastapi
           <Group grow>
 
             <TextInput label="Número de unidad" required {...form.getInputProps("unitNumber")} />

@@ -4,8 +4,6 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-<<<<<<< HEAD
-=======
 class UserLimitReached(Exception):
     """La Lambda rechazó el número de usuarios activos: pasa del límite contratado."""
 
@@ -53,7 +51,6 @@ def _blocked(response: httpx.Response) -> ServiceBlocked | None:
     return ServiceBlocked(code, str(body.get("error", "")))
 
 
->>>>>>> feature/migrate-types-to-fastapi
 class AssignationLambdaClient:
     def __init__(self, endpoint_url: str, api_key: str, timeout: float = 10.0):
         self.endpoint_url = endpoint_url
@@ -65,15 +62,6 @@ class AssignationLambdaClient:
             "Sending email notification to %d recipients",
             len(to),
         )
-<<<<<<< HEAD
-        self._post({"to": to, "subject": subject, "html": html})
-
-    def send_whatsapp(self, params: list[str]) -> None:
-        """Alerta a soporte. El destinatario y el token de Meta viven en la Lambda."""
-        self._post({"channel": "whatsapp", "params": params})
-
-    def _post(self, payload: dict) -> None:
-=======
         self._checked(self._post({"to": to, "subject": subject, "html": html}))
 
     def send_support_email(self, subject: str, html: str) -> None:
@@ -107,15 +95,9 @@ class AssignationLambdaClient:
         return response
 
     def _post(self, payload: dict[str, object]) -> httpx.Response:
->>>>>>> feature/migrate-types-to-fastapi
         headers = {
             "x-api-key": self.api_key,
             "Content-Type": "application/json",
         }
         with httpx.Client(timeout=self.timeout) as client:
-<<<<<<< HEAD
-            response = client.post(self.endpoint_url, json=payload, headers=headers)
-            response.raise_for_status()
-=======
             return client.post(self.endpoint_url, json=payload, headers=headers)
->>>>>>> feature/migrate-types-to-fastapi

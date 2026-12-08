@@ -4,10 +4,7 @@ from sqlalchemy.orm import Session
 from model.db_model import DriverDetails, Employee, UnitAssignment, UnitTruck
 from repository.base_repository import BaseRepository
 from schema.cargo_schema import CargoTypeEnum
-<<<<<<< HEAD
-=======
 from utility.encryption import blind_index
->>>>>>> feature/migrate-types-to-fastapi
 
 
 class DriverRepository(BaseRepository[DriverDetails]):
@@ -21,25 +18,17 @@ class DriverRepository(BaseRepository[DriverDetails]):
     def find_by_license_number(self, license_number: str) -> DriverDetails | None:
         return (
             self._db.query(DriverDetails)
-<<<<<<< HEAD
-            .filter(DriverDetails.license_number == license_number)
-=======
             .filter(
                 DriverDetails.license_number_hash
                 == blind_index("license_number", license_number)
             )
->>>>>>> feature/migrate-types-to-fastapi
             .first()
         )
 
     def find_by_gafet_id(self, gafet_id: str) -> DriverDetails | None:
         return (
             self._db.query(DriverDetails)
-<<<<<<< HEAD
-            .filter(DriverDetails.gafet_id == gafet_id)
-=======
             .filter(DriverDetails.gafet_id_hash == blind_index("gafet_id", gafet_id))
->>>>>>> feature/migrate-types-to-fastapi
             .first()
         )
 

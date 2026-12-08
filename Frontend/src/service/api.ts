@@ -5,10 +5,7 @@ import axios, {
   AxiosError,
   InternalAxiosRequestConfig,
 } from "axios";
-<<<<<<< HEAD
-=======
 import { CLIENT_KEY, decryptDeep, encryptBody, encryptsFields } from "./fieldCrypto";
->>>>>>> feature/migrate-types-to-fastapi
 
 export const getBaseUrl = () => import.meta.env.VITE_API_URL || "";
 
@@ -18,12 +15,6 @@ const apiClient = axios.create({
   timeout: 15000, // 15 second timeout
 });
 
-<<<<<<< HEAD
-let isHandling401 = false;
-
-apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-=======
 async function fetchServerKey(): Promise<string> {
   const { data } = await axios.get<{ key: string }>("/system/public-key", {
     baseURL: getBaseUrl(),
@@ -41,7 +32,6 @@ apiClient.interceptors.request.use(
       config.data = await encryptBody(config.data, fetchServerKey);
     }
 
->>>>>>> feature/migrate-types-to-fastapi
     const token = localStorage.getItem("jwt_token") ||
       localStorage.getItem("bootstrap_token") ||
       localStorage.getItem("token");
@@ -63,14 +53,10 @@ apiClient.interceptors.request.use(
 );
 
 apiClient.interceptors.response.use(
-<<<<<<< HEAD
-  (response) => response,
-=======
   (response) => {
     response.data = decryptDeep(response.data);
     return response;
   },
->>>>>>> feature/migrate-types-to-fastapi
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean;

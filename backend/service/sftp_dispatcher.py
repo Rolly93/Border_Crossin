@@ -12,11 +12,7 @@ from datetime import timedelta
 from fastapi.concurrency import run_in_threadpool
 
 from database import SessionLocal
-<<<<<<< HEAD
-from exeption.sftp_exception import SftpConfigUnreadable
-=======
 from exeption.sftp_exception import SftpConfigUnreadable, SftpFolderError
->>>>>>> feature/migrate-types-to-fastapi
 from model.db_model import SftpSend
 from repository.sftp_repository import SftpRepository
 from repository.sftp_send_repository import Sftp_Send_Repository
@@ -24,10 +20,7 @@ from repository.system_config_repository import SystemConfigRepository
 from service import alerting
 from service.notification_manager import manager
 from service.sftp_sender import MAX_ATTEMPTS, send_with_retries
-<<<<<<< HEAD
-=======
 from service.xml_factory import sends_xml
->>>>>>> feature/migrate-types-to-fastapi
 
 logger = logging.getLogger(__name__)
 
@@ -50,15 +43,12 @@ def _process_sync(send_ids: list[int]) -> list[dict]:
             send_repo.mark_failed_bulk(sends, "Sin SCAC configurado en el sistema")
             return _results(sends)
 
-<<<<<<< HEAD
-=======
         # Registrados antes de dejar de enviar XML de esa operación.
         skipped = [s for s in sends if not sends_xml(s.shipment_event.trip.type_operation)]
         if skipped:
             send_repo.mark_failed_bulk(skipped, "No se envía XML para esta operación")
             sends = [s for s in sends if s not in skipped]
 
->>>>>>> feature/migrate-types-to-fastapi
         by_config: dict[int, list[SftpSend]] = defaultdict(list)
         for send in sends:
             by_config[send.sent_to].append(send)
@@ -75,15 +65,10 @@ def _process_sync(send_ids: list[int]) -> list[dict]:
                 alerting.report("sftp_config_unreadable", str(err), location=f"sftp_config:{config_id}")
                 continue
 
-<<<<<<< HEAD
-            failed = send_with_retries(db, connection, group, scac)
-            if failed:
-=======
             errors: dict[int, Exception] = {}
             failed = send_with_retries(db, connection, group, scac, errors=errors)
             # Una carpeta mal configurada la corrige el usuario (se ve en Envíos XML).
             if any(not isinstance(errors.get(s.id), SftpFolderError) for s in failed):
->>>>>>> feature/migrate-types-to-fastapi
                 client_name = row.client.name if row.client else f"cliente {row.client_id}"
                 alerting.report(
                     "sftp_send_failed",

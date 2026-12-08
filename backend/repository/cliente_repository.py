@@ -1,11 +1,7 @@
 from enum import StrEnum
 
 from fastapi import HTTPException
-<<<<<<< HEAD
-from sqlalchemy import select
-=======
 from sqlalchemy import func, select
->>>>>>> feature/migrate-types-to-fastapi
 from sqlalchemy.orm import Session, selectinload
 
 from model.db_model import Client, SftpService
@@ -43,15 +39,12 @@ class ClienteRepository(BaseRepository[Client]):
             for row in results
         ]
 
-<<<<<<< HEAD
-=======
     def find_by_name(self, name: str, exclude_id: int | None = None) -> Client | None:
         stmt = select(Client).where(func.lower(Client.name) == name.strip().lower())
         if exclude_id is not None:
             stmt = stmt.where(Client.id != exclude_id)
         return self._db.scalars(stmt.limit(1)).first()
 
->>>>>>> feature/migrate-types-to-fastapi
     def toggle_client_status(self, id: int, status: bool):
         self._db.query(Client).where(Client.id == id).update(
             {"still_active": status}, synchronize_session=False

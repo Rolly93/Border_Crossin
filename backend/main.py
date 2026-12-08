@@ -2,13 +2,6 @@ import asyncio
 import os
 import time
 from contextlib import asynccontextmanager
-<<<<<<< HEAD
-
-from fastapi import FastAPI, Request
-from fastapi.exception_handlers import http_exception_handler
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-=======
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Request
@@ -16,7 +9,6 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
->>>>>>> feature/migrate-types-to-fastapi
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -41,9 +33,6 @@ from routes.user import router as user_router
 from service import alerting
 from service.logging_config import get_logger, setup_logging
 from service.sftp_dispatcher import find_pending_to_resume, process_sends
-<<<<<<< HEAD
-from utility.schema_upgrade import upgrade_sftp_schema, upgrade_unit_schema
-=======
 from utility.db_errors import duplicate_message
 from utility.field_crypto import use_client_key
 from utility.schema_upgrade import (
@@ -52,7 +41,6 @@ from utility.schema_upgrade import (
     upgrade_shipment_schema,
     upgrade_unit_schema,
 )
->>>>>>> feature/migrate-types-to-fastapi
 
 # Configure structured logging early
 log_level = os.getenv("LOG_LEVEL", "INFO")
@@ -62,22 +50,16 @@ logger = get_logger(__name__)
 
 Base.metadata.create_all(bind=engine)
 upgrade_unit_schema(engine)
-<<<<<<< HEAD
-=======
 upgrade_shipment_schema(engine)
 # Antes que SFTP: con una FERNET_KEY equivocada se detiene aquí, sin cambiar nada.
 encrypt_personal_data(engine)
->>>>>>> feature/migrate-types-to-fastapi
 upgrade_sftp_schema(engine)
 
 # Rate limiter
 limiter = Limiter(key_func=get_remote_address, default_limits=["1000/minute"])
 
-<<<<<<< HEAD
-=======
 FRONTEND_URL = os.getenv("FRONTEND_URL", "").strip().strip("\"'").rstrip("/")
 
->>>>>>> feature/migrate-types-to-fastapi
 _background_tasks: set[asyncio.Task] = set()
 
 
@@ -94,11 +76,7 @@ async def lifespan(_: FastAPI):
 
 # La documentación de la API no se publica en producción.
 _docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if environment.is_production() else {}
-<<<<<<< HEAD
-app = FastAPI(lifespan=lifespan, **_docs)
-=======
 app = FastAPI(lifespan=lifespan, dependencies=[Depends(use_client_key)], **_docs)
->>>>>>> feature/migrate-types-to-fastapi
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -135,15 +113,12 @@ async def log_requests(request: Request, call_next):
         return response
     except Exception as e:
         process_time = time.time() - start_time
-<<<<<<< HEAD
-=======
         # Dato repetido: error del usuario. No se registra ni se alerta a soporte.
         if request.method != "GET" and (message := duplicate_message(e)):
             logger.info(
                 "duplicate_rejected", method=request.method, path=request.url.path
             )
             return JSONResponse(status_code=409, content={"detail": message})
->>>>>>> feature/migrate-types-to-fastapi
         logger.error(
             "request_failed",
             method=request.method,
@@ -170,10 +145,6 @@ async def log_requests(request: Request, call_next):
         )
 
 
-<<<<<<< HEAD
-@app.exception_handler(StarletteHTTPException)
-async def report_server_http_errors(request: Request, exc: StarletteHTTPException):
-=======
 @app.exception_handler(RequestValidationError)
 async def hide_rejected_values(_: Request, exc: RequestValidationError):
     # Sin "input": devolvería contraseñas y datos ya descifrados.
@@ -198,7 +169,6 @@ async def report_server_http_errors(request: Request, exc: StarletteHTTPExceptio
         query = f"?{request.url.query}" if request.url.query else ""
         path = quote("/" + request.url.path.lstrip("/"))
         return RedirectResponse(f"{FRONTEND_URL}{path}{query}", status_code=302)
->>>>>>> feature/migrate-types-to-fastapi
     # Solo errores del servidor (>= 500); los 4xx son del usuario y no se alertan.
     if exc.status_code >= 500:
         alerting.report(
@@ -216,11 +186,7 @@ app.add_middleware(
     allow_origins=environment.cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
-<<<<<<< HEAD
-    allow_headers=["Content-Type", "Authorization"],
-=======
     allow_headers=["Content-Type", "Authorization", "X-Client-Key"],
->>>>>>> feature/migrate-types-to-fastapi
 )
 
 app.include_router(user_router)

@@ -357,9 +357,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-<<<<<<< HEAD
-.vscode/
-=======
 .vscode/
 
 *.opencode/
@@ -385,4 +382,3 @@ ca/
 *.pfx
 # Configuración local de aws/tools/admin.py (salidas de sam deploy)
 aws/tools/admin.json
->>>>>>> feature/migrate-types-to-fastapi

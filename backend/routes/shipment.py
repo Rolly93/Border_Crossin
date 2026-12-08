@@ -1,29 +1,19 @@
-<<<<<<< HEAD
-from fastapi import APIRouter, BackgroundTasks, status
-=======
 from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Query, status
->>>>>>> feature/migrate-types-to-fastapi
 
 from deps.auth import CurrentUser, get_user_id
 from deps.service import ShipmentSvc
 from schema.shipment_shcema import (
-<<<<<<< HEAD
-=======
     CancelShipmentRequest,
     HistorySortField,
     HistoryStatus,
->>>>>>> feature/migrate-types-to-fastapi
     PaginatedShipmentResponse,
     ServiceTypeUnionRequest,
     ServiceTypeUnionRequestUpdate,
     ShipmentUpdateResponse,
-<<<<<<< HEAD
-=======
     SortDirection,
     TypeOperation,
->>>>>>> feature/migrate-types-to-fastapi
     UpdateShipment,
 )
 from service.sftp_dispatcher import process_sends
@@ -44,8 +34,6 @@ async def shipment_dashboard(
     return service.get_all_shipments(page=page, limit=limit)
 
 
-<<<<<<< HEAD
-=======
 @router.get("/history", response_model=PaginatedShipmentResponse)
 async def shipment_history(
     service: ShipmentSvc,
@@ -80,7 +68,6 @@ async def shipment_history(
     )
 
 
->>>>>>> feature/migrate-types-to-fastapi
 @router.post(
     "/create",
     status_code=status.HTTP_201_CREATED,
@@ -121,16 +108,9 @@ async def update_trip(
 @router.patch("/{id}/delete", status_code=status.HTTP_202_ACCEPTED)
 async def delete_shipment(
     id: int,
-<<<<<<< HEAD
-    current_user: CurrentUser,
-    service: ShipmentSvc,
-):
-    service.delete_shipmnet(id, int(current_user.sub))
-=======
     body: CancelShipmentRequest,
     current_user: CurrentUser,
     service: ShipmentSvc,
 ):
     """Cancela el embarque (no lo borra); el motivo es obligatorio."""
     service.delete_shipmnet(id, get_user_id(current_user), body.reason)
->>>>>>> feature/migrate-types-to-fastapi

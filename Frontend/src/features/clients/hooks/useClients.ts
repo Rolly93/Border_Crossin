@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { clientService } from "../service/clientService";
 import { usePaginatedList } from "@/components/hook/usePaginaterList";
-<<<<<<< HEAD
-=======
 import { getErrorMessage } from "@/components/utils/errorMessage";
->>>>>>> feature/migrate-types-to-fastapi
 import { components } from "@/types/api";
 
 export type TClientOption = components["schemas"]["ClientOptionResponse"];
@@ -76,15 +73,9 @@ export function useClients() {
     try {
       const data = await clientService.getMetrics();
       setMetrics(data);
-<<<<<<< HEAD
-    } catch (error: any) {
-      setError(`Error al cargar datos ${error.message}`);
-      throw error;
-=======
     } catch (err) {
       // No se relanza: lo guardado ya se guardó, solo falló recargar.
       setError(getErrorMessage(err, "No se pudieron cargar las métricas"));
->>>>>>> feature/migrate-types-to-fastapi
     }
   }, [setError]);
 
@@ -95,23 +86,11 @@ export function useClients() {
   const addClient = async (
     newClientData: TClientRequest,
   ): Promise<TClientResponse> => {
-<<<<<<< HEAD
-    try {
-      const createClient = await clientService.insert(newClientData);
-      await fetchPage(1);
-      await fetchClientsMetrics();
-      return createClient;
-    } catch (error: any) {
-      setError(error.message);
-      throw error;
-    }
-=======
     // El error sube al formulario; `error` es solo de la lista.
     const createClient = await clientService.insert(newClientData);
     await fetchPage(1);
     await fetchClientsMetrics();
     return createClient;
->>>>>>> feature/migrate-types-to-fastapi
   };
 
 
@@ -125,14 +104,8 @@ export function useClients() {
       await fetchPage(1);
       await fetchClientsMetrics();
       return clientDelete;
-<<<<<<< HEAD
-    } catch (error: any) {
-      setError(error.message);
-      throw error;
-=======
     } catch (err) {
       setError(getErrorMessage(err, "No se pudo eliminar el cliente"));
->>>>>>> feature/migrate-types-to-fastapi
     }
   };
 
@@ -142,14 +115,8 @@ export function useClients() {
       await fetchPage(1);
       await fetchClientsMetrics();
       return clientDelete;
-<<<<<<< HEAD
-    } catch (error: any) {
-      setError(error.message);
-      throw error;
-=======
     } catch (err) {
       setError(getErrorMessage(err, "No se pudo reactivar el cliente"));
->>>>>>> feature/migrate-types-to-fastapi
     }
   };
 
@@ -160,10 +127,7 @@ export function useClients() {
     hasMore,
     fetchNextPage,
     fetchPage,
-<<<<<<< HEAD
-=======
     fetchClientsMetrics,
->>>>>>> feature/migrate-types-to-fastapi
     addClient,
     updateClient,
     deleteCliente,

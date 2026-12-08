@@ -5,10 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { AuthenticationService } from "../service/LoginService";
 import { components } from "@/types/api";
-<<<<<<< HEAD
-=======
 import { getErrorMessage } from "@/components/utils/errorMessage";
->>>>>>> feature/migrate-types-to-fastapi
 
 export type TLoginRequest = components["schemas"]["LoginRequest"];
 export type TLoginResponse = components["schemas"]["LoginResponse"];
@@ -33,15 +30,8 @@ export function useLoginForm() {
       login(data.access_token);
       navigate("/");
       return data;
-<<<<<<< HEAD
-    } catch (err: any) {
-      const errorMessage = err.message || "Invalid email or password";
-
-      setError(errorMessage);
-=======
     } catch (err) {
       setError(getErrorMessage(err, "Usuario o contraseña incorrectos"));
->>>>>>> feature/migrate-types-to-fastapi
     } finally {
       setLoading(false);
     }

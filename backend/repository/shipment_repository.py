@@ -1,20 +1,3 @@
-<<<<<<< HEAD
-from datetime import UTC, datetime, time
-
-from fastapi import HTTPException, status
-from sqlalchemy import and_, exists, or_, select
-from sqlalchemy.orm import Session
-
-from model.db_model import Consolidate, ShipmentAssign, ShipmentEventModel, Trailer
-from repository.base_repository import BaseRepository
-from schema.shipment_shcema import (
-    EventCategory,
-    ServiceType,
-    ServiceTypeUnionRequestUpdate,
-    ShipmentCreateRequest,
-)
-
-=======
 from datetime import UTC, date, datetime, time, timedelta
 
 from fastapi import HTTPException, status
@@ -126,17 +109,13 @@ def _history_search(word: str):
         ),
     )
 
->>>>>>> feature/migrate-types-to-fastapi
 _EDITABLE_FIELDS = {
     "tracking_number",
     "customer_tracking",
     "type_operation",
     "origen",
     "destination",
-<<<<<<< HEAD
-=======
     "cfdi_uuid",
->>>>>>> feature/migrate-types-to-fastapi
 }
 _TRAILER_FIELDS = {"trailer_number", "plates", "state", "seal"}
 
@@ -155,12 +134,6 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
             .first()
         )
 
-<<<<<<< HEAD
-    def delete_shipment(
-        self, shipment_to_inactive: ShipmentAssign, who_deleted: int
-    ) -> str | None:
-        shipment_to_inactive.is_active = False
-=======
     def get_active_by_cfdi(
         self, cfdi_uuid: str, exclude_id: int | None = None
     ) -> ShipmentAssign | None:
@@ -178,7 +151,6 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
         shipment_to_inactive.is_active = False
         shipment_to_inactive.cancel_reason = reason
         shipment_to_inactive.canceled_at = datetime.now(tz=UTC)
->>>>>>> feature/migrate-types-to-fastapi
 
         for event in shipment_to_inactive.events:
             event.is_active = False
@@ -216,10 +188,7 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
             unit_truck_id=int(data.truck),
             origen=data.origen,
             destination=data.destination,
-<<<<<<< HEAD
-=======
             cfdi_uuid=data.cfdi_uuid,
->>>>>>> feature/migrate-types-to-fastapi
             is_active=True,
             trailer_id=new_trailer.id if new_trailer else None,
             consolidate_guide=consolidates_list,
@@ -330,46 +299,6 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
 
     def get_shipments_history(
         self,
-<<<<<<< HEAD
-        date_from: datetime | None = None,
-        date_to: datetime | None = None,
-        client_name: int | None = None,
-        driver_name: str | None = None,
-        only_delivered: bool | None = None,
-        delivered_event_type: str = EventCategory.DELIVERY.value,
-        page: int = 1,
-        limit: int = 20,
-    ) -> tuple[list[ShipmentAssign], int]:
-        query = self._db.query(ShipmentAssign)
-
-        if date_from is not None:
-            query = query.filter(ShipmentAssign.assigned_day >= date_from)
-        if date_to is not None:
-            query = query.filter(ShipmentAssign.assigned_day <= date_to)
-        if client_name is not None:
-            query = query.filter(ShipmentAssign.client_id == client_name)
-        if driver_name is not None:
-            query = query.filter(ShipmentAssign.driver_id == driver_name)
-
-        if only_delivered is not None:
-            has_delivered = exists(
-                select(ShipmentEventModel.id).where(
-                    and_(
-                        ShipmentEventModel.trip_assigned_id == ShipmentAssign.id,
-                        ShipmentEventModel.is_active.is_(True),
-                        ShipmentEventModel.category == delivered_event_type,
-                    )
-                )
-            )
-            query = query.filter(has_delivered if only_delivered else ~has_delivered)
-
-        total = query.count()
-        shipments = (
-            query.order_by(ShipmentAssign.assigned_day.desc(), ShipmentAssign.id.desc())
-            .offset((page - 1) * limit)
-            .limit(limit)
-            .all()
-=======
         status: HistoryStatus = HistoryStatus.DELIVERED,
         date_from: date | None = None,
         date_to: date | None = None,
@@ -441,7 +370,6 @@ class ShipmentRepository(BaseRepository[ShipmentAssign]):
 
         shipments = (
             query.order_by(*order).offset((page - 1) * limit).limit(limit).all()
->>>>>>> feature/migrate-types-to-fastapi
         )
 
         return shipments, total

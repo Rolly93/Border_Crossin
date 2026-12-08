@@ -2,11 +2,6 @@ from datetime import date
 from enum import StrEnum
 from typing import Annotated, Literal
 
-<<<<<<< HEAD
-from pydantic import BaseModel, EmailStr, Field
-
-from schema.cargo_schema import CargoTypeEnum
-=======
 from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 from schema.cargo_schema import CargoTypeEnum
@@ -20,7 +15,6 @@ GafetId = Annotated[
 LicenseNumber = Annotated[
     SensitiveIn, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)
 ]
->>>>>>> feature/migrate-types-to-fastapi
 
 
 class EmployeeBase(BaseModel):
@@ -31,11 +25,7 @@ class EmployeeBaseRequest(BaseModel):
     firstName: str
     lastName: str
     role: Literal[CargoTypeEnum.OPERADOR, CargoTypeEnum.CSR]
-<<<<<<< HEAD
-    rfc: str
-=======
     rfc: SensitiveIn
->>>>>>> feature/migrate-types-to-fastapi
     # El formulario de alta no captura estos dos: por defecto, alta hoy y activo.
     hireDate: date = Field(default_factory=date.today)
     stillEmployee: bool = True
@@ -44,10 +34,7 @@ class EmployeeBaseRequest(BaseModel):
 
 class EmployeeBaseResponse(EmployeeBaseRequest):
     id: int
-<<<<<<< HEAD
-=======
     rfc: SensitiveOut
->>>>>>> feature/migrate-types-to-fastapi
     hireDate: date
 
 
@@ -60,10 +47,7 @@ class BoosttrapAdmin(BaseModel):
 
 class EmployeeRequestDash(EmployeeBaseRequest):
     id: int
-<<<<<<< HEAD
-=======
     rfc: SensitiveOut
->>>>>>> feature/migrate-types-to-fastapi
     status: str
     detail: str
     hireDate: date
@@ -79,11 +63,6 @@ class EmployeeUserRequest(EmployeeBaseRequest):
 
 class EmployeeDriverRequest(EmployeeBaseRequest):
     employeeType: Literal[CargoTypeEnum.OPERADOR] = CargoTypeEnum.OPERADOR
-<<<<<<< HEAD
-    licenseNumber: str
-    licenseExpiration: date
-    gafetId: str
-=======
     licenseNumber: LicenseNumber
     licenseExpiration: date
     gafetId: GafetId
@@ -92,7 +71,6 @@ class EmployeeDriverRequest(EmployeeBaseRequest):
 class EmployeeUserUpdate(EmployeeUserRequest):
     # Vacía = conservar la actual.
     password: str | None = None
->>>>>>> feature/migrate-types-to-fastapi
 
 
 class EmployeeRequest(EmployeeBase):
@@ -142,10 +120,7 @@ class PaginatedEmployeeResponse(BaseModel):
 
 class EmployeeUserResponse(EmployeeUserRequest):
     id: int
-<<<<<<< HEAD
-=======
     rfc: SensitiveOut
->>>>>>> feature/migrate-types-to-fastapi
     # En la respuesta siempre vienen (el default solo aplica al alta).
     hireDate: date
     stillEmployee: bool
@@ -153,13 +128,10 @@ class EmployeeUserResponse(EmployeeUserRequest):
 
 class EmployeeDriverResponse(EmployeeDriverRequest):
     id: int
-<<<<<<< HEAD
-=======
     rfc: SensitiveOut
     licenseNumber: SensitiveOut
     # Registros antiguos pueden no tenerlo (vacío).
     gafetId: SensitiveOut
->>>>>>> feature/migrate-types-to-fastapi
     hireDate: date
     stillEmployee: bool
 
@@ -173,11 +145,8 @@ EmployeeCreateUnion = Annotated[
     EmployeeUserRequest | EmployeeDriverRequest,
     Field(discriminator="employeeType"),
 ]
-<<<<<<< HEAD
-=======
 
 EmployeeUpdateUnion = Annotated[
     EmployeeUserUpdate | EmployeeDriverRequest,
     Field(discriminator="employeeType"),
 ]
->>>>>>> feature/migrate-types-to-fastapi

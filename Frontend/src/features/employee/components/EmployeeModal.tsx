@@ -1,11 +1,7 @@
 import { Alert, Checkbox, Group, Modal, PasswordInput, SegmentedControl, Stack, TextInput } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { AtomButton } from '@/components/atoms/AtomButton';
-<<<<<<< HEAD
-import { useEmployeeForm } from '../hook/useEmployeeForm';
-=======
 import { todayIso, useEmployeeForm } from '../hook/useEmployeeForm';
->>>>>>> feature/migrate-types-to-fastapi
 import { TEmployeeType } from '../hook/useEmployee';
 
 interface EmployeeModalProps {
@@ -42,10 +38,7 @@ export function EmployeeModal({ opened, onClose, employeeForm }: EmployeeModalPr
           <SegmentedControl
             fullWidth
             data={TYPE_OPTIONS}
-<<<<<<< HEAD
-=======
             disabled={isEditing}
->>>>>>> feature/migrate-types-to-fastapi
             {...form.getInputProps('employeeType')}
           />
 
@@ -55,11 +48,7 @@ export function EmployeeModal({ opened, onClose, employeeForm }: EmployeeModalPr
           </Group>
 
           <Group grow>
-<<<<<<< HEAD
-            <DateInput label="Fecha de nacimiento" required maxDate={new Date()}
-=======
             <DateInput label="Fecha de nacimiento" required maxDate={todayIso()}
->>>>>>> feature/migrate-types-to-fastapi
               {...form.getInputProps('dateOfBirth')} />
             <TextInput label="RFC" required style={{ textTransform: 'uppercase' }}
               {...form.getInputProps('rfc')} />
@@ -96,11 +85,7 @@ export function EmployeeModal({ opened, onClose, employeeForm }: EmployeeModalPr
               <TextInput label="Número de licencia" required {...form.getInputProps('licenseNumber')} />
               <DateInput label="Vencimiento de licencia" required
                 {...form.getInputProps('licenseExpiration')} />
-<<<<<<< HEAD
-              <TextInput label="Gafete" {...form.getInputProps('gafetId')} />
-=======
               <TextInput label="Gafete" required maxLength={24} {...form.getInputProps('gafetId')} />
->>>>>>> feature/migrate-types-to-fastapi
             </Group>
           )}
 

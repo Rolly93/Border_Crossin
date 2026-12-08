@@ -142,8 +142,6 @@ def upgrade_unit_schema(engine: Engine) -> None:
         with engine.begin() as conn:
             conn.execute(text(f"CREATE UNIQUE INDEX {UNIT_NUMBER_INDEX} ON unit_truck (unit_number)"))
         logger.info("Esquema: índice %s creado", UNIT_NUMBER_INDEX)
-<<<<<<< HEAD
-=======
 
 
 def upgrade_shipment_schema(engine: Engine) -> None:
@@ -269,4 +267,3 @@ def encrypt_personal_data(engine: Engine) -> None:
                     conn.execute(
                         text(f"CREATE UNIQUE INDEX uq_{table}_{name}_hash ON {table} ({name}_hash)")
                     )
->>>>>>> feature/migrate-types-to-fastapi
