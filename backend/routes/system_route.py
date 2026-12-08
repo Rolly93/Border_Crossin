@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 
@@ -12,6 +12,8 @@ from deps.service import AppErrorSvc, DBSession, SystemConfigService
 from service import service_status, update_service
 from utility.app_error_service import AppErrorOut
 from utility.field_crypto import server_public_key
+from utility.lan_address import qr_svg
+from utility.lan_address import urls as lan_urls
 
 # Health check router (no auth required)
 health_router = APIRouter(tags=["health"])
@@ -51,6 +53,16 @@ def get_public_key() -> dict[str, str]:
 def service_status_view(db: DBSession, current_user: CurrentUser, refresh: bool = False):
     """Licencia de correo/WhatsApp para el aviso de la aplicación. refresh: solo administradores."""
     return service_status.current(db, refresh=refresh and getattr(current_user, "is_admin", False))
+
+
+@router.get("/lan-address")
+def lan_address():
+    """XBorder Desktop: dirección para abrir el sistema desde otro equipo de la misma red."""
+    if not environment.is_desktop():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Solo en XBorder Desktop")
+    found = lan_urls()
+    main = found["ip"] or found["name"]
+    return {**found, "qr": qr_svg(main) if main else None}
 
 
 class UpdateSchedule(BaseModel):

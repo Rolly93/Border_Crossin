@@ -30,6 +30,8 @@ def _dir() -> Path | None:
 
 def _read(name: str) -> dict | None:
     folder = _dir()
+    if folder is None:
+        return None
     try:
         data = json.loads((folder / name).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError, TypeError):
@@ -39,6 +41,8 @@ def _read(name: str) -> dict | None:
 
 def _write(name: str, data: dict) -> None:
     folder = _dir()
+    if folder is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Esta instalación no tiene el agente de actualizaciones")
     temp = folder / f".{name}.tmp"
     temp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     temp.replace(folder / name)  # reemplazo atómico: el agente nunca lee medio archivo

@@ -114,7 +114,7 @@ def upgrade_unit_schema(engine: Engine) -> None:
             conn.execute(text("ALTER TABLE unit_truck ADD COLUMN tag_id VARCHAR(24) NULL"))
             logger.info("Esquema: columna unit_truck.tag_id agregada")
 
-        if "assigned_to" in columns:
+        if "assigned_to" in columns and engine.dialect.name == "mysql":
             # Hacer nullable para permitir crear unidades sin asignar
             conn.execute(text("ALTER TABLE unit_truck MODIFY assigned_to INT NULL"))
             logger.info("Esquema: columna unit_truck.assigned_to ahora nullable")

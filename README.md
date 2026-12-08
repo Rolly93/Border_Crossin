@@ -69,6 +69,7 @@ Company server (Windows + Docker)                         AWS (central)
 | `Frontend/` | React 19 + TypeScript + Vite + Mantine, organized by feature (`src/features/`) |
 | `aws/` | Notifier and admin Lambdas, SAM template, owner's admin tool. See [aws/README.md](aws/README.md) |
 | `deploy/` | Windows scripts to install, update, back up and enable HTTPS. See [deploy/README.md](deploy/README.md) |
+| `desktop/` | XBorder Desktop: launcher (window, tray, LAN, backups, updates) and PyInstaller spec |
 
 ---
 
@@ -133,6 +134,15 @@ Checks: `npm run typecheck`, `npm run lint`, `npm run vitest`, `npm run build`.
   and attaches the installer zip to a draft GitHub release. Installed servers see the new version
   within 6 hours and their admin chooses when to update.
 
+### XBorder Desktop (single .exe)
+
+For small companies, without Docker: `XBorder.exe` runs the whole system with SQLite, opens it in
+its own window (pywebview) and serves the other PCs and phones on the same network at
+`http://<pc-ip>:8765` (shown with a QR code in the app). Closing the window keeps it running in the
+tray. Data lives in `C:\ProgramData\XBorder Desktop`, outside the .exe, with daily backups and
+the same in-app updates (backup first, automatic rollback). Build it with
+`deploy/build-desktop.ps1 -Version x.y.z`; see [deploy/README.md](deploy/README.md).
+
 ### Production
 
 Company servers are installed and updated only through the PowerShell scripts in `deploy/`
@@ -152,6 +162,7 @@ Company servers are installed and updated only through the PowerShell scripts in
 - [x] Docker (test, e2e and production compose files)
 - [x] Licensing per company (DynamoDB) and owner's admin tool (Cognito + MFA)
 - [x] In-app self-update with backup and rollback
+- [x] XBorder Desktop: single .exe with SQLite, desktop window and LAN access
 - [ ] Southbound XML (`TipoOperacion=1`)
 - [x] CI/CD with GitHub Actions (tests on every push, releases to GHCR from a version tag)
 

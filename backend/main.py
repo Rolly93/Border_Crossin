@@ -8,7 +8,8 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -59,6 +60,8 @@ upgrade_sftp_schema(engine)
 limiter = Limiter(key_func=get_remote_address, default_limits=["1000/minute"])
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "").strip().strip("\"'").rstrip("/")
+# XBorder Desktop: el mismo servidor entrega la aplicación (Frontend/dist) y la API.
+FRONTEND_DIST = os.path.realpath(os.getenv("FRONTEND_DIST", "").strip()) if os.getenv("FRONTEND_DIST", "").strip() else ""
 
 _background_tasks: set[asyncio.Task] = set()
 
@@ -155,8 +158,27 @@ async def hide_rejected_values(_: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"detail": detail})
 
 
+def _frontend_file(path: str) -> str | None:
+    """Archivo de Frontend/dist para esa ruta, sin salir de la carpeta."""
+    candidate = os.path.realpath(os.path.join(FRONTEND_DIST, path.lstrip("/")))
+    if candidate.startswith(FRONTEND_DIST + os.sep) and os.path.isfile(candidate):
+        return candidate
+    return None
+
+
 @app.exception_handler(StarletteHTTPException)
 async def report_server_http_errors(request: Request, exc: StarletteHTTPException):
+    # XBorder Desktop: lo que no es de la API es de la aplicación (archivo o index.html).
+    if (
+        exc.status_code == 404
+        and FRONTEND_DIST
+        and request.method in ("GET", "HEAD")
+        and "endpoint" not in request.scope
+    ):
+        if file := _frontend_file(request.url.path):
+            return FileResponse(file)
+        if "text/html" in request.headers.get("accept", ""):
+            return FileResponse(os.path.join(FRONTEND_DIST, "index.html"), headers={"Cache-Control": "no-cache"})
     # Página del frontend abierta en la dirección del backend: se manda al frontend.
     # Siempre a FRONTEND_URL (fija); las llamadas de la API reciben su 404 normal.
     if (
@@ -198,6 +220,10 @@ app.include_router(employee_router)
 app.include_router(sftp_router)
 app.include_router(system_router)
 app.include_router(unit_router)
+
+if FRONTEND_DIST:
+    # Los archivos con hash no cambian nunca: el navegador los guarda.
+    app.mount("/assets", StaticFiles(directory=os.path.join(FRONTEND_DIST, "assets")), name="assets")
 
 if __name__ == "__main__":
     import uvicorn

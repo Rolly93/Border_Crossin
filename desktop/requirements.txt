@@ -1,0 +1,7 @@
+# XBorder Desktop: lo del backend + lo de la ventana, el icono y el empaquetado.
+# pip install -r desktop/requirements.txt -c backend/constraints.txt
+-r ../backend/requirements.txt
+bcrypt
+pystray==0.19.5
+pillow==13.0.0
+pyinstaller==6.22.3

@@ -10,7 +10,7 @@ Prioridad:
 import os
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import sessionmaker
 
@@ -109,6 +109,19 @@ engine = create_engine(
     pool_pre_ping=True,
     connect_args={"check_same_thread": False} if _is_sqlite else {},
 )
+
+if _is_sqlite:
+
+    @event.listens_for(engine, "connect")
+    def _sqlite_pragmas(connection, _record):
+        # Varios usuarios y los envíos en segundo plano escriben a la vez: WAL deja leer
+        # mientras otro escribe y busy_timeout espera en lugar de fallar con "database is locked".
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 print(f"[db] Conectando a: {DATABASE_URL.render_as_string(hide_password=True)}")
 
