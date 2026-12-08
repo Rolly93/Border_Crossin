@@ -3,6 +3,8 @@
 development  tu equipo, sin restricciones (valor por defecto).
 testing      solo simuladores: nunca llama a AWS real ni al SFTP real de un cliente.
 production   no arranca con llaves débiles, SQLite, CORS abierto o simuladores.
+
+XB_DESKTOP=1 (XBorder Desktop, un solo .exe) permite SQLite en producción; lo demás se exige igual.
 """
 
 import base64
@@ -29,6 +31,11 @@ def current() -> str:
 
 def is_production() -> bool:
     return current() == PRODUCTION
+
+
+def is_desktop() -> bool:
+    """XBorder Desktop: el .exe sirve la aplicación y la API en la red local, con SQLite."""
+    return _env("XB_DESKTOP") == "1"
 
 
 def cors_origins() -> list[str]:
@@ -87,7 +94,7 @@ def problems() -> list[str]:
         found.append(f"JWT_SECRET_KEY: falta, es de pruebas o tiene menos de {MIN_JWT_LENGTH} caracteres")
     if not _valid_fernet(_env("FERNET_KEY")):
         found.append("FERNET_KEY: falta, no es válida o es de pruebas")
-    if _uses_sqlite():
+    if _uses_sqlite() and not is_desktop():
         found.append("Base de datos: SQLite no se permite en producción")
     if "*" in cors_origins():
         found.append("CORS_ORIGINS: '*' no se permite en producción")

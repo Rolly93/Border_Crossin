@@ -84,3 +84,35 @@ equipo se daña, los que estén dentro se pierden con él.
 
 **Nunca** borres el volumen `xborder_mysql_data` de Docker ni uses *Clean / Purge data* o *Factory
 reset* en Docker Desktop: ahí están los datos.
+
+## XBorder Desktop (un solo .exe, sin Docker)
+
+Para empresas pequeñas (hasta ~15 usuarios en la misma red). Todo va en `XBorder.exe`: el sistema,
+la base de datos (SQLite) y su propia ventana.
+
+1. Copia `XBorder-x.y.z.exe` a una carpeta fija del equipo que hará de servidor (por ejemplo
+   `C:\XBorder Desktop\XBorder.exe`) y ábrelo. La primera vez Windows pide permiso de administrador
+   para que los demás equipos puedan conectarse (solo redes **privadas**).
+2. Crea el primer administrador en la pantalla de alta inicial.
+3. **Otros equipos y celulares** de la misma red: botón **Conectar otro equipo** (arriba a la derecha)
+   o el ícono junto al reloj. Muestra la dirección (`http://192.168.x.x:8765`) y un código QR.
+   Reserva la IP del equipo en el router para que no cambie; también funciona `http://NOMBRE-PC:8765`.
+4. **Llave de AWS** (correos y alertas): ícono junto al reloj → *Llave de AWS...*
+
+- Cerrar la ventana **no** apaga el sistema: sigue en el ícono junto al reloj para los demás.
+  *Salir* lo detiene para todos. El equipo debe quedar encendido (sin suspender).
+- Si la red de Windows está como **Pública**, los demás no podrán conectarse: cámbiala a Privada.
+- **Datos** en `C:\ProgramData\XBorder Desktop` (base, llaves `settings.env`, XML, respaldos).
+  Reemplazar o actualizar el .exe no los toca. **Nunca** borres esa carpeta ni `settings.env`:
+  sin la llave los datos cifrados no se pueden leer. Copia `backups\` y `settings.env` a otro disco.
+- **Respaldo diario** automático en `backups\` (últimos 30) y uno antes de cada actualización.
+- **Actualizaciones:** igual que en Docker (aviso al administrador: ahora, programar o más tarde).
+  Se descarga el .exe nuevo del release publicado, se comprueba, se respalda la base y se cambia
+  el programa. Si la versión nueva no arranca, regresa sola a la anterior con los datos de antes;
+  el anterior queda como `XBorder.old.exe`.
+- Windows SmartScreen o el antivirus pueden avisar la primera vez (el .exe no está firmado):
+  *Más información → Ejecutar de todas formas*.
+
+Construirlo (en tu equipo): `powershell -ExecutionPolicy Bypass -File deploy\build-desktop.ps1 -Version 1.0.0`
+→ `deploy\dist\XBorder-1.0.0.exe` + `latest.json`. Con GitHub Actions lo hace `release.yml` al subir la
+etiqueta; **publica** el release (no borrador) para que los equipos instalados lo vean.

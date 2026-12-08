@@ -2,6 +2,7 @@
 
 En Docker, XML_ROOT (/data/xml) es la única carpeta que se conserva y en la que el
 programa puede escribir; en Windows se ve como la carpeta `xml` de la instalación.
+En XBorder Desktop, XML_ROOT es una carpeta de Windows (la carpeta xml de sus datos).
 Sin XML_ROOT (desarrollo) se usa la ruta tal cual.
 """
 
@@ -20,6 +21,8 @@ def resolve(folder: str) -> str:
     root = os.getenv("XML_ROOT", "").strip().rstrip("/")
     if not root:
         return folder
+    if _WINDOWS_PATH.search(root):
+        return _resolve_windows(root.rstrip("\\"), folder)
     if _WINDOWS_PATH.search(folder):
         raise SftpFolderError(
             f"La carpeta local '{folder}' es de Windows y el sistema corre en Docker: "
@@ -27,6 +30,18 @@ def resolve(folder: str) -> str:
         )
     path = posixpath.normpath(posixpath.join(root, folder))
     if path != root and not path.startswith(f"{root}/"):
+        raise SftpFolderError(
+            f"La carpeta local '{folder}' debe estar dentro de {root}: "
+            "escribe solo un nombre (ej. expeditors)"
+        )
+    return path
+
+
+def _resolve_windows(root: str, folder: str) -> str:
+    path = os.path.normpath(os.path.join(root, folder))
+    if os.path.normcase(path) != os.path.normcase(root) and not os.path.normcase(path).startswith(
+        os.path.normcase(root) + os.sep
+    ):
         raise SftpFolderError(
             f"La carpeta local '{folder}' debe estar dentro de {root}: "
             "escribe solo un nombre (ej. expeditors)"

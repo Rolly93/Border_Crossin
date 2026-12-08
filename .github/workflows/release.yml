@@ -63,3 +63,36 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" "dist/xborder-$VERSION.zip" \
             --draft --title "XBorder $VERSION" --generate-notes
+
+  desktop:
+    # XBorder Desktop (un solo .exe). Se agrega al mismo release borrador. Al PUBLICAR el release,
+    # los .exe instalados lo ven (releases/latest/download/latest.json) en su próxima revisión.
+    needs: publish
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - name: Construir XBorder.exe
+        shell: pwsh
+        env:
+          HUSKY: "0"
+          ENDPOINT: ${{ vars.ENDPOINT_AWS }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $python = (Get-Command python).Source
+          ./deploy/build-desktop.ps1 -Version $version -Repo $env:GITHUB_REPOSITORY -EndpointAws $env:ENDPOINT -Python $python -Output dist
+      - name: Agregar al release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          gh release upload $env:GITHUB_REF_NAME "dist/XBorder-$version.exe" dist/latest.json --clobber

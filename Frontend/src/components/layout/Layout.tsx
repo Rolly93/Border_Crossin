@@ -10,7 +10,8 @@ import { useScacSetup } from '@/features/system/useScacSetup';
 import { ScacSetupModal } from '../Modal/ScacSetupModal';
 import { ServiceStatusBanner } from '@/features/system/ServiceStatusBanner';
 import { UpdateBanner } from '@/features/system/UpdateBanner';
-import { IconTruck, IconBuilding, IconRoute, IconFileText, IconUsers, IconSettings, IconLogout, IconDashboard, IconHistory } from '@tabler/icons-react';
+import { LanAddressButton } from '@/features/system/LanAddressButton';
+import { IconTruck, IconBuilding, IconRoute, IconFileText, IconUsers, IconLogout, IconDashboard, IconHistory } from '@tabler/icons-react';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: IconDashboard },
@@ -76,6 +77,7 @@ export function Layout() {
             </Text>
           </Group>
           <Group gap="sm">
+            <LanAddressButton />
             <ColorSchemeToggle />
           </Group>
         </Group>
@@ -110,24 +112,7 @@ export function Layout() {
           mt="md"
           style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
         >
-          <Text
-            size="xs"
-            fw={700}
-            tt="uppercase"
-            mb="sm"
-            px="sm"
-            style={sectionLabelStyle}
-          >
-            Sistema
-          </Text>
-          <NavLink
-            component={Link}
-            to="/system"
-            label="Configuración"
-            leftSection={<IconSettings size={16} />}
-            active={location.pathname === '/system'}
-            mb={2}
-          />
+          {/* "Sistema → Configuración" oculto para todos hasta decidir su uso (no tiene página). */}
           <AtomButton
             variant="light"
             color="rose"

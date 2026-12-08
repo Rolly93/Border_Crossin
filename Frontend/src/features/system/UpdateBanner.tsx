@@ -117,10 +117,29 @@ export function UpdateBanner() {
     ["Sábado 08:00", dayjs().day(6).hour(8).minute(0).second(0).add(dayjs().day() === 6 ? 7 : 0, "day")],
   ];
 
+  const unseenResult = data.result && seen !== data.result.finishedAt ? data.result : null;
+  const resultBanner = (result: NonNullable<UpdatesView["result"]>) => {
+    const ok = result.state === "ok";
+    return (
+      <Alert
+        color={ok ? "green" : "red"}
+        withCloseButton
+        onClose={() => {
+          writeStorage(SEEN_KEY, result.finishedAt);
+          setSeen(result.finishedAt);
+        }}
+        title={ok ? `Sistema actualizado a la versión ${result.version}` : `No se completó la actualización a ${result.version}`}>
+        {ok
+          ? "Recarga la página si algo se ve distinto."
+          : `El sistema sigue en la versión ${result.from} con todos sus datos. El detalle está en el registro de actualizaciones del servidor (carpeta updates).`}
+      </Alert>
+    );
+  };
+
   let banner = null;
   if (data.running) {
     banner = (
-      <Alert withCloseButton={false} color="blue" icon={<IconRefresh size={18} />} title={`Actualizando a la versión ${data.running.version}`}>
+      <Alert withCloseButton={false} variant="filled" color="sky.8" icon={<IconRefresh size={18} />} title={`Actualizando a la versión ${data.running.version}`}>
         El sistema puede no responder unos minutos. Los datos se respaldaron antes de empezar.
       </Alert>
     );
@@ -134,27 +153,34 @@ export function UpdateBanner() {
           </Text>
           {isAdmin && (
             <Group gap="xs">
-              <AtomButton size="xs" variant="light" onClick={openSchedule}>Cambiar fecha</AtomButton>
+              <AtomButton size="xs" variant="default" onClick={openSchedule}>Cambiar fecha</AtomButton>
               <AtomButton size="xs" variant="light" color="red" onClick={cancel}>Cancelar</AtomButton>
             </Group>
           )}
         </Group>
       </Alert>
     );
+  } else if (unseenResult && unseenResult.state === "failed") {
+    // Un fallo se muestra antes que el aviso de versión nueva (que sigue disponible).
+    banner = resultBanner(unseenResult);
   } else if (data.available && isAdmin && laterFor !== `${data.available.version}:${dayjs().format("YYYY-MM-DD")}`) {
     banner = (
-      <Alert withCloseButton={false} color="blue" icon={<IconDownload size={18} />} title={`Hay una versión nueva: ${data.available.version}`}>
+      // Fondo sólido con texto blanco: se lee igual en modo claro y oscuro.
+      <Alert withCloseButton={false} variant="filled" color="sky.8" icon={<IconDownload size={18} />} title={`Hay una versión nueva: ${data.available.version}`}>
         <Group justify="space-between" gap="sm">
           <Text size="sm">
             Instalada: {data.current}. Se respalda la base de datos antes y, si algo falla, regresa sola a la
             versión actual.
           </Text>
           <Group gap="xs">
-            <AtomButton size="xs" onClick={() => { setError(null); setModal("now"); }}>Actualizar ahora</AtomButton>
-            <AtomButton size="xs" variant="light" onClick={openSchedule}>Programar</AtomButton>
+            <AtomButton size="xs" variant="white" color="sky.9" onClick={() => { setError(null); setModal("now"); }}>
+              Actualizar ahora
+            </AtomButton>
+            <AtomButton size="xs" variant="outline" color="white" onClick={openSchedule}>Programar</AtomButton>
             <AtomButton
               size="xs"
               variant="subtle"
+              color="white"
               onClick={() => {
                 const key = `${data.available?.version}:${dayjs().format("YYYY-MM-DD")}`;
                 writeStorage(LATER_KEY, key);
@@ -166,22 +192,8 @@ export function UpdateBanner() {
         </Group>
       </Alert>
     );
-  } else if (data.result && seen !== data.result.finishedAt) {
-    const ok = data.result.state === "ok";
-    banner = (
-      <Alert
-        color={ok ? "green" : "red"}
-        withCloseButton
-        onClose={() => {
-          writeStorage(SEEN_KEY, data.result?.finishedAt ?? "");
-          setSeen(data.result?.finishedAt ?? "");
-        }}
-        title={ok ? `Sistema actualizado a la versión ${data.result.version}` : `No se completó la actualización a ${data.result.version}`}>
-        {ok
-          ? "Recarga la página si algo se ve distinto."
-          : `El sistema sigue en la versión ${data.result.from} con todos sus datos. Revisa C:\\XBorder\\updates\\last-update.log en el servidor.`}
-      </Alert>
-    );
+  } else if (unseenResult) {
+    banner = resultBanner(unseenResult);
   }
 
   return (

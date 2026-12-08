@@ -48,6 +48,7 @@ python-dotenv==1.2.4
 python-stdnum==2.2
 pywebview==6.2.1
 PyYAML==6.0.4
+qrcode==8.2
 regex==2026.11.25
 s3transfer==0.19.3
 six==1.17.0

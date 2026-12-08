@@ -21,3 +21,4 @@ fastapi-restful
 boto3
 slowapi
 structlog
+qrcode
