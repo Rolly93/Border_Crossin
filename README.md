@@ -179,8 +179,6 @@ Company servers are installed and updated only through the PowerShell scripts in
 - [x] In-app self-update with backup and rollback
 - [x] XBorder Desktop: single .exe with SQLite, desktop window and LAN access
 - [x] CI/CD with GitHub Actions (tests on every push, releases to GHCR from a version tag)
-- [ ] Southbound XML (`TipoOperacion=1`)
-- [ ] System settings page (menu entry hidden for now)
 - [ ] Code-signing certificate for the .exe (avoids the Windows SmartScreen warning)
 
 ---
