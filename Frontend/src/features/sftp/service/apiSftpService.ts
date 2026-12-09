@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { BaseCrudApiService } from "@/components/service/BaseCrudApiService";
 import {
   ISftpConfiguration,
@@ -63,7 +64,7 @@ export class ApiSftpService extends BaseCrudApiService<
       );
       return response.data;
     } catch (error) {
-      throw new Error(getErrorMessage(error, "No se pudo probar la conexión"));
+      throw new Error(getErrorMessage(error, i18n.t("errors.testConnection")));
     }
   }
 

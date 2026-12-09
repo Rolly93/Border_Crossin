@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import {
   Alert,
   Code,
@@ -17,6 +18,7 @@ import { useForm } from "@mantine/form";
 import { AtomTextInput } from "../atoms/AtomTextInput";
 import { useSftp } from "@/features/sftp/hooks/useSftp";
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { ISftpConfiguration } from "@/features/clients/types/Cliente";
 import { AtomButton } from "../atoms/AtomButton";
 import { getErrorMessage } from "../utils/errorMessage";
@@ -60,6 +62,7 @@ export default function SftModal({
 }: IsftModalProps) {
   // Alta, cambios y baja son solo de administrador; el CSR solo consulta.
   const { isAdmin } = useAuth();
+  const { t } = useTranslation();
   const {
     sftpConfig,
     getSftpConfig,
@@ -97,7 +100,7 @@ export default function SftModal({
     } catch (err) {
       setTestResult({
         ok: false,
-        message: getErrorMessage(err, "No se pudo probar la conexión"),
+        message: getErrorMessage(err, i18n.t("errors.testConnection")),
         fingerprint: null,
       });
     } finally {
@@ -114,7 +117,7 @@ export default function SftModal({
       await deleteSftpConfig(sftpConfig.id);
       onClose();
     } catch (err: any) {
-      setLocalError(getErrorMessage(err, "No se pudo eliminar"));
+      setLocalError(getErrorMessage(err, i18n.t("errors.delete")));
     }
   };
 
@@ -138,14 +141,14 @@ export default function SftModal({
         // Sin verificar no se envía nada: se deja abierto para probar la conexión.
         setTestResult({
           ok: true,
-          message: "Guardado. Ahora usa 'Probar conexión' para habilitar los envíos.",
+          message: i18n.t("sftp.savedTestNext"),
           fingerprint: null,
         });
         return;
       }
       onClose();
     } catch (err: any) {
-      setLocalError(getErrorMessage(err, "No se pudo guardar"));
+      setLocalError(getErrorMessage(err, i18n.t("errors.save")));
     }
   };
 
@@ -164,9 +167,8 @@ export default function SftModal({
       )}
 
       {!loading && isInactive && (
-        <Alert color="yellow" mb="md" title="Configuración desactivada">
-          Se conservan los datos anteriores. Guardar la reactivará; deja la
-          contraseña vacía para conservar la actual.
+        <Alert color="yellow" mb="md" title={t("sftp.inactiveTitle")}>
+          {t("sftp.inactiveDetail")}
         </Alert>
       )}
 
@@ -180,15 +182,15 @@ export default function SftModal({
         />
       )}
 
-      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title="Desactivar SFTP" centered>
+      <Modal opened={confirmDelete} onClose={() => setConfirmDelete(false)} title={t("sftp.deactivateTitle")} centered>
         <Stack gap="sm">
-          <Text size="sm">¿Desactivar la configuración SFTP de este cliente? Los envíos se detienen hasta reactivarla.</Text>
+          <Text size="sm">{t("sftp.deactivateDetail")}</Text>
           <Group justify="flex-end">
             <AtomButton variant="default" onClick={() => setConfirmDelete(false)}>
-              Cancelar
+              {t("common.cancel")}
             </AtomButton>
             <AtomButton color="red" onClick={handelDelete}>
-              Desactivar
+              {t("sftp.deactivate")}
             </AtomButton>
           </Group>
         </Stack>
@@ -196,19 +198,21 @@ export default function SftModal({
 
       {!loading && canTest && (
         <Stack gap="xs" mt="xl">
-          <Divider label="Verificación del servidor" labelPosition="left" />
+          <Divider label={t("sftp.verifyTitle")} labelPosition="left" />
           <Text size="sm" c="dimmed">
             {sftpConfig?.host_key_fingerprint ? (
-              <>
-                Llave del servidor verificada: <Code>{sftpConfig.host_key_fingerprint}</Code>
-              </>
+              <Trans
+                i18nKey="sftp.verifiedKey"
+                values={{ fingerprint: sftpConfig.host_key_fingerprint }}
+                components={{ code: <Code /> }}
+              />
             ) : (
-              "Aún no se ha probado la conexión. Los envíos no saldrán hasta que se pruebe con éxito."
+              t("sftp.notTested")
             )}
           </Text>
           <Group>
             <AtomButton variant="light" onClick={handleTest} loading={testing}>
-              Probar conexión
+              {t("sftp.test")}
             </AtomButton>
           </Group>
           {testResult && (
@@ -227,6 +231,7 @@ function SftpForm({
   canEdit,
 }: SftpFromsProps) {
   const isEditMode = Boolean(initialData?.id);
+  const { t } = useTranslation();
   const form = useForm<SftpFormValues>({
     mode: "uncontrolled",
     initialValues: {
@@ -238,25 +243,25 @@ function SftpForm({
       remote_folder: initialData.remote_folder || "",
     },
     validate: {
-      username: (v) => (v.trim() ? null : "Usuario requerido"),
-      password: (v) => (!isEditMode && !v ? "Contraseña requerida" : null),
+      username: (v) => (v.trim() ? null : t("sftp.errors.username")),
+      password: (v) => (!isEditMode && !v ? t("sftp.errors.password") : null),
       port: (v) => {
         const n = Number(v);
         return Number.isInteger(n) && n >= 1 && n <= 65535
           ? null
-          : "Puerto debe ser un número entre 1 y 65535";
+          : t("sftp.errors.port");
       },
       host: (v) => {
         if (!v.trim()) {
-          return "Host requerido";
+          return t("sftp.errors.host");
         }
         if (/\s/.test(v) || v.includes("://") || v.includes("/")) {
-          return "Solo el nombre o IP del servidor (sin http:// ni rutas)";
+          return t("sftp.errors.hostFormat");
         }
         return null;
       },
-      root_folder: (v) => (v.trim() ? null : "Carpeta local requerida"),
-      remote_folder: (v) => (v.trim() ? null : "Carpeta remota requerida"),
+      root_folder: (v) => (v.trim() ? null : t("sftp.errors.rootFolder")),
+      remote_folder: (v) => (v.trim() ? null : t("sftp.errors.remoteFolder")),
     },
   });
 
@@ -267,10 +272,10 @@ function SftpForm({
       })}
       noValidate>
       <Stack gap="xl">
-        <Title order={2}>SFTP Configuration</Title>
+        <Title order={2}>{t("sftp.formTitle")}</Title>
         {!canEdit && (
           <Text size="sm" c="dimmed">
-            Solo lectura. Los cambios los realiza un administrador.
+            {t("sftp.readOnly")}
           </Text>
         )}
         <fieldset
@@ -278,43 +283,43 @@ function SftpForm({
           style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
           <Stack gap="xl">
             <AtomTextInput
-              label="Usuario"
-              placeholder="usuario SFTP"
+              label={t("modal.labels.username")}
+              placeholder={t("sftp.fields.usernamePlaceholder")}
               required
               {...form.getInputProps("username")}
             />
             <AtomTextInput
-              label="Contraseña"
+              label={t("modal.labels.password")}
               placeholder={
                 isEditMode
-                  ? "Dejar vacía para conservar la actual"
-                  : "contraseña SFTP"
+                  ? t("sftp.fields.passwordKeep")
+                  : t("sftp.fields.passwordPlaceholder")
               }
               type="password"
               required={!isEditMode}
               {...form.getInputProps("password")}
             />
             <AtomTextInput
-              label="Puerto"
+              label={t("modal.labels.port")}
               placeholder="22"
               required
               {...form.getInputProps("port")}
             />
             <AtomTextInput
-              label="Host"
-              placeholder="sftp.ejemplo.com"
+              label={t("modal.labels.host")}
+              placeholder={t("sftp.fields.hostPlaceholder")}
               required
               {...form.getInputProps("host")}
             />
             <AtomTextInput
-              label="Carpeta local (XML de respaldo)"
+              label={t("sftp.fields.rootFolder")}
               placeholder="expeditors"
-              description="Escribe solo un nombre: los XML quedan en la carpeta xml de la instalación"
+              description={t("sftp.fields.rootFolderHint")}
               required
               {...form.getInputProps("root_folder")}
             />
             <AtomTextInput
-              label="Carpeta remota (destino SFTP)"
+              label={t("sftp.fields.remoteFolder")}
               placeholder="/upload"
               required
               {...form.getInputProps("remote_folder")}
@@ -323,14 +328,14 @@ function SftpForm({
               <Group justify="flex-end" mt="xl">
                 {isEditMode ? (
                   <AtomButton variant="outline" color="red" onClick={onDelete}>
-                    Eliminar
+                    {t("common.delete")}
                   </AtomButton>
                 ) : (
                   <div />
                 )}
 
                 <AtomButton type="submit" color="teal">
-                  GUARDAR
+                  {t("common.save")}
                 </AtomButton>
               </Group>
             )}

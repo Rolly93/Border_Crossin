@@ -1,5 +1,6 @@
 /** @format */
 
+import { useTranslation } from 'react-i18next';
 import { Group, Table, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconSelector } from "@tabler/icons-react";
 import { ReactNode } from "react";
@@ -21,6 +22,7 @@ export function SortableTh<K extends string>({
   children,
   w,
 }: SortableThProps<K>) {
+  const { t } = useTranslation();
   const direction = sort && sort.key === sortKey ? sort.direction : null;
   const Icon =
     direction === null ? IconSelector : direction === "asc" ? IconChevronUp : IconChevronDown;
@@ -29,7 +31,7 @@ export function SortableTh<K extends string>({
       w={w}
       aria-sort={direction === null ? "none" : direction === "asc" ? "ascending" : "descending"}
     >
-      <UnstyledButton onClick={() => onSort(sortKey)} title="Ordenar" w="100%">
+      <UnstyledButton onClick={() => onSort(sortKey)} title={t("common.sort")} w="100%">
         <Group gap={4} wrap="nowrap" justify="space-between">
           <Text fw={direction ? 700 : 600} size="sm" truncate>
             {children}

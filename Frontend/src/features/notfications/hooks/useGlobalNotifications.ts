@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useAuth } from "@/features/login/context/AuthContext";
 import { notificationsStreamService } from "@/features/notfications/services/NotificationService";
 import { notifications } from "@mantine/notifications";
@@ -21,7 +22,7 @@ export function useGlobalNotifications() {
             notifications.show({
                 id: `sftp-${data.shipment_id}`,
                 color: data.status === 'SUCCESS' ? 'green' : 'red',
-                title: `Embarque #${data.shipment_id}`,
+                title: i18n.t("notify.shipmentNumber", { id: data.shipment_id }),
                 message: data.message,
                 autoClose: 2500,
             })

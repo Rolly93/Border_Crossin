@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { BaseCrudApiService } from "@/components/service/BaseCrudApiService";
 import { getErrorMessage, toApiError } from "@/components/utils/errorMessage";
 import {
@@ -40,7 +41,7 @@ export class ApiShipmentService extends BaseCrudApiService<
       );
       return response.data;
     } catch (err) {
-      throw toApiError(err, "No se pudo registrar el embarque", SERVICE_TYPE_TAGS);
+      throw toApiError(err, i18n.t("errors.createShipment"), SERVICE_TYPE_TAGS);
     }
   }
 
@@ -56,7 +57,7 @@ export class ApiShipmentService extends BaseCrudApiService<
       return response.data;
     } catch (err) {
       throw new Error(
-        getErrorMessage(err, "No se pudieron cargar los embarques"),
+        getErrorMessage(err, i18n.t("errors.loadShipments")),
       );
     }
   }
@@ -88,7 +89,7 @@ export class ApiShipmentService extends BaseCrudApiService<
       return response.data;
     } catch (err) {
       throw new Error(
-        getErrorMessage(err, "No se pudo cargar el historial de embarques"),
+        getErrorMessage(err, i18n.t("errors.loadHistory")),
       );
     }
   }
@@ -111,7 +112,7 @@ export class ApiShipmentService extends BaseCrudApiService<
       );
       return response.data;
     } catch (err) {
-      throw toApiError(err, "No se pudo actualizar el embarque", SERVICE_TYPE_TAGS);
+      throw toApiError(err, i18n.t("errors.updateShipment"), SERVICE_TYPE_TAGS);
     }
   }
 
@@ -120,7 +121,7 @@ export class ApiShipmentService extends BaseCrudApiService<
     try {
       await this.api.patch(`/${this.resourcePath}/${id}/delete`, { reason });
     } catch (err) {
-      throw toApiError(err, "No se pudo cancelar el embarque");
+      throw toApiError(err, i18n.t("errors.cancelShipment"));
     }
   }
 

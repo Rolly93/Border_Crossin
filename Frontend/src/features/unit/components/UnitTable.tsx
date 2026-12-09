@@ -7,7 +7,9 @@ import { SortableTh } from "@/components/table/SortableTh";
 import { TableSearch } from "@/components/table/TableSearch";
 import { CellValue } from "@/components/table/tableView";
 import { useTableView } from "@/components/table/useTableView";
-import { UNIT_STATE_COLOR } from "../type/unit.interface";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
+import { UNIT_STATE_COLOR, UNIT_STATE_LABEL } from "../type/unit.interface";
 import { TUnitRespose, TUnitStateOptions } from "../hook/useUnits";
 
 interface UnitTableProps {
@@ -29,13 +31,13 @@ const UNIT_SORT_VALUES: Record<UnitColumnKey, (u: TUnitRespose) => CellValue> = 
   driverName: (u) => u.driverName,
 };
 
-const UNIT_COLUMNS: { key: UnitColumnKey; label: string }[] = [
-  { key: "unitNumber", label: "Número" },
-  { key: "plates", label: "Placas" },
-  { key: "status", label: "Estado" },
-  { key: "tag", label: "Tag" },
-  { key: "driverName", label: "Operador" },
-];
+const UNIT_COLUMNS = [
+  { key: "unitNumber", label: "units.fields.number" },
+  { key: "plates", label: "units.fields.plates" },
+  { key: "status", label: "units.fields.status" },
+  { key: "tag", label: "units.fields.tag" },
+  { key: "driverName", label: "units.fields.driver" },
+] as const satisfies readonly { key: UnitColumnKey; label: string }[];
 
 const unitSearchFields = (u: TUnitRespose): CellValue[] => [
   u.unitNumber,
@@ -43,7 +45,8 @@ const unitSearchFields = (u: TUnitRespose): CellValue[] => [
   u.status,
   u.typeUnit,
   u.tag,
-  u.driverName ?? "sin asignar",
+  u.driverName ?? i18n.t("units.unassigned"),
+  i18n.t(UNIT_STATE_LABEL[u.status as TUnitStateOptions] ?? "units.states.ACTIVA"),
 ];
 
 export function UnitTable({
@@ -54,6 +57,7 @@ export function UnitTable({
   onAssign,
   onHistory,
 }: UnitTableProps) {
+  const { t } = useTranslation();
   const view = useTableView(units, {
     sortValues: UNIT_SORT_VALUES,
     searchFields: unitSearchFields,
@@ -61,7 +65,7 @@ export function UnitTable({
   return (
     <>
       <TableSearch
-        placeholder="Buscar número, placas, estado, tag u operador..."
+        placeholder={t("units.searchPlaceholder")}
         value={view.search}
         onChange={view.setSearch}
         mb="sm"
@@ -80,10 +84,10 @@ export function UnitTable({
                   sortKey={column.key}
                   sort={view.sort}
                   onSort={view.toggleSort}>
-                  {column.label}
+                  {t(column.label)}
                 </SortableTh>
               ))}
-              <Table.Th>Acciones</Table.Th>
+              <Table.Th>{t("common.actions")}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -94,8 +98,8 @@ export function UnitTable({
                 <Table.Td colSpan={6}>
                   <Text c="dimmed" size="sm">
                     {view.searching
-                      ? "Ninguna unidad coincide con la búsqueda"
-                      : "No hay unidades registradas"}
+                      ? t("units.noMatches")
+                      : t("units.empty")}
                   </Text>
                 </Table.Td>
               </Table.Tr>
@@ -108,14 +112,16 @@ export function UnitTable({
                     <Badge
                       color={UNIT_STATE_COLOR[unit.status as TUnitStateOptions] ?? "gray"}
                       variant="light">
-                      {unit.status}
+                      {UNIT_STATE_LABEL[unit.status as TUnitStateOptions]
+                        ? t(UNIT_STATE_LABEL[unit.status as TUnitStateOptions])
+                        : unit.status}
                     </Badge>
                   </Table.Td>
                   <Table.Td>{unit.tag ?? "—"}</Table.Td>
                   <Table.Td>
                     {unit.driverName ?? (
                       <Text c="dimmed" span size="sm">
-                        Sin asignar
+                        {t("units.unassigned")}
                       </Text>
                     )}
                   </Table.Td>
@@ -124,7 +130,7 @@ export function UnitTable({
                       size="xs"
                       variant="light"
                       onClick={() => onHistory(unit)}>
-                      Historial
+                      {t("units.historyButton")}
                     </AtomButton>
                     {isAdmin && (
                       <>
@@ -134,14 +140,14 @@ export function UnitTable({
                           variant="light"
                           color="blue"
                           onClick={() => onEdit(unit)}>
-                          Editar
+                          {t("common.edit")}
                         </AtomButton>{" "}
                         <AtomButton
                           size="xs"
                           variant="light"
                           color="teal"
                           onClick={() => onAssign(unit)}>
-                          Operador
+                          {t("units.fields.driver")}
                         </AtomButton>
                       </>
                     )}

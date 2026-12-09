@@ -3,7 +3,9 @@ import { useDisclosure } from '@mantine/hooks';
 import { useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useGlobalNotifications } from '@/features/notfications/hooks/useGlobalNotifications';
+import { useTranslation } from 'react-i18next';
 import { ColorSchemeToggle } from '../ColorSchemeToggle/ColorSchemeToggle';
+import { LanguageToggle } from '../LanguageToggle/LanguageToggle';
 import { AtomButton } from '../atoms/AtomButton';
 import { useAuth } from '@/features/login/context/AuthContext';
 import { useScacSetup } from '@/features/system/useScacSetup';
@@ -14,13 +16,13 @@ import { LanAddressButton } from '@/features/system/LanAddressButton';
 import { IconTruck, IconBuilding, IconRoute, IconFileText, IconUsers, IconLogout, IconDashboard, IconHistory } from '@tabler/icons-react';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: IconDashboard },
-  { to: '/history', label: 'Historial', icon: IconHistory },
-  { to: '/clients', label: 'Clientes', icon: IconBuilding },
-  { to: '/sftp_connection', label: 'SFTP', icon: IconRoute },
-  { to: '/sftp_sends', label: 'Envíos XML', icon: IconFileText },
-  { to: '/employee', label: 'Empleados', icon: IconUsers },
-  { to: '/units', label: 'Unidades', icon: IconTruck },
+  { to: '/dashboard', label: 'nav.dashboard', icon: IconDashboard },
+  { to: '/history', label: 'nav.history', icon: IconHistory },
+  { to: '/clients', label: 'nav.clients', icon: IconBuilding },
+  { to: '/sftp_connection', label: 'nav.sftp', icon: IconRoute },
+  { to: '/sftp_sends', label: 'nav.sends', icon: IconFileText },
+  { to: '/employee', label: 'nav.employees', icon: IconUsers },
+  { to: '/units', label: 'nav.units', icon: IconTruck },
 ] as const;
 
 // Estilos limpios exclusivamente con propiedades en camelCase
@@ -39,6 +41,7 @@ export function Layout() {
   const location = useLocation();
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   useEffect(() => {
     close();
@@ -78,6 +81,7 @@ export function Layout() {
           </Group>
           <Group gap="sm">
             <LanAddressButton />
+            <LanguageToggle />
             <ColorSchemeToggle />
           </Group>
         </Group>
@@ -92,7 +96,7 @@ export function Layout() {
           px="sm"
           style={sectionLabelStyle}
         >
-          Navegación
+          {t('nav.title')}
         </Text>
 
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -100,7 +104,7 @@ export function Layout() {
             key={to}
             component={Link}
             to={to}
-            label={label}
+            label={t(label)}
             leftSection={<Icon size={16} />}
             active={location.pathname === to}
             mb={2}
@@ -121,7 +125,7 @@ export function Layout() {
             onClick={handleLogout}
             size="sm"
           >
-            Cerrar sesión
+            {t('nav.logout')}
           </AtomButton>
         </AppShell.Section>
 

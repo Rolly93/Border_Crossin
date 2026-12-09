@@ -3,6 +3,7 @@ import { TShipmentCreateFormValues } from "@/features/shipments/types/Shipment";
 import { Group, Modal, LoadingOverlay, Box } from "@mantine/core";
 import { TableSearch } from "@/components/table/TableSearch";
 import { useDisclosure } from "@mantine/hooks";
+import { useTranslation } from "react-i18next";
 import { AtomButton } from "../atoms/AtomButton";
 
 interface HeadersProps {
@@ -14,6 +15,7 @@ interface HeadersProps {
 
 export default function Headers({ onAddShipment, isCreating, searchValue, onSearchChange }: HeadersProps) {
   const [opened, { open, close }] = useDisclosure(false);
+  const { t } = useTranslation();
 
   // Si onAddShipment lanza, el modal queda abierto y ShipmentForm muestra el error.
   const handleFormSubmit = async (data: TShipmentCreateFormValues) => {
@@ -24,20 +26,20 @@ export default function Headers({ onAddShipment, isCreating, searchValue, onSear
   return (
     <Group justify="space-between" gap="xl">
       <TableSearch
-        placeholder="Buscar: embarque, referencia, cliente, tractor, tráiler, guía..."
+        placeholder={t("dashboard.searchPlaceholder")}
         value={searchValue}
         onChange={onSearchChange}
         style={{ flex: 1 }}
       />
 
       <AtomButton variant="default" onClick={open}>
-        Add Shipment
+        {t("common.buttons.newShipment")}
       </AtomButton>
 
       <Modal
         opened={opened}
         onClose={close}
-        title="Add New Shipment"
+        title={t("modal.titles.newShipment")}
         size="lg"
       >
         {/* Usamos pos="relative" prop de Mantine en lugar de un objeto style plano */}

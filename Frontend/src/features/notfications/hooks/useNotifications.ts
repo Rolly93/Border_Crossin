@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { notifications } from '@mantine/notifications';
+import i18n from '@/i18n';
 
 interface UseFormNotificationsProps {
   errors: Record<string, any>;
@@ -10,7 +11,7 @@ interface UseFormNotificationsProps {
 export function useFormNotifications({
   errors,
   prefix = '',
-  title = 'Error de Validación'
+  title = i18n.t('notify.validationError')
 }: UseFormNotificationsProps) {
 
   useEffect(() => {

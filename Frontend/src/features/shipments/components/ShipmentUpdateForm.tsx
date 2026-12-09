@@ -72,23 +72,17 @@ export default function ShipmentUpdateForm({
   useFormNotifications({
     errors: form.errors,
     prefix: "events.",
-    title: "Error de Validacion en Evento",
+    title: t("shipments.form.eventError"),
   });
 
   const handeSubmit = (values: TShipmentResponse) => {
     if (!form.isDirty()) {
-      notify.warning(
-        "No has realizado ninguna modificación en los datos o fechas.",
-        "Sin Cambios",
-      );
+      notify.warning(t("shipments.form.noChanges"), t("shipments.form.noChangesTitle"));
       return;
     }
     // Se guarda si cambió algún evento o el UUID de la Carta Porte.
     if (!form.isDirty("events") && !form.isDirty("cfdi_uuid")) {
-      notify.warning(
-        "No has realizado ninguna modificación en los las fechas",
-        "Sin Cambios",
-      );
+      notify.warning(t("shipments.form.noDateChanges"), t("shipments.form.noChangesTitle"));
       return;
     }
     onSubmit(values);
@@ -154,7 +148,7 @@ export default function ShipmentUpdateForm({
           <Divider my="sm" />
 
           <Text fw={700} size="lg">
-            Eventos de Logística / Transfer
+            {t("shipments.form.events")}
           </Text>
 
           <SimpleGrid cols={{ base: 2, sm: 2, md: 3 }} spacing="lg" maw={900}>
@@ -197,7 +191,7 @@ export default function ShipmentUpdateForm({
           </SimpleGrid>
           <Group justify="flex-end" mt="xl">
             <AtomButton type="submit" color="dark">
-              GUARDAR
+              {t("common.save")}
             </AtomButton>
           </Group>
         </Stack>

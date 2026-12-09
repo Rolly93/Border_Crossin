@@ -1,11 +1,14 @@
 /** @format */
 
+import type { ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import { MantineProvider } from "@mantine/core";
+import { DatesProvider } from "@mantine/dates";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { theme } from "./theme";
 import App from "./App";
-import "./i18n";
+import { currentLanguage } from "./i18n";
 import { queryClient } from "./service/queryClient";
 import '@mantine/dates/styles.css';
 
@@ -21,11 +24,19 @@ async function enableMocking() {
   await worker.start({ onUnhandledRequest: "bypass" });
 }
 
+/** Calendarios (meses y días) en el idioma elegido. */
+function LocalizedDates({ children }: { children: ReactNode }) {
+  useTranslation(); // vuelve a pintar al cambiar de idioma
+  return <DatesProvider settings={{ locale: currentLanguage() }}>{children}</DatesProvider>;
+}
+
 enableMocking().then(() => {
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <MantineProvider theme={theme}>
-        <App />
+        <LocalizedDates>
+          <App />
+        </LocalizedDates>
       </MantineProvider>
     </QueryClientProvider>,
   );

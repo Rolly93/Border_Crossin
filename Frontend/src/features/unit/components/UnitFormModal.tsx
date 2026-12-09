@@ -1,6 +1,8 @@
+import i18n from "@/i18n";
 import { useEffect, useState } from "react";
 import { Alert, Modal, Select, Stack, TextInput, Group } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { useTranslation } from "react-i18next";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { ApiError, getErrorMessage } from "@/components/utils/errorMessage";
 import { UNIT_STATE_OPTIONS, UNIT_TYPE } from "../type/unit.interface";
@@ -25,12 +27,13 @@ interface UnitFormValues {
 export function UnitFormModal({ opened, unit, onClose, onSubmit }: UnitFormModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const { t } = useTranslation();
   const form = useForm<UnitFormValues>({
     initialValues: { plates: "", unitNumber: "", state: "ACTIVA", tag: "", typeUnit: 'trailer_53ft' },
     validate: {
-      plates: (v) => (v.trim() ? null : "Requerido"),
-      unitNumber: (v) => (v.trim() ? null : "Requerido"),
-      tag: (v) => (v.trim().length > 24 ? "Máximo 24 caracteres" : null),
+      plates: (v) => (v.trim() ? null : t("validation.required")),
+      unitNumber: (v) => (v.trim() ? null : t("validation.required")),
+      tag: (v) => (v.trim().length > 24 ? t("validation.maxChars", { count: 24 }) : null),
 
     },
   });
@@ -70,7 +73,7 @@ export function UnitFormModal({ opened, unit, onClose, onSubmit }: UnitFormModal
       const fields = Object.keys(fieldErrors);
       form.setErrors(fieldErrors);
       if (fields.length === 0 || fields.some((field) => !(field in values))) {
-        setSubmitError(getErrorMessage(err, "No se pudo guardar la unidad"));
+        setSubmitError(getErrorMessage(err, i18n.t("errors.saveUnit")));
       }
     } finally {
       setSubmitting(false);
@@ -78,7 +81,7 @@ export function UnitFormModal({ opened, unit, onClose, onSubmit }: UnitFormModal
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title={unit ? "Editar unidad" : "Nueva unidad"} centered>
+    <Modal opened={opened} onClose={onClose} title={unit ? t("units.edit") : t("units.new")} centered>
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <Stack gap="sm">
           {submitError && (
@@ -88,20 +91,22 @@ export function UnitFormModal({ opened, unit, onClose, onSubmit }: UnitFormModal
           )}
           <Group grow>
 
-            <TextInput label="Número de unidad" required {...form.getInputProps("unitNumber")} />
-            <TextInput label="Placas" required {...form.getInputProps("plates")} />
+            <TextInput label={t("units.fields.unitNumber")} required {...form.getInputProps("unitNumber")} />
+            <TextInput label={t("units.fields.plates")} required {...form.getInputProps("plates")} />
           </Group>
-          <Select label="Tipo de Unidad"
-            placeholder="Seleccione tipo de unidad" data={UNIT_TYPE} allowDeselect={false}
+          <Select label={t("units.fields.type")}
+            placeholder={t("units.selectType")}
+            data={UNIT_TYPE.map((o) => ({ value: o.value, label: t(o.label) }))} allowDeselect={false}
             {...form.getInputProps('typeUnit')} />
           <Group grow>
-            <Select label="Estado" data={UNIT_STATE_OPTIONS} allowDeselect={false}
+            <Select label={t("units.fields.status")}
+              data={UNIT_STATE_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))} allowDeselect={false}
               {...form.getInputProps("state")} />
-            <TextInput label="Tag" {...form.getInputProps("tag")} />
+            <TextInput label={t("units.fields.tag")} {...form.getInputProps("tag")} />
           </Group>
           <Group justify="flex-end" mt="md">
-            <AtomButton variant="default" onClick={() => { onClose(); }}>Cancelar</AtomButton>
-            <AtomButton type="submit" loading={submitting}>Guardar</AtomButton>
+            <AtomButton variant="default" onClick={() => { onClose(); }}>{t("common.cancel")}</AtomButton>
+            <AtomButton type="submit" loading={submitting}>{t("common.save")}</AtomButton>
           </Group>
         </Stack>
       </form>

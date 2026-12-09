@@ -1,72 +1,72 @@
 {
   "shipment": {
-    "title": "Captura de Embarque",
+    "title": "Captura de embarque",
     "labels": {
       "trackingNumber": "No. Embarque",
       "customer_tracking": "Referencia del cliente",
       "cliente": "Cliente",
       "truck": "Tractor",
-      "service_type": "Tipo de Vehiculo",
+      "service_type": "Tipo de vehículo",
       "trailer": "Trailer",
       "origen": "Origen",
       "destination": "Destino",
-      "dateTime": "Fecha y Hora",
-      "pick_up": "Recoleccion",
+      "dateTime": "Fecha y hora",
+      "pick_up": "Recolección",
       "departure": "Salida",
       "delay": "Retraso",
-      "mex_inspeccion": "Inspeccion Mexicano",
-      "clear_mex": "Verde Mexicano",
-      "usa_inspeccion": "Inspeccion USA",
-      "clear_usa": "Verde Americano",
-      "safety_yard": "Resguardo de Patio Americano",
+      "mex_inspeccion": "Inspección mexicana",
+      "clear_mex": "Verde mexicano",
+      "usa_inspeccion": "Inspección USA",
+      "clear_usa": "Verde americano",
+      "safety_yard": "Resguardo de patio americano",
       "deliver": "Entrega",
-      "inspectionNote": "Sello Nuevo",
-      "operation_type": "Tipo Operacion"
+      "inspectionNote": "Sello nuevo",
+      "operation_type": "Tipo de operación"
     },
     "placeholders": {
       "trackingNumber": "Ej. TFF-00123",
       "customer_tracking": "Ej. 82B1234567",
       "cliente": "Cliente",
-      "truck": "Num. Unidad",
-      "service_type": "Tractor /  Unidad",
+      "truck": "Núm. unidad",
+      "service_type": "Tractor / unidad",
       "trailer": "Trailer",
       "origen": "Origen",
       "destination": "Destino",
-      "dateTime": "Fecha y Hora",
-      "operation_type": "Ex: Exportacion / Importacion"
+      "dateTime": "Fecha y hora",
+      "operation_type": "Ej. Exportación / Importación"
     },
     "table": {
       "trackingNumber": "No. Embarque",
       "customer_tracking": "Referencia cliente",
       "cliente": "Cliente",
       "truck": "Tractor",
-      "service_type": "Tipo de Vehiculo",
+      "service_type": "Tipo de vehículo",
       "trailer": "Trailer",
       "origen": "Origen",
       "destination": "Destino",
-      "inspectionMexCostums": "Inspeccion Mexicano",
-      "newMexSeal": "Sello Nuevo",
-      "clearMexCostums": "Verde Mexicano",
-      "inspectionUsaCostums": "Inspeccion USA",
-      "newUsaSeal": "Sello Nuevo",
-      "clearUsaCostums": "Verde Americano",
+      "inspectionMexCostums": "Inspección mexicana",
+      "newMexSeal": "Sello nuevo",
+      "clearMexCostums": "Verde mexicano",
+      "inspectionUsaCostums": "Inspección USA",
+      "newUsaSeal": "Sello nuevo",
+      "clearUsaCostums": "Verde americano",
       "deliver": "Entrega",
       "recive": "Recibe",
-      "pick_up": "Recoleccion",
+      "pick_up": "Recolección",
       "departure": "Salida",
       "delay": "Retraso",
-      "mex_inspeccion": "Inspeccion Mexicano",
-      "clear_mex": "Verde Mexicano",
-      "usa_inspeccion": "Inspeccion USA",
-      "clear_usa": "Verde Americano",
-      "safety_yard": "Resguardo de Patio Americano",
-      "inspectionNote": "Sello Nuevo",
-      "operation_type": "Tipo Operacion"
+      "mex_inspeccion": "Inspección mexicana",
+      "clear_mex": "Verde mexicano",
+      "usa_inspeccion": "Inspección USA",
+      "clear_usa": "Verde americano",
+      "safety_yard": "Resguardo de patio americano",
+      "inspectionNote": "Sello nuevo",
+      "operation_type": "Tipo de operación"
     }
   },
   "modal": {
     "titles": {
-      "newShipment": "Agregar Nuevo Embarque",
+      "newShipment": "Agregar nuevo embarque",
       "selectedTrailer": "Trailer"
     },
     "labels": {
@@ -83,10 +83,521 @@
     }
   },
   "common": {
-    "buttons": { "newShipment": "Nuevo Embarque" },
+    "buttons": {
+      "newShipment": "Nuevo embarque"
+    },
     "search": {
-      "labels": { "shipment": "Buscar Embarque" },
-      "placeholders": { "shipment": ".. / Referencia /  trailer" }
+      "labels": {
+        "shipment": "Buscar embarque"
+      },
+      "placeholders": {
+        "shipment": "Embarque / referencia / trailer"
+      }
+    },
+    "language": "Idioma",
+    "back": "Regresar",
+    "refresh": "Actualizar",
+    "copied": "Copiado",
+    "retry": "Reintentar",
+    "clearSearch": "Limpiar búsqueda",
+    "sort": "Ordenar",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "loading": "Cargando...",
+    "actions": "Acciones",
+    "edit": "Editar",
+    "yes": "Sí",
+    "no": "No",
+    "na": "N/A",
+    "add": "Agregar",
+    "delete": "Eliminar",
+    "options": "Opciones",
+    "selectAll": "Seleccionar todos",
+    "selectItem": "Seleccionar {{name}}",
+    "or": " o "
+  },
+  "nav": {
+    "title": "Navegación",
+    "dashboard": "Dashboard",
+    "history": "Historial",
+    "clients": "Clientes",
+    "sftp": "SFTP",
+    "sends": "Envíos XML",
+    "employees": "Empleados",
+    "units": "Unidades",
+    "logout": "Cerrar sesión"
+  },
+  "clients": {
+    "title": "Clientes",
+    "subtitle": "Gestión de clientes y reglas de referencia",
+    "columns": {
+      "name": "Cliente",
+      "phone": "Teléfono",
+      "status": "Estatus",
+      "sftp": "Servicio SFTP",
+      "email": "Servicio de correo",
+      "emails": "Correos registrados"
+    },
+    "boardTitle": "Cartelera de clientes",
+    "boardSubtitle": "Directorio y gestión de clientes activos",
+    "add": "Agregar cliente",
+    "searchPlaceholder": "Buscar cliente, teléfono o correo...",
+    "noMatches": "Ningún cliente coincide con la búsqueda.",
+    "empty": "No hay clientes registrados.",
+    "createdTitle": "Cliente creado",
+    "createdDetail": "{{name}} se registró correctamente. ¿Quieres configurar su conexión SFTP ahora?",
+    "configureSftp": "Configurar SFTP",
+    "deactivateTitle": "Dar de baja cliente",
+    "deactivateDetail": "{{name}} ya no aparecerá para nuevos embarques y se apagarán sus correos. Lo puedes reactivar después.",
+    "deactivate": "Dar de baja",
+    "metrics": {
+      "active": "Clientes activos",
+      "total": "Total de clientes registrados",
+      "email": "Notificación por correo",
+      "withEmail": "con servicio de alertas por correo",
+      "sftp": "Notificación SFTP",
+      "withSftp": "con conexión SFTP",
+      "activePlural": "Activos"
+    },
+    "reactivate": "Reactivar cliente",
+    "emailDuplicate": "Este correo ya está agregado",
+    "edit": "Editar cliente",
+    "new": "Nuevo cliente",
+    "fields": {
+      "companyName": "Nombre de la empresa",
+      "companyNamePlaceholder": "Nombre de la empresa",
+      "phone": "Teléfono",
+      "recipients": "Destinatarios",
+      "emailPlaceholder": "Escribe un correo"
+    },
+    "noRecipients": "No hay destinatarios agregados."
+  },
+  "employees": {
+    "title": "Empleados",
+    "subtitle": "Directorio de personal y operadores",
+    "types": {
+      "csrLong": "C.S.R (Representante de cuenta)",
+      "operatorLong": "Operador (con licencia y unidad)"
+    },
+    "fields": {
+      "firstName": "Nombre",
+      "lastName": "Apellido",
+      "dateOfBirth": "Fecha de nacimiento",
+      "username": "Usuario",
+      "email": "Correo",
+      "password": "Contraseña",
+      "confirmPassword": "Confirmar contraseña",
+      "licenseNumber": "Número de licencia",
+      "licenseExpiration": "Vencimiento de licencia",
+      "gafet": "Gafete",
+      "role": "Cargo",
+      "hireDate": "Fecha de ingreso",
+      "rfc": "R.F.C"
+    },
+    "saveError": "No se pudo guardar la información del empleado",
+    "edit": "Editar empleado",
+    "new": "Nuevo empleado",
+    "passwordKeep": "Dejar en blanco para mantener la actual",
+    "isAdmin": "Es administrador (puede dar de alta y baja clientes y empleados)",
+    "openError": "No se pudo abrir el empleado",
+    "searchPlaceholder": "Buscar nombre, cargo, fecha o RFC...",
+    "noMatches": "Ningún empleado coincide con la búsqueda.",
+    "empty": "No hay empleados registrados.",
+    "roles": {
+      "csr": "C.S.R",
+      "operador": "Operador"
+    }
+  },
+  "sftp": {
+    "title": "Conexiones SFTP",
+    "subtitle": "Configuración de canales de transmisión por cliente",
+    "savedTestNext": "Guardado. Ahora usa 'Probar conexión' para habilitar los envíos.",
+    "inactiveTitle": "Configuración desactivada",
+    "inactiveDetail": "Se conservan los datos anteriores. Guardar la reactivará; deja la contraseña vacía para conservar la actual.",
+    "deactivateTitle": "Desactivar SFTP",
+    "deactivateDetail": "¿Desactivar la configuración SFTP de este cliente? Los envíos se detienen hasta reactivarla.",
+    "deactivate": "Desactivar",
+    "verifyTitle": "Verificación del servidor",
+    "verifiedKey": "Llave del servidor verificada: <code>{{fingerprint}}</code>",
+    "notTested": "Aún no se ha probado la conexión. Los envíos no saldrán hasta que se pruebe con éxito.",
+    "test": "Probar conexión",
+    "errors": {
+      "username": "Usuario requerido",
+      "password": "Contraseña requerida",
+      "port": "Puerto debe ser un número entre 1 y 65535",
+      "host": "Host requerido",
+      "hostFormat": "Solo el nombre o IP del servidor (sin http:// ni rutas)",
+      "rootFolder": "Carpeta local requerida",
+      "remoteFolder": "Carpeta remota requerida"
+    },
+    "formTitle": "Configuración SFTP",
+    "readOnly": "Solo lectura. Los cambios los realiza un administrador.",
+    "fields": {
+      "usernamePlaceholder": "usuario SFTP",
+      "passwordKeep": "Dejar vacía para conservar la actual",
+      "passwordPlaceholder": "contraseña SFTP",
+      "hostPlaceholder": "sftp.ejemplo.com",
+      "rootFolder": "Carpeta local (XML de respaldo)",
+      "rootFolderHint": "Escribe solo un nombre: los XML quedan en la carpeta xml de la instalación",
+      "remoteFolder": "Carpeta remota (destino SFTP)"
+    },
+    "configured": "Configurado",
+    "notConfigured": "Sin configurar",
+    "listTitle": "Conexiones SFTP por cliente",
+    "searchPlaceholder": "Buscar cliente o estado...",
+    "status": "Estado SFTP",
+    "configure": "Configurar",
+    "noClients": "No hay clientes activos."
+  },
+  "sends": {
+    "title": "Envíos XML",
+    "subtitle": "Historial y reintento de transmisiones de eventos",
+    "filter": {
+      "all": "Todos",
+      "failed": "Fallidos",
+      "pending": "Pendientes",
+      "sent": "Enviados"
+    },
+    "status": {
+      "failed": "Fallido",
+      "pending": "Pendiente",
+      "sent": "Enviado"
+    },
+    "columns": {
+      "filename": "Archivo",
+      "client": "Cliente",
+      "reference": "Referencia",
+      "status": "Estado",
+      "retries": "Intentos fallidos",
+      "lastError": "Último error"
+    },
+    "description": "Archivos generados por evento. Se hacen {{attempts}} intentos automáticos con espera entre ellos; si no se logra, se reenvían aquí manualmente (un intento inmediato). También se pueden reenviar los pendientes atorados más de 10 minutos.",
+    "referencePlaceholder": "Ej. 12b, 82B...",
+    "files_one": "{{count}} archivo",
+    "files_other": "{{count}} archivos",
+    "selectedForRetry_one": "{{count}} seleccionado para reintento",
+    "selectedForRetry_other": "{{count}} seleccionados para reintento",
+    "retrySelected": "Reintentar seleccionados",
+    "retryFailed": "Reintentar fallidos y atorados",
+    "skipped_one": "{{count}} seleccionado no se puede reenviar (enviado o aún en sus intentos automáticos) y se omitirá.",
+    "skipped_other": "{{count}} seleccionados no se pueden reenviar (enviados o aún en sus intentos automáticos) y se omitirán.",
+    "empty": "No hay archivos con estos filtros.",
+    "resendDone": "Reenvío terminado",
+    "resendResult": "{{sent}} de {{total}} archivos enviados",
+    "resendError": "Error al reenviar"
+  },
+  "notFound": {
+    "toDashboard": "Ir al dashboard",
+    "toLogin": "Ir al inicio de sesión",
+    "title": "Página no encontrada",
+    "detail": "La ruta <code>{{path}}</code> no existe o fue movida."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Seguimiento de envíos en tiempo real",
+    "searchPlaceholder": "Buscar: embarque, referencia, cliente, tractor, tráiler, guía..."
+  },
+  "history": {
+    "title": "Historial de embarques",
+    "subtitle": "Embarques entregados, pendientes de entrega o cancelados de todos los clientes. Doble clic en una fila para ver sus eventos.",
+    "searchPlaceholder": "Buscar en todo el historial: embarque, referencia, cliente, tractor, tráiler, guía, UUID...",
+    "count_one": "{{count}} embarque",
+    "count_other": "{{count}} embarques",
+    "countMatching_one": "{{count}} embarque coincide con \"{{search}}\"",
+    "countMatching_other": "{{count}} embarques coinciden con \"{{search}}\"",
+    "status": {
+      "delivered": "Entregado",
+      "pending": "Pendiente de entrega",
+      "canceled": "Cancelado"
+    },
+    "detailTitle": "Embarque {{tracking}}",
+    "events": "Eventos",
+    "noEvents": "Sin eventos capturados.",
+    "noReason": "No se registró motivo (cancelado antes de pedirlo).",
+    "canceledAt": "Cancelado el {{when}}",
+    "filters": {
+      "delivered": "Entregados",
+      "pending": "Pendientes",
+      "canceled": "Cancelados",
+      "toOptional": "Hasta (opcional)",
+      "today": "Hoy",
+      "clear": "Limpiar filtros",
+      "refine": "Afinar búsqueda",
+      "status": "Estado del embarque",
+      "allClients": "Todos los clientes",
+      "allOperations": "Exportación e importación"
+    },
+    "empty": {
+      "delivered": "No hay embarques entregados con estos filtros.",
+      "pending": "No hay embarques pendientes de entrega con estos filtros.",
+      "canceled": "No hay embarques cancelados con estos filtros.",
+      "search": "Ningún embarque coincide con la búsqueda y los filtros."
+    }
+  },
+  "units": {
+    "title": "Unidades",
+    "subtitle": "Gestión de flota y asignación de operadores",
+    "new": "Nueva unidad",
+    "assignError": "No se pudo asignar el operador",
+    "releaseError": "No se pudo liberar la unidad",
+    "createError": "No se pudo crear la unidad",
+    "updateError": "No se pudo actualizar la unidad",
+    "assignTitle": "Operador de la unidad {{unit}}",
+    "currentDriver": "Operador actual: <b>{{name}}</b>",
+    "noDriver": "Sin operador",
+    "onlyActive": "Solo se asignan operadores a unidades activas. Cambia el estado a Activa para asignar.",
+    "newDriver": "Nuevo operador",
+    "assignDriver": "Asignar operador",
+    "selectDriver": "Selecciona un operador",
+    "noDrivers": "Sin operadores registrados",
+    "release": "Liberar unidad",
+    "assign": "Asignar",
+    "historyTitle": "Historial · {{unit}}",
+    "fields": {
+      "driver": "Operador",
+      "status": "Estado",
+      "number": "Número",
+      "unitNumber": "Número de unidad",
+      "plates": "Placas",
+      "type": "Tipo de unidad",
+      "tag": "Tag"
+    },
+    "history": {
+      "from": "Desde",
+      "to": "Hasta",
+      "empty": "Sin asignaciones",
+      "closed": "Cerrada",
+      "current": "Vigente"
+    },
+    "edit": "Editar unidad",
+    "selectType": "Seleccione tipo de unidad",
+    "states": {
+      "ACTIVA": "Activa",
+      "MANTENIMIENTO": "Mantenimiento",
+      "BAJA": "Baja"
+    },
+    "types": {
+      "trailer_53ft": "Tractor",
+      "consolidated": "Camión"
+    },
+    "unassigned": "Sin asignar",
+    "searchPlaceholder": "Buscar número, placas, estado, tag u operador...",
+    "noMatches": "Ninguna unidad coincide con la búsqueda",
+    "empty": "No hay unidades registradas",
+    "historyButton": "Historial"
+  },
+  "scac": {
+    "invalid": "El SCAC debe tener de 2 a 4 letras",
+    "saveError": "No se pudo guardar el SCAC",
+    "title": "Configuración inicial",
+    "description": "Escribe el SCAC del sistema. Se guardará por defecto y no se volverá a pedir.",
+    "placeholder": "Ej. GALA",
+    "save": "Guardar SCAC"
+  },
+  "lan": {
+    "button": "Conectar otro equipo",
+    "instructions": "En otra computadora o celular <b>conectado a la misma red</b>, abre el navegador y escribe:",
+    "scan": "O escanea el código con la cámara del celular.",
+    "byName": "También funciona con el nombre del equipo: {{name}}",
+    "copy": "Copiar dirección",
+    "noNetwork": "El equipo con XBorder no está conectado a una red."
+  },
+  "env": {
+    "testing": "PRUEBAS: los datos y envíos no son reales"
+  },
+  "routeError": {
+    "title": "No se pudo cargar la página",
+    "detail": "Puede que el sistema se haya actualizado o que la conexión fallara.",
+    "reload": "Recargar"
+  },
+  "errors": {
+    "generic": "Ocurrió un error",
+    "noResponse": "No hay respuesta del backend. Revisa que esté corriendo y mira su consola: si aparece un Traceback, ahí está la causa.",
+    "withStatus": "{{message}} (el servidor respondió {{status}})",
+    "invalidValue": "Valor inválido",
+    "saveUnit": "No se pudo guardar la unidad",
+    "loadUnitHistory": "No se pudo cargar el historial",
+    "loadUnits": "No se pudieron cargar las unidades",
+    "createShipment": "No se pudo registrar el embarque",
+    "loadShipments": "No se pudieron cargar los embarques",
+    "loadHistory": "No se pudo cargar el historial de embarques",
+    "updateShipment": "No se pudo actualizar el embarque",
+    "cancelShipment": "No se pudo cancelar el embarque",
+    "loadConfig": "No se pudo cargar la configuración",
+    "loadSends": "No se pudieron cargar los envíos",
+    "resend": "No se pudo reenviar",
+    "testConnection": "No se pudo probar la conexión",
+    "loadDrivers": "No se pudieron cargar los operadores",
+    "saveClient": "No se pudo guardar el cliente",
+    "loadMetrics": "No se pudieron cargar las métricas",
+    "deleteClient": "No se pudo eliminar el cliente",
+    "reactivateClient": "No se pudo reactivar el cliente",
+    "loadData": "No se pudieron cargar los datos",
+    "delete": "No se pudo eliminar",
+    "save": "No se pudo guardar",
+    "loadClients": "No se pudieron cargar los clientes"
+  },
+  "notify": {
+    "warning": "Aviso",
+    "success": "Éxito",
+    "error": "Error",
+    "validationError": "Error de validación",
+    "shipmentNumber": "Embarque #{{id}}"
+  },
+  "updates": {
+    "inUnderMinute": "en menos de un minuto",
+    "inHoursMinutes": "en {{h}} h {{m}} min",
+    "inMinutes": "en {{m}} min",
+    "scheduleError": "No se pudo programar la actualización",
+    "cancelError": "No se pudo cancelar",
+    "presetTonight": "Hoy 22:00",
+    "presetTomorrow": "Mañana 07:00",
+    "presetSaturday": "Sábado 08:00",
+    "okTitle": "Sistema actualizado a la versión {{version}}",
+    "failedTitle": "No se completó la actualización a {{version}}",
+    "okDetail": "Recarga la página si algo se ve distinto.",
+    "failedDetail": "El sistema sigue en la versión {{version}} con todos sus datos. El detalle está en el registro de actualizaciones del servidor (carpeta updates).",
+    "runningTitle": "Actualizando a la versión {{version}}",
+    "runningDetail": "El sistema puede no responder unos minutos. Los datos se respaldaron antes de empezar.",
+    "scheduledTitle": "Actualización programada a la versión {{version}}",
+    "scheduledDetail": "{{when}} ({{until}}). El sistema no estará disponible unos minutos; guarda tu trabajo antes.",
+    "changeDate": "Cambiar fecha",
+    "availableTitle": "Hay una versión nueva: {{version}}",
+    "availableDetail": "Instalada: {{version}}. Se respalda la base de datos antes y, si algo falla, regresa sola a la versión actual.",
+    "updateNow": "Actualizar ahora",
+    "schedule": "Programar",
+    "later": "Más tarde",
+    "nowDetail": "Se instalará la versión {{version}}. El sistema dejará de responder unos minutos para todos los usuarios; empieza en menos de 5 minutos.",
+    "confirmNow": "Sí, actualizar",
+    "scheduleTitle": "Programar actualización",
+    "scheduleHint": "Elige una hora con poco uso: el sistema se detiene unos minutos."
+  },
+  "login": {
+    "tagline": "Sistema de seguimiento transfronterizo",
+    "errorTitle": "Error de acceso",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "submit": "Iniciar sesión",
+    "firstTime": "¿Primera vez?",
+    "badCredentials": "Usuario o contraseña incorrectos",
+    "createAccount": "Crear cuenta"
+  },
+  "firstTime": {
+    "title": "Configuración inicial del sistema",
+    "subtitle": "Crea el primer empleado y la cuenta de administrador",
+    "done": "¡Listo! Entrando al dashboard...",
+    "save": "Guardar y continuar"
+  },
+  "validation": {
+    "required": "Requerido",
+    "rfcFormat": "RFC con formato inválido",
+    "minChars": "Mínimo {{count}} caracteres",
+    "maxChars": "Máximo {{count}} caracteres",
+    "email": "Correo inválido",
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "licenseExpired": "La licencia está vencida"
+  },
+  "shipments": {
+    "canceledTitle": "Embarque cancelado",
+    "canceledDetail": "{{tracking}} quedó en Historial › Cancelados.",
+    "noMatches": "Ningún embarque coincide con la búsqueda.",
+    "emptyActive": "No hay embarques activos.",
+    "editTitle": "Embarque {{tracking}} · {{type}}",
+    "serviceTypes": {
+      "trailer_53ft": "Trailer 53 ft",
+      "consolidated": "Consolidado"
+    },
+    "operations": {
+      "northbound": "Exportación",
+      "southbound": "Importación"
+    },
+    "cancel": "Cancelar embarque",
+    "cancelReasonShort": "Escribe el motivo (mínimo {{count}} caracteres).",
+    "cancelTitle": "Cancelar embarque {{tracking}}",
+    "cancelDetail": "El embarque sale del dashboard y queda en Historial › Cancelados con este motivo. No se puede deshacer.",
+    "cancelReason": "Motivo de la cancelación",
+    "cancelReasonPlaceholder": "Ej. El cliente canceló el servicio",
+    "open": "Abrir embarque",
+    "validation": {
+      "clientRequired": "Cliente es requerido",
+      "operationRequired": "Tipo de operación requerido",
+      "referenceRequired": "Referencia requerida",
+      "clientNoOperation": "{{client}} no opera {{operation}}",
+      "referencePrefix": "La referencia debe empezar con {{prefixes}}",
+      "referencePrefixLength": "La referencia debe empezar con {{prefixes}} y tener {{length}} caracteres",
+      "trackingNumber": "No. de embarque inválido",
+      "customerTracking": "Referencia del cliente inválida",
+      "truck": "Unidad inválida",
+      "origin": "Origen inválido",
+      "destination": "Destino inválido",
+      "eventOrder": "El evento \"{{event}}\" no puede ser antes de \"{{previous}}\"",
+      "eventMissing": "No puedes registrar \"{{event}}\" si falta llenar el campo obligatorio anterior \"{{missing}}\""
+    },
+    "form": {
+      "invalidTitle": "Error de datos",
+      "invalidDetail": "Por favor revisa los campos marcados en rojo antes de continuar.",
+      "checkFields": "Revisa los campos marcados en rojo.",
+      "title": "Información del embarque",
+      "serviceType": "Tipo de servicio",
+      "serviceTrailer": "Tráiler 53 ft (FTL)",
+      "serviceConsolidated": "Consolidado (3.5t / Rabón)",
+      "noOperators": "No hay operadores con unidad asignada para este tipo de servicio",
+      "save": "Guardar embarque",
+      "eventError": "Error de validación en evento",
+      "noChanges": "No has realizado ninguna modificación en los datos o fechas.",
+      "noDateChanges": "No has realizado ninguna modificación en las fechas.",
+      "noChangesTitle": "Sin cambios",
+      "events": "Eventos de logística / transfer"
+    },
+    "cartaPorte": {
+      "noUuid": "No se encontró el UUID (folio fiscal) en el archivo. Verifica que sea el XML timbrado o captúralo a mano.",
+      "directionMismatch": "La Carta Porte es de {{document}} y el embarque está como {{shipment}}.",
+      "platesMismatch": "Las placas del remolque en la Carta Porte ({{document}}) no coinciden con las capturadas ({{form}}).",
+      "errors": {
+        "invalidXml": "El archivo no es un XML válido.",
+        "notXml": "Selecciona el archivo .xml de la Carta Porte.",
+        "tooLarge": "El archivo es demasiado grande (máximo 5 MB)."
+      },
+      "readError": "No se pudo leer el archivo.",
+      "format": "Formato: XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX",
+      "label": "UUID Carta Porte (opcional)",
+      "description": "Folio fiscal del CFDI timbrado; se envía al cliente para el DODA.",
+      "readXml": "Leer XML",
+      "readFrom": "UUID leído de {{file}}",
+      "checkTitle": "Revisa la Carta Porte",
+      "uuid": "UUID Carta Porte"
+    },
+    "guides": {
+      "summary": "{{pieces}} pzs • {{weight}} kg · Guías ({{count}})",
+      "manage": "Gestionar / agregar guías",
+      "addMany": "Agregar guías",
+      "addOne": "Agregar guía",
+      "number": "Número de guía",
+      "empty": "No hay guías registradas aún.",
+      "modalTitle": "Gestión de guías del consolidado",
+      "total": "Total: <strong>{{count}}</strong> guías • <strong>{{pieces}}</strong> pzs • <strong>{{weight}}</strong> kg",
+      "pieces": "Piezas",
+      "weight": "Peso (kg)",
+      "remove": "Eliminar guía",
+      "save": "Guardar guías",
+      "title": "Guías",
+      "placeholder": "Ej. TNL-001"
+    },
+    "trailer": {
+      "seal": "Sello",
+      "platesPlaceholder": "Placa de caja",
+      "state": "Estado",
+      "statePlaceholder": "Ej. Mex, USA..."
+    },
+    "columns": {
+      "assignation": "Asignación",
+      "departure": "Salida de patio",
+      "mexRed": "Rojo mexicano",
+      "mexNotes": "Notas",
+      "usaRed": "Rojo americano",
+      "usaNotes": "Notas americano"
     }
   }
 }

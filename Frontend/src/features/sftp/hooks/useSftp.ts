@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useCallback, useState } from "react";
 import { ISftpConfiguration } from "@/features/clients/types/Cliente";
 import { getErrorMessage } from "@/components/utils/errorMessage";
@@ -20,7 +21,7 @@ export function useSftp() {
       setSftpConfig(config)
       return config
     } catch (er: any) {
-      setError(getErrorMessage(er, "No se pudo cargar la configuración"));
+      setError(getErrorMessage(er, i18n.t("errors.loadConfig")));
       setSftpConfig(null)
 
     } finally {

@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next';
 import { Button, Code, Container, Group, Stack, Text, Title } from '@mantine/core';
 import { IconArrowLeft, IconHome, IconTruck } from '@tabler/icons-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -7,10 +8,11 @@ function NotFoundPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { t } = useTranslation();
 
   // Sin sesión, "inicio" es el login; con sesión, el dashboard.
   const homePath = isAuthenticated ? '/dashboard' : '/login';
-  const homeLabel = isAuthenticated ? 'Ir al dashboard' : 'Ir al inicio de sesión';
+  const homeLabel = isAuthenticated ? t('notFound.toDashboard') : t('notFound.toLogin');
 
   return (
     <Container size={520} py={80}>
@@ -34,10 +36,10 @@ function NotFoundPage() {
           404
         </Title>
         <Title order={3} fw={700}>
-          Página no encontrada
+          {t('notFound.title')}
         </Title>
         <Text c="slate" size="sm">
-          La ruta <Code>{location.pathname}</Code> no existe o fue movida.
+          <Trans i18nKey="notFound.detail" values={{ path: location.pathname }} components={{ code: <Code /> }} />
         </Text>
 
         <Group mt="md" gap="sm" justify="center">
@@ -46,7 +48,7 @@ function NotFoundPage() {
             leftSection={<IconArrowLeft size={16} />}
             onClick={() => navigate(-1)}
           >
-            Regresar
+            {t('common.back')}
           </Button>
           <Button component={Link} to={homePath} replace leftSection={<IconHome size={16} />}>
             {homeLabel}

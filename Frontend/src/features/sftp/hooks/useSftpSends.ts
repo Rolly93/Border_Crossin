@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { notifications } from '@mantine/notifications';
 import { useDebouncedValue } from '@/components/hook/useDebouncedValue';
@@ -46,7 +47,7 @@ export function useSftpSends() {
       setSends(data);
       setSelected(new Set());
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'No se pudieron cargar los envíos'));
+      setError(getErrorMessage(err, i18n.t("errors.loadSends")));
     } finally {
       setLoading(false);
     }
@@ -95,14 +96,14 @@ export function useSftpSends() {
       const result = await sftpService.resend(ids);
       const sent = result.filter((r) => r.status === 'sent').length;
       notifications.show({
-        title: 'Reenvío terminado',
-        message: `${sent} de ${result.length} archivos enviados`,
+        title: i18n.t('sends.resendDone'),
+        message: i18n.t('sends.resendResult', { sent, total: result.length }),
         color: sent === result.length ? 'green' : 'orange',
       });
     } catch (err: unknown) {
       notifications.show({
-        title: 'Error al reenviar',
-        message: getErrorMessage(err, 'No se pudo reenviar'),
+        title: i18n.t('sends.resendError'),
+        message: getErrorMessage(err, i18n.t("errors.resend")),
         color: 'red',
       });
     } finally {

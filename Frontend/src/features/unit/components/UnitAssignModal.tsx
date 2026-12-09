@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Alert, Modal, Select, Stack, Text, Group } from "@mantine/core";
+import { Trans, useTranslation } from "react-i18next";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { getErrorMessage } from "@/components/utils/errorMessage";
 import { useOperators } from "@/features/employee/hook/useOperators";
@@ -26,6 +27,7 @@ export function UnitAssignModal({
   const [driverId, setDriverId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (opened) {
@@ -55,13 +57,13 @@ export function UnitAssignModal({
     if (driverId) {
       run(
         () => onAssign(unit.id, Number(driverId)),
-        "No se pudo asignar el operador",
+        t("units.assignError"),
       );
     }
   };
 
   const handleRelease = () =>
-    run(() => onRelease(unit.id), "No se pudo liberar la unidad");
+    run(() => onRelease(unit.id), t("units.releaseError"));
 
   const canAssign = unit.status === "ACTIVA";
 
@@ -69,11 +71,15 @@ export function UnitAssignModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={`Operador de la unidad ${unit.unitNumber ?? ""}`}
+      title={t("units.assignTitle", { unit: unit.unitNumber ?? "" })}
       centered>
       <Stack gap="sm">
         <Text size="sm">
-          Operador actual: <b>{unit.driverName ?? "Sin operador"}</b>
+          <Trans
+            i18nKey="units.currentDriver"
+            values={{ name: unit.driverName ?? t("units.noDriver") }}
+            components={{ b: <b /> }}
+          />
         </Text>
 
         {error && <Alert color="red">{error}</Alert>}
@@ -89,14 +95,13 @@ export function UnitAssignModal({
 
         {!canAssign && (
           <Alert color="yellow">
-            Solo se asignan operadores a unidades activas. Cambia el estado a
-            Activa para asignar.
+            {t("units.onlyActive")}
           </Alert>
         )}
 
         <Select
-          label={`${unit.driverName ? "Nuevo operador" : "Asignar Operador"}`}
-          placeholder={loading ? "Cargando..." : "Selecciona un operador"}
+          label={unit.driverName ? t("units.newDriver") : t("units.assignDriver")}
+          placeholder={loading ? t("common.loading") : t("units.selectDriver")}
           data={operators.map((o) => ({
             value: String(o.id),
             label: o.firstName,
@@ -105,7 +110,7 @@ export function UnitAssignModal({
           onChange={setDriverId}
           searchable
           disabled={!canAssign}
-          nothingFoundMessage="Sin operadores registrados"
+          nothingFoundMessage={t("units.noDrivers")}
         />
 
         <Group justify="flex-end" mt="md">
@@ -115,17 +120,17 @@ export function UnitAssignModal({
               variant="light"
               onClick={handleRelease}
               loading={submitting}>
-              Liberar unidad
+              {t("units.release")}
             </AtomButton>
           )}
           <AtomButton variant="default" onClick={onClose}>
-            Cancelar
+            {t("common.cancel")}
           </AtomButton>
           <AtomButton
             onClick={handleAssign}
             loading={submitting}
             disabled={!driverId || !canAssign}>
-            Asignar
+            {t("units.assign")}
           </AtomButton>
         </Group>
       </Stack>

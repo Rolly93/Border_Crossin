@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -31,7 +32,7 @@ export function useLoginForm() {
       navigate("/");
       return data;
     } catch (err) {
-      setError(getErrorMessage(err, "Usuario o contraseña incorrectos"));
+      setError(getErrorMessage(err, i18n.t("login.badCredentials")));
     } finally {
       setLoading(false);
     }

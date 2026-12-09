@@ -1,6 +1,7 @@
 import { SimpleGrid } from "@mantine/core";
 import { IconBuilding, IconMail, IconFileText } from "@tabler/icons-react";
 import ActionCard from "../../../components/ui/ActionCard";
+import { useTranslation } from "react-i18next";
 import { TClientMetricsResponse } from "../hooks/useClients";
 
 interface ClientMetricsProps {
@@ -9,6 +10,7 @@ interface ClientMetricsProps {
 
 
 export function ClientMetrics({ onMetrics }: ClientMetricsProps) {
+  const { t } = useTranslation();
   const ontotal = {
     totalClient: onMetrics.totalClients ?? 0,
     totalEmail: onMetrics.emailService ?? 0,
@@ -17,31 +19,31 @@ export function ClientMetrics({ onMetrics }: ClientMetricsProps) {
   return (
     <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
       <ActionCard
-        title="Clientes Activos"
+        title={t("clients.metrics.active")}
         icon={<IconBuilding size={20} />}
         color="blue"
-        statusText="Clientes"
+        statusText={t("clients.title")}
         metric={ontotal.totalClient}
-        metricLabel="Total de Clientes registrados"
+        metricLabel={t("clients.metrics.total")}
       />
 
 
       <ActionCard
-        title="Email Notification"
+        title={t("clients.metrics.email")}
         icon={<IconMail size={20} />}
         color="yellow"
-        statusText="con Servicio de alertas Email"
+        statusText={t("clients.metrics.withEmail")}
         metric={ontotal.totalEmail}
-        metricLabel="Activos"
+        metricLabel={t("clients.metrics.activePlural")}
       />
 
       <ActionCard
-        title="SFTP Notification"
+        title={t("clients.metrics.sftp")}
         icon={<IconFileText size={20} />}
         color="grape"
-        statusText="con conexion SFTP"
+        statusText={t("clients.metrics.withSftp")}
         metric={ontotal.sftpTotal}
-        metricLabel="Activos"
+        metricLabel={t("clients.metrics.activePlural")}
       />
     </SimpleGrid>
   );

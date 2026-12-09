@@ -3,6 +3,7 @@
 import { Table } from "@mantine/core";
 import { ShipmentModel } from "../domain/shipmentModel";
 import { forwardRef } from "react";
+import { useTranslation } from "react-i18next";
 import { TShipmentResponse } from "../hooks/useShipments";
 
 interface ShipmentRowProps {
@@ -66,6 +67,7 @@ const displayDataShipment = (model: ShipmentModel): IShipmentData => {
 
 export const ShipmentRow = forwardRef<HTMLTableRowElement, ShipmentRowProps>(
   ({ shipment: rawShipment, onRowClick }, ref) => {
+    const { t } = useTranslation();
     const row = displayDataShipment(new ShipmentModel(rawShipment));
 
     return (
@@ -78,7 +80,7 @@ export const ShipmentRow = forwardRef<HTMLTableRowElement, ShipmentRowProps>(
           }
         }}
         tabIndex={0}
-        title="Abrir embarque"
+        title={t("shipments.open")}
         style={{ cursor: "pointer" }}>
         <Table.Td>{row.tracking_Trailer}</Table.Td>
         <Table.Td>{row.costumer_tracking}</Table.Td>
@@ -86,7 +88,7 @@ export const ShipmentRow = forwardRef<HTMLTableRowElement, ShipmentRowProps>(
         <Table.Td>{row.client}</Table.Td>
         <Table.Td>{row.truck}</Table.Td>
         <Table.Td>{row.assignation}</Table.Td>
-        <Table.Td>{row.type_operation}</Table.Td>
+        <Table.Td>{t(`shipments.operations.${row.type_operation}`)}</Table.Td>
         <Table.Td>{row.origen}</Table.Td>
         <Table.Td>{row.destination}</Table.Td>
         <Table.Td c="dimmed">{row.pickup}</Table.Td>

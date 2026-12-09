@@ -1,0 +1,603 @@
+{
+  "shipment": {
+    "title": "Shipment entry",
+    "labels": {
+      "trackingNumber": "Shipment No.",
+      "customer_tracking": "Customer reference",
+      "cliente": "Customer",
+      "truck": "Truck",
+      "service_type": "Vehicle type",
+      "trailer": "Trailer",
+      "origen": "Origin",
+      "destination": "Destination",
+      "dateTime": "Date and time",
+      "pick_up": "Pick-up",
+      "departure": "Departure",
+      "delay": "Delay",
+      "mex_inspeccion": "Mexican inspection",
+      "clear_mex": "Mexican clearance",
+      "usa_inspeccion": "US inspection",
+      "clear_usa": "US clearance",
+      "safety_yard": "US safety yard",
+      "deliver": "Delivery",
+      "inspectionNote": "New seal",
+      "operation_type": "Operation type"
+    },
+    "placeholders": {
+      "trackingNumber": "e.g. TFF-00123",
+      "customer_tracking": "e.g. 82B1234567",
+      "cliente": "Customer",
+      "truck": "Unit no.",
+      "service_type": "Truck / unit",
+      "trailer": "Trailer",
+      "origen": "Origin",
+      "destination": "Destination",
+      "dateTime": "Date and time",
+      "operation_type": "e.g. Export / Import"
+    },
+    "table": {
+      "trackingNumber": "Shipment No.",
+      "customer_tracking": "Customer ref.",
+      "cliente": "Customer",
+      "truck": "Truck",
+      "service_type": "Vehicle type",
+      "trailer": "Trailer",
+      "origen": "Origin",
+      "destination": "Destination",
+      "inspectionMexCostums": "Mexican inspection",
+      "newMexSeal": "New seal",
+      "clearMexCostums": "Mexican clearance",
+      "inspectionUsaCostums": "US inspection",
+      "newUsaSeal": "New seal",
+      "clearUsaCostums": "US clearance",
+      "deliver": "Delivery",
+      "recive": "Received by",
+      "pick_up": "Pick-up",
+      "departure": "Departure",
+      "delay": "Delay",
+      "mex_inspeccion": "Mexican inspection",
+      "clear_mex": "Mexican clearance",
+      "usa_inspeccion": "US inspection",
+      "clear_usa": "US clearance",
+      "safety_yard": "US safety yard",
+      "inspectionNote": "New seal",
+      "operation_type": "Operation type"
+    }
+  },
+  "modal": {
+    "titles": {
+      "newShipment": "Add new shipment",
+      "selectedTrailer": "Trailer"
+    },
+    "labels": {
+      "username": "Username",
+      "password": "Password",
+      "port": "Port",
+      "host": "Host"
+    },
+    "placeholders": {
+      "username": "Username",
+      "password": "Password",
+      "port": "Port",
+      "host": "Host"
+    }
+  },
+  "common": {
+    "buttons": {
+      "newShipment": "New shipment"
+    },
+    "search": {
+      "labels": {
+        "shipment": "Search shipment"
+      },
+      "placeholders": {
+        "shipment": "Shipment / reference / trailer"
+      }
+    },
+    "language": "Language",
+    "back": "Go back",
+    "refresh": "Refresh",
+    "copied": "Copied",
+    "retry": "Retry",
+    "clearSearch": "Clear search",
+    "sort": "Sort",
+    "active": "Active",
+    "inactive": "Inactive",
+    "cancel": "Cancel",
+    "save": "Save",
+    "loading": "Loading...",
+    "actions": "Actions",
+    "edit": "Edit",
+    "yes": "Yes",
+    "no": "No",
+    "na": "N/A",
+    "add": "Add",
+    "delete": "Delete",
+    "options": "Options",
+    "selectAll": "Select all",
+    "selectItem": "Select {{name}}",
+    "or": " or "
+  },
+  "nav": {
+    "title": "Navigation",
+    "dashboard": "Dashboard",
+    "history": "History",
+    "clients": "Customers",
+    "sftp": "SFTP",
+    "sends": "XML sends",
+    "employees": "Employees",
+    "units": "Units",
+    "logout": "Log out"
+  },
+  "clients": {
+    "title": "Customers",
+    "subtitle": "Customer management and reference rules",
+    "columns": {
+      "name": "Customer",
+      "phone": "Phone",
+      "status": "Status",
+      "sftp": "SFTP service",
+      "email": "Email service",
+      "emails": "Registered emails"
+    },
+    "boardTitle": "Customer board",
+    "boardSubtitle": "Directory and management of active customers",
+    "add": "Add customer",
+    "searchPlaceholder": "Search customer, phone or email...",
+    "noMatches": "No customer matches the search.",
+    "empty": "No customers yet.",
+    "createdTitle": "Customer created",
+    "createdDetail": "{{name}} was created. Do you want to set up its SFTP connection now?",
+    "configureSftp": "Set up SFTP",
+    "deactivateTitle": "Deactivate customer",
+    "deactivateDetail": "{{name}} won't appear for new shipments and its emails will be turned off. You can reactivate it later.",
+    "deactivate": "Deactivate",
+    "metrics": {
+      "active": "Active customers",
+      "total": "Total registered customers",
+      "email": "Email notification",
+      "withEmail": "with email alerts",
+      "sftp": "SFTP notification",
+      "withSftp": "with SFTP connection",
+      "activePlural": "Active"
+    },
+    "reactivate": "Reactivate customer",
+    "emailDuplicate": "This email is already added",
+    "edit": "Edit customer",
+    "new": "New customer",
+    "fields": {
+      "companyName": "Company name",
+      "companyNamePlaceholder": "Company name",
+      "phone": "Phone number",
+      "recipients": "Recipients",
+      "emailPlaceholder": "Type an email address"
+    },
+    "noRecipients": "No recipients added."
+  },
+  "employees": {
+    "title": "Employees",
+    "subtitle": "Staff and driver directory",
+    "types": {
+      "csrLong": "C.S.R (Customer service rep.)",
+      "operatorLong": "Driver (with license and unit)"
+    },
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "dateOfBirth": "Date of birth",
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "licenseNumber": "License number",
+      "licenseExpiration": "License expiration",
+      "gafet": "Badge (gafete)",
+      "role": "Role",
+      "hireDate": "Hire date",
+      "rfc": "RFC"
+    },
+    "saveError": "Couldn't save the employee",
+    "edit": "Edit employee",
+    "new": "New employee",
+    "passwordKeep": "Leave blank to keep the current one",
+    "isAdmin": "Administrator (can add and remove customers and employees)",
+    "openError": "Couldn't open the employee",
+    "searchPlaceholder": "Search name, role, date or RFC...",
+    "noMatches": "No employee matches the search.",
+    "empty": "No employees yet.",
+    "roles": {
+      "csr": "C.S.R",
+      "operador": "Driver"
+    }
+  },
+  "sftp": {
+    "title": "SFTP connections",
+    "subtitle": "Transmission channels per customer",
+    "savedTestNext": "Saved. Now use 'Test connection' to enable sending.",
+    "inactiveTitle": "Configuration deactivated",
+    "inactiveDetail": "The previous data is kept. Saving reactivates it; leave the password empty to keep the current one.",
+    "deactivateTitle": "Deactivate SFTP",
+    "deactivateDetail": "Deactivate this customer's SFTP configuration? Sending stops until it's reactivated.",
+    "deactivate": "Deactivate",
+    "verifyTitle": "Server verification",
+    "verifiedKey": "Server key verified: <code>{{fingerprint}}</code>",
+    "notTested": "The connection hasn't been tested yet. Nothing is sent until a test succeeds.",
+    "test": "Test connection",
+    "errors": {
+      "username": "Username required",
+      "password": "Password required",
+      "port": "Port must be a number between 1 and 65535",
+      "host": "Host required",
+      "hostFormat": "Only the server name or IP (no http:// or paths)",
+      "rootFolder": "Local folder required",
+      "remoteFolder": "Remote folder required"
+    },
+    "formTitle": "SFTP configuration",
+    "readOnly": "Read only. Changes are made by an administrator.",
+    "fields": {
+      "usernamePlaceholder": "SFTP username",
+      "passwordKeep": "Leave empty to keep the current one",
+      "passwordPlaceholder": "SFTP password",
+      "hostPlaceholder": "sftp.example.com",
+      "rootFolder": "Local folder (XML backup)",
+      "rootFolderHint": "Type just a name: the XML files stay in the installation's xml folder",
+      "remoteFolder": "Remote folder (SFTP destination)"
+    },
+    "configured": "Configured",
+    "notConfigured": "Not configured",
+    "listTitle": "SFTP connections by customer",
+    "searchPlaceholder": "Search customer or status...",
+    "status": "SFTP status",
+    "configure": "Set up",
+    "noClients": "No active customers."
+  },
+  "sends": {
+    "title": "XML sends",
+    "subtitle": "Event transmission history and retries",
+    "filter": {
+      "all": "All",
+      "failed": "Failed",
+      "pending": "Pending",
+      "sent": "Sent"
+    },
+    "status": {
+      "failed": "Failed",
+      "pending": "Pending",
+      "sent": "Sent"
+    },
+    "columns": {
+      "filename": "File",
+      "client": "Customer",
+      "reference": "Reference",
+      "status": "Status",
+      "retries": "Failed attempts",
+      "lastError": "Last error"
+    },
+    "description": "Files generated per event. {{attempts}} automatic attempts are made with a wait between them; if they all fail, resend them here by hand (one immediate attempt). Pending files stuck for more than 10 minutes can also be resent.",
+    "referencePlaceholder": "e.g. 12b, 82B...",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "selectedForRetry_one": "{{count}} selected for retry",
+    "selectedForRetry_other": "{{count}} selected for retry",
+    "retrySelected": "Retry selected",
+    "retryFailed": "Retry failed and stuck",
+    "skipped_one": "{{count}} selected file can't be resent (already sent or still in its automatic attempts) and will be skipped.",
+    "skipped_other": "{{count}} selected files can't be resent (already sent or still in their automatic attempts) and will be skipped.",
+    "empty": "No files match these filters.",
+    "resendDone": "Resend finished",
+    "resendResult": "{{sent}} of {{total}} files sent",
+    "resendError": "Resend failed"
+  },
+  "notFound": {
+    "toDashboard": "Go to dashboard",
+    "toLogin": "Go to login",
+    "title": "Page not found",
+    "detail": "The path <code>{{path}}</code> doesn't exist or was moved."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Real-time shipment tracking",
+    "searchPlaceholder": "Search: shipment, reference, customer, truck, trailer, guide..."
+  },
+  "history": {
+    "title": "Shipment history",
+    "subtitle": "Delivered, pending or canceled shipments for every customer. Double-click a row to see its events.",
+    "searchPlaceholder": "Search the whole history: shipment, reference, customer, truck, trailer, guide, UUID...",
+    "count_one": "{{count}} shipment",
+    "count_other": "{{count}} shipments",
+    "countMatching_one": "{{count}} shipment matches \"{{search}}\"",
+    "countMatching_other": "{{count}} shipments match \"{{search}}\"",
+    "status": {
+      "delivered": "Delivered",
+      "pending": "Pending delivery",
+      "canceled": "Canceled"
+    },
+    "detailTitle": "Shipment {{tracking}}",
+    "events": "Events",
+    "noEvents": "No events recorded.",
+    "noReason": "No reason recorded (canceled before it was required).",
+    "canceledAt": "Canceled on {{when}}",
+    "filters": {
+      "delivered": "Delivered",
+      "pending": "Pending",
+      "canceled": "Canceled",
+      "toOptional": "To (optional)",
+      "today": "Today",
+      "clear": "Clear filters",
+      "refine": "Refine search",
+      "status": "Shipment status",
+      "allClients": "All customers",
+      "allOperations": "Export and import"
+    },
+    "empty": {
+      "delivered": "No delivered shipments with these filters.",
+      "pending": "No shipments pending delivery with these filters.",
+      "canceled": "No canceled shipments with these filters.",
+      "search": "No shipment matches the search and filters."
+    }
+  },
+  "units": {
+    "title": "Units",
+    "subtitle": "Fleet management and driver assignment",
+    "new": "New unit",
+    "assignError": "Couldn't assign the driver",
+    "releaseError": "Couldn't release the unit",
+    "createError": "Couldn't create the unit",
+    "updateError": "Couldn't update the unit",
+    "assignTitle": "Driver for unit {{unit}}",
+    "currentDriver": "Current driver: <b>{{name}}</b>",
+    "noDriver": "No driver",
+    "onlyActive": "Drivers can only be assigned to active units. Change the status to Active to assign.",
+    "newDriver": "New driver",
+    "assignDriver": "Assign driver",
+    "selectDriver": "Select a driver",
+    "noDrivers": "No drivers yet",
+    "release": "Release unit",
+    "assign": "Assign",
+    "historyTitle": "History · {{unit}}",
+    "fields": {
+      "driver": "Driver",
+      "status": "Status",
+      "number": "Number",
+      "unitNumber": "Unit number",
+      "plates": "Plates",
+      "type": "Unit type",
+      "tag": "Tag"
+    },
+    "history": {
+      "from": "From",
+      "to": "To",
+      "empty": "No assignments",
+      "closed": "Closed",
+      "current": "Current"
+    },
+    "edit": "Edit unit",
+    "selectType": "Select the unit type",
+    "states": {
+      "ACTIVA": "Active",
+      "MANTENIMIENTO": "Maintenance",
+      "BAJA": "Retired"
+    },
+    "types": {
+      "trailer_53ft": "Tractor",
+      "consolidated": "Box truck"
+    },
+    "unassigned": "Unassigned",
+    "searchPlaceholder": "Search number, plates, status, tag or driver...",
+    "noMatches": "No unit matches the search",
+    "empty": "No units yet",
+    "historyButton": "History"
+  },
+  "scac": {
+    "invalid": "The SCAC must have 2 to 4 letters",
+    "saveError": "Couldn't save the SCAC",
+    "title": "Initial setup",
+    "description": "Enter the system's SCAC. It's saved as the default and won't be asked again.",
+    "placeholder": "e.g. GALA",
+    "save": "Save SCAC"
+  },
+  "lan": {
+    "button": "Connect another device",
+    "instructions": "On another computer or phone <b>connected to the same network</b>, open the browser and type:",
+    "scan": "Or scan the code with the phone's camera.",
+    "byName": "The computer's name also works: {{name}}",
+    "copy": "Copy address",
+    "noNetwork": "The computer running XBorder isn't connected to a network."
+  },
+  "env": {
+    "testing": "TESTING: data and sends are not real"
+  },
+  "routeError": {
+    "title": "The page couldn't load",
+    "detail": "The system may have been updated, or the connection failed.",
+    "reload": "Reload"
+  },
+  "errors": {
+    "generic": "Something went wrong",
+    "noResponse": "The backend isn't responding. Check that it's running and look at its console: a Traceback there shows the cause.",
+    "withStatus": "{{message}} (the server answered {{status}})",
+    "invalidValue": "Invalid value",
+    "saveUnit": "Couldn't save the unit",
+    "loadUnitHistory": "Couldn't load the history",
+    "loadUnits": "Couldn't load the units",
+    "createShipment": "Couldn't create the shipment",
+    "loadShipments": "Couldn't load the shipments",
+    "loadHistory": "Couldn't load the shipment history",
+    "updateShipment": "Couldn't update the shipment",
+    "cancelShipment": "Couldn't cancel the shipment",
+    "loadConfig": "Couldn't load the configuration",
+    "loadSends": "Couldn't load the sends",
+    "resend": "Couldn't resend",
+    "testConnection": "Couldn't test the connection",
+    "loadDrivers": "Couldn't load the drivers",
+    "saveClient": "Couldn't save the customer",
+    "loadMetrics": "Couldn't load the metrics",
+    "deleteClient": "Couldn't delete the customer",
+    "reactivateClient": "Couldn't reactivate the customer",
+    "loadData": "Couldn't load the data",
+    "delete": "Couldn't delete",
+    "save": "Couldn't save",
+    "loadClients": "Couldn't load the customers"
+  },
+  "notify": {
+    "warning": "Notice",
+    "success": "Success",
+    "error": "Error",
+    "validationError": "Validation error",
+    "shipmentNumber": "Shipment #{{id}}"
+  },
+  "updates": {
+    "inUnderMinute": "in less than a minute",
+    "inHoursMinutes": "in {{h}} h {{m}} min",
+    "inMinutes": "in {{m}} min",
+    "scheduleError": "Couldn't schedule the update",
+    "cancelError": "Couldn't cancel",
+    "presetTonight": "Tonight 22:00",
+    "presetTomorrow": "Tomorrow 07:00",
+    "presetSaturday": "Saturday 08:00",
+    "okTitle": "System updated to version {{version}}",
+    "failedTitle": "The update to {{version}} didn't complete",
+    "okDetail": "Reload the page if anything looks different.",
+    "failedDetail": "The system is still on version {{version}} with all its data. Details are in the server's update log (updates folder).",
+    "runningTitle": "Updating to version {{version}}",
+    "runningDetail": "The system may not respond for a few minutes. The data was backed up before starting.",
+    "scheduledTitle": "Update to version {{version}} scheduled",
+    "scheduledDetail": "{{when}} ({{until}}). The system will be unavailable for a few minutes; save your work first.",
+    "changeDate": "Change date",
+    "availableTitle": "A new version is available: {{version}}",
+    "availableDetail": "Installed: {{version}}. The database is backed up first and, if anything fails, it goes back to the current version by itself.",
+    "updateNow": "Update now",
+    "schedule": "Schedule",
+    "later": "Later",
+    "nowDetail": "Version {{version}} will be installed. The system will stop responding for a few minutes for every user; it starts within 5 minutes.",
+    "confirmNow": "Yes, update",
+    "scheduleTitle": "Schedule update",
+    "scheduleHint": "Pick a quiet time: the system stops for a few minutes."
+  },
+  "login": {
+    "tagline": "Cross-border tracking system",
+    "errorTitle": "Sign-in error",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "firstTime": "First time?",
+    "badCredentials": "Wrong username or password",
+    "createAccount": "Create account"
+  },
+  "firstTime": {
+    "title": "Initial system setup",
+    "subtitle": "Create the first employee and the administrator account",
+    "done": "All set! Opening the dashboard...",
+    "save": "Save and continue"
+  },
+  "validation": {
+    "required": "Required",
+    "rfcFormat": "Invalid RFC format",
+    "minChars": "At least {{count}} characters",
+    "maxChars": "At most {{count}} characters",
+    "email": "Invalid email",
+    "passwordMismatch": "Passwords don't match",
+    "licenseExpired": "The license has expired"
+  },
+  "shipments": {
+    "canceledTitle": "Shipment canceled",
+    "canceledDetail": "{{tracking}} moved to History › Canceled.",
+    "noMatches": "No shipment matches the search.",
+    "emptyActive": "No active shipments.",
+    "editTitle": "Shipment {{tracking}} · {{type}}",
+    "serviceTypes": {
+      "trailer_53ft": "53 ft trailer",
+      "consolidated": "Consolidated"
+    },
+    "operations": {
+      "northbound": "Export",
+      "southbound": "Import"
+    },
+    "cancel": "Cancel shipment",
+    "cancelReasonShort": "Enter the reason (at least {{count}} characters).",
+    "cancelTitle": "Cancel shipment {{tracking}}",
+    "cancelDetail": "The shipment leaves the dashboard and goes to History › Canceled with this reason. This can't be undone.",
+    "cancelReason": "Cancellation reason",
+    "cancelReasonPlaceholder": "e.g. The customer canceled the service",
+    "open": "Open shipment",
+    "validation": {
+      "clientRequired": "Customer is required",
+      "operationRequired": "Operation type required",
+      "referenceRequired": "Reference required",
+      "clientNoOperation": "{{client}} doesn't run {{operation}}",
+      "referencePrefix": "The reference must start with {{prefixes}}",
+      "referencePrefixLength": "The reference must start with {{prefixes}} and have {{length}} characters",
+      "trackingNumber": "Invalid shipment no.",
+      "customerTracking": "Invalid customer reference",
+      "truck": "Invalid unit",
+      "origin": "Invalid origin",
+      "destination": "Invalid destination",
+      "eventOrder": "Event \"{{event}}\" can't be before \"{{previous}}\"",
+      "eventMissing": "You can't record \"{{event}}\" while the earlier required field \"{{missing}}\" is empty"
+    },
+    "form": {
+      "invalidTitle": "Invalid data",
+      "invalidDetail": "Please check the fields marked in red before continuing.",
+      "checkFields": "Check the fields marked in red.",
+      "title": "Shipment information",
+      "serviceType": "Service type",
+      "serviceTrailer": "53 ft trailer (FTL)",
+      "serviceConsolidated": "Consolidated (3.5t / box truck)",
+      "noOperators": "No drivers with an assigned unit for this service type",
+      "save": "Save shipment",
+      "eventError": "Event validation error",
+      "noChanges": "You haven't changed any data or date.",
+      "noDateChanges": "You haven't changed any date.",
+      "noChangesTitle": "No changes",
+      "events": "Logistics / transfer events"
+    },
+    "cartaPorte": {
+      "noUuid": "No UUID (folio fiscal) was found in the file. Check that it's the stamped XML or type it by hand.",
+      "directionMismatch": "The Carta Porte is {{document}} but the shipment is set as {{shipment}}.",
+      "platesMismatch": "The trailer plates in the Carta Porte ({{document}}) don't match the ones entered ({{form}}).",
+      "errors": {
+        "invalidXml": "The file isn't valid XML.",
+        "notXml": "Select the Carta Porte .xml file.",
+        "tooLarge": "The file is too large (5 MB max)."
+      },
+      "readError": "Couldn't read the file.",
+      "format": "Format: XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX",
+      "label": "Carta Porte UUID (optional)",
+      "description": "Fiscal folio of the stamped CFDI; it's sent to the customer for the DODA.",
+      "readXml": "Read XML",
+      "readFrom": "UUID read from {{file}}",
+      "checkTitle": "Check the Carta Porte",
+      "uuid": "Carta Porte UUID"
+    },
+    "guides": {
+      "summary": "{{pieces}} pcs • {{weight}} kg · Guides ({{count}})",
+      "manage": "Manage / add guides",
+      "addMany": "Add guides",
+      "addOne": "Add guide",
+      "number": "Guide number",
+      "empty": "No guides yet.",
+      "modalTitle": "Consolidated shipment guides",
+      "total": "Total: <strong>{{count}}</strong> guides • <strong>{{pieces}}</strong> pcs • <strong>{{weight}}</strong> kg",
+      "pieces": "Pieces",
+      "weight": "Weight (kg)",
+      "remove": "Remove guide",
+      "save": "Save guides",
+      "title": "Guides",
+      "placeholder": "e.g. TNL-001"
+    },
+    "trailer": {
+      "seal": "Seal",
+      "platesPlaceholder": "Trailer plate",
+      "state": "State",
+      "statePlaceholder": "e.g. Mex, USA..."
+    },
+    "columns": {
+      "assignation": "Assigned",
+      "departure": "Yard departure",
+      "mexRed": "Mexican red light",
+      "mexNotes": "Notes",
+      "usaRed": "US red light",
+      "usaNotes": "US notes"
+    }
+  }
+}

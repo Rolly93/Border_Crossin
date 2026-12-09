@@ -1,5 +1,6 @@
 /** @format */
 
+import { useTranslation } from 'react-i18next';
 import { Alert, Group, Text } from "@mantine/core";
 import { AtomButton } from "@/components/atoms/AtomButton";
 
@@ -11,6 +12,7 @@ interface TableErrorProps {
 
 /** Error de la tabla (cargar, borrar, abrir). Los de un formulario van dentro del formulario. */
 export function TableError({ error, onClose, onRetry }: TableErrorProps) {
+  const { t } = useTranslation();
   if (!error) {
     return null;
   }
@@ -20,7 +22,7 @@ export function TableError({ error, onClose, onRetry }: TableErrorProps) {
         <Text size="sm">{error}</Text>
         {onRetry && (
           <AtomButton variant="light" color="red" size="xs" onClick={onRetry}>
-            Reintentar
+            {t("common.retry")}
           </AtomButton>
         )}
       </Group>

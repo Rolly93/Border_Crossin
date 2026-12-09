@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { useEffect, useState } from "react";
 import { getErrorMessage } from "@/components/utils/errorMessage";
 import { unitService } from "../service/ApiUnitService";
@@ -28,7 +29,7 @@ export function useUnitHistory(unitId: number | null) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err, "No se pudo cargar el historial"));
+          setError(getErrorMessage(err, i18n.t("errors.loadUnitHistory")));
         }
       })
       .finally(() => {

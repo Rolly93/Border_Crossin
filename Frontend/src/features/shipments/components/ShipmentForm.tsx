@@ -83,9 +83,8 @@ export function ShipmentForm({
 
   const handleValidationError = (_errors: typeof form.errors) => {
     notifications.show({
-      title: "Error de Datos",
-      message:
-        "Por favor revisa los campos marcados en rojo antes de continuar.",
+      title: t("shipments.form.invalidTitle"),
+      message: t("shipments.form.invalidDetail"),
       color: "red",
     });
   };
@@ -103,12 +102,12 @@ export function ShipmentForm({
       // 404/409/400 (unidad sin operador, embarque duplicado, referencia
       // inválida...) no traen campo: se muestran como notificación.
       notifications.show({
-        title: "No se pudo registrar el embarque",
+        title: t("errors.createShipment"),
         message: hasFieldErrors
-          ? "Revisa los campos marcados en rojo."
+          ? t("shipments.form.checkFields")
           : err instanceof Error
             ? err.message
-            : "Ocurrió un error",
+            : t("errors.generic"),
         color: "red",
       });
     }
@@ -121,17 +120,17 @@ export function ShipmentForm({
           handleValidationError,
         )}>
         <Stack gap="md">
-          <Title order={3}>Shipment Information</Title>
+          <Title order={3}>{t("shipments.form.title")}</Title>
 
           {/* Selector de Tipo de Servicio */}
           <Select
-            label="Tipo de Servicio"
+            label={t("shipments.form.serviceType")}
             required
             data={[
-              { value: ServiceType.TRAILER, label: "Tráiler 53 ft (FTL)" },
+              { value: ServiceType.TRAILER, label: t("shipments.form.serviceTrailer") },
               {
                 value: ServiceType.CONSOLIDATED,
-                label: "Consolidado (3.5t / Rabón)",
+                label: t("shipments.form.serviceConsolidated"),
               },
             ]}
             {...form.getInputProps("service_type")}
@@ -207,8 +206,8 @@ export function ShipmentForm({
               label={t("shipment.labels.operation_type")}
               placeholder={t("shipment.placeholders.operation_type")}
               data={[
-                { value: "northbound", label: "Exportación" },
-                { value: "southbound", label: "Importación" },
+                { value: "northbound", label: t("shipments.operations.northbound") },
+                { value: "southbound", label: t("shipments.operations.southbound") },
               ]}
               // Sin búsqueda: con solo dos opciones, el autocompletado al salir del campo lo borraba.
               allowDeselect={false}
@@ -232,7 +231,7 @@ export function ShipmentForm({
               description={
                 operatorsError ??
                 (!operatorsLoading && toggleUnit.length === 0
-                  ? "No hay operadores con unidad asignada para este tipo de servicio"
+                  ? t("shipments.form.noOperators")
                   : undefined)
               }
               {...form.getInputProps("truck")}
@@ -275,10 +274,10 @@ export function ShipmentForm({
 
           <Group justify="end" mt="xl">
             <Button variant="default" onClick={onCancel}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" color="blue">
-              Save Shipment
+              {t("shipments.form.save")}
             </Button>
           </Group>
         </Stack>

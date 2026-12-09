@@ -9,18 +9,21 @@ import {
 } from "../hook/useUnits";
 
 
-export const UNIT_STATE_OPTIONS: { value: TUnitStateOptions; label: string }[] = [
-  { value: "ACTIVA", label: "Activa" },
-  { value: "MANTENIMIENTO", label: "Mantenimiento" },
-  { value: "BAJA", label: "Baja" },
-];
-export const UNIT_TYPE: { value: TUnitType; label: string }[] = [
-  {
-    value: "trailer_53ft", label: "tractor"
-  }, {
-    value: "consolidated", label: "Camion"
-  }
-]
+/** `label` es una llave de traducción: se muestra con `t(label)`. */
+export const UNIT_STATE_OPTIONS = [
+  { value: "ACTIVA", label: "units.states.ACTIVA" },
+  { value: "MANTENIMIENTO", label: "units.states.MANTENIMIENTO" },
+  { value: "BAJA", label: "units.states.BAJA" },
+] as const satisfies readonly { value: TUnitStateOptions; label: string }[];
+
+export const UNIT_STATE_LABEL = Object.fromEntries(
+  UNIT_STATE_OPTIONS.map((o) => [o.value, o.label]),
+) as Record<TUnitStateOptions, (typeof UNIT_STATE_OPTIONS)[number]["label"]>;
+
+export const UNIT_TYPE = [
+  { value: "trailer_53ft", label: "units.types.trailer_53ft" },
+  { value: "consolidated", label: "units.types.consolidated" },
+] as const satisfies readonly { value: TUnitType; label: string }[];
 
 export const UNIT_STATE_COLOR: Record<TUnitStateOptions, string> = {
   ACTIVA: "green",

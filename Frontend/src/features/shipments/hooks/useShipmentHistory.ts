@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDebouncedValue } from "@mantine/hooks";
 import { shipmentService } from "@/features/shipments/service/shipmentService";
@@ -76,7 +77,7 @@ export function useShipmentHistory() {
         setError(
           err instanceof Error
             ? err.message
-            : "No se pudo cargar el historial de embarques",
+            : i18n.t("errors.loadHistory"),
         );
       } finally {
         if (id === requestId.current) {

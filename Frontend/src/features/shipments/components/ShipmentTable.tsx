@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, Table, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useDisclosure } from "@mantine/hooks";
+import { useTranslation } from "react-i18next";
 import { ShipmentRow } from "./ShipmentRow";
 import { SHIPMENT_COLUMN_COUNT, ShipmentTableHead } from "./ShipmentTableHead";
 import { EmbarqueModal } from "./EmbarqueModalProps";
@@ -45,6 +46,7 @@ export default function ShipmentTable({
   const [selectedElement, setSelectedElement] =
     useState<TShipmentResponse | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const { t } = useTranslation();
 
   const handleRowClick = (element: TShipmentResponse): void => {
     setSelectedElement(element);
@@ -60,8 +62,8 @@ export default function ShipmentTable({
       close();
     } catch (err) {
       notifications.show({
-        title: "No se pudo actualizar el embarque",
-        message: err instanceof Error ? err.message : "Ocurrió un error",
+        title: t("errors.updateShipment"),
+        message: err instanceof Error ? err.message : t("errors.generic"),
         color: "red",
       });
     } finally {
@@ -78,8 +80,8 @@ export default function ShipmentTable({
     closeCancel();
     close();
     notifications.show({
-      title: "Embarque cancelado",
-      message: `${selectedElement.tracking_number} quedó en Historial › Cancelados.`,
+      title: t("shipments.canceledTitle"),
+      message: t("shipments.canceledDetail", { tracking: selectedElement.tracking_number }),
       color: "green",
     });
   };
@@ -89,7 +91,7 @@ export default function ShipmentTable({
   return (
     <>
       {error && (
-        <Alert color="red" title="No se pudieron cargar los embarques" mb="sm">
+        <Alert color="red" title={t("errors.loadShipments")} mb="sm">
           {error}
         </Alert>
       )}
@@ -124,8 +126,8 @@ export default function ShipmentTable({
                 <Table.Td colSpan={SHIPMENT_COLUMN_COUNT}>
                   <Text size="sm" c="dimmed" ta="center" py="md">
                     {searching
-                      ? "Ningún embarque coincide con la búsqueda."
-                      : "No hay embarques activos."}
+                      ? t("shipments.noMatches")
+                      : t("shipments.emptyActive")}
                   </Text>
                 </Table.Td>
               </Table.Tr>

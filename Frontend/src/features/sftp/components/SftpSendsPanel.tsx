@@ -3,35 +3,43 @@ import { useClientOptions } from '@/features/clients/hooks/useClientOptions';
 import { MAX_AUTO_ATTEMPTS, useSftpSends } from '../hooks/useSftpSends';
 import { ISftpSend, SftpSendStatus } from '../types/ISftpSend';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SortableTh } from '@/components/table/SortableTh';
 import { CellValue } from '@/components/table/tableView';
 import { useTableView } from '@/components/table/useTableView';
 
 const STATUS_OPTIONS = [
-  { value: "", label: "Todos" },
-  { value: "failed", label: "Fallidos" },
-  { value: "pending", label: "Pendientes" },
-  { value: "sent", label: "Enviados" },
-];
+  { value: "", label: "sends.filter.all" },
+  { value: "failed", label: "sends.filter.failed" },
+  { value: "pending", label: "sends.filter.pending" },
+  { value: "sent", label: "sends.filter.sent" },
+] as const;
 const STATUS_COLOR: Record<string, string> = { failed: "red", pending: "yellow", sent: "green" };
-const STATUS_LABEL: Record<string, string> = { failed: "Fallido", pending: "Pendiente", sent: "Enviado" };
+const STATUS_LABEL = {
+  failed: "sends.status.failed",
+  pending: "sends.status.pending",
+  sent: "sends.status.sent",
+} as const;
+const statusLabelKey = (status: string) =>
+  (STATUS_LABEL as Record<string, (typeof STATUS_LABEL)[keyof typeof STATUS_LABEL]>)[status];
 
 type SendColumnKey = "filename" | "client" | "reference" | "status" | "retries" | "sftp_log";
 
-const SEND_COLUMNS: { key: SendColumnKey; label: string }[] = [
-  { key: "filename", label: "Archivo" },
-  { key: "client", label: "Cliente" },
-  { key: "reference", label: "Referencia" },
-  { key: "status", label: "Estado" },
-  { key: "retries", label: "Intentos fallidos" },
-  { key: "sftp_log", label: "Último error" },
-];
+const SEND_COLUMNS = [
+  { key: "filename", label: "sends.columns.filename" },
+  { key: "client", label: "sends.columns.client" },
+  { key: "reference", label: "sends.columns.reference" },
+  { key: "status", label: "sends.columns.status" },
+  { key: "retries", label: "sends.columns.retries" },
+  { key: "sftp_log", label: "sends.columns.lastError" },
+] as const satisfies readonly { key: SendColumnKey; label: string }[];
 
 // Sin búsqueda extra: el panel ya filtra en el backend por cliente, referencia y estado.
 const noSearch = () => [];
 
 export function SftpSendsPanel() {
   const { options: clients } = useClientOptions();
+  const { t } = useTranslation();
   const { sends, loading, error, resending, filters, selection, retrySelected, retryFailed, failedCount } = useSftpSends();
   const clientNames = useMemo(() => new Map(clients.map((c) => [c.id, c.name])), [clients]);
   // Orden en el navegador sobre los envíos ya filtrados.
@@ -40,27 +48,25 @@ export function SftpSendsPanel() {
       filename: (s) => s.filename,
       client: (s) => clientNames.get(s.client_id) ?? String(s.client_id),
       reference: (s) => s.reference,
-      status: (s) => STATUS_LABEL[s.status] ?? s.status,
+      status: (s) => (statusLabelKey(s.status) ? t(statusLabelKey(s.status)) : s.status),
       retries: (s) => s.retries,
       sftp_log: (s) => s.sftp_log,
     }),
-    [clientNames],
+    [clientNames, t],
   );
   const view = useTableView(sends, { sortValues, searchFields: noSearch });
 
   return (
     <Stack>
-      <Title order={3}>Envíos XML</Title>
+      <Title order={3}>{t("sends.title")}</Title>
       <Text size="sm" c="dimmed">
-        Archivos generados por evento. Se hacen {MAX_AUTO_ATTEMPTS} intentos automáticos con espera entre
-        ellos; si no se logra, se reenvían aquí manualmente (un intento inmediato). También se pueden
-        reenviar los pendientes atorados más de 10 minutos.
+        {t("sends.description", { attempts: MAX_AUTO_ATTEMPTS })}
       </Text>
 
       <Group align="flex-end" grow>
         <Select
-          label="Cliente"
-          placeholder="Todos"
+          label={t("sends.columns.client")}
+          placeholder={t("sends.filter.all")}
           data={clients.map((c) => ({ value: String(c.id), label: c.name }))}
           value={filters.clientId}
           onChange={filters.setClientId}
@@ -69,21 +75,24 @@ export function SftpSendsPanel() {
         />
 
         <TextInput
-          label="Referencia"
-          placeholder="Ej. 12b, 82B..."
+          label={t("sends.columns.reference")}
+          placeholder={t("sends.referencePlaceholder")}
           value={filters.reference}
           onChange={(e) => filters.setReference(e.currentTarget.value)}
         />
         <Select
-          label="Estado"
-          data={STATUS_OPTIONS}
+          label={t("sends.columns.status")}
+          data={STATUS_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
           value={filters.status ?? ''}
           onChange={(value) => filters.setStatus((value as SftpSendStatus) || null)}
         />
       </Group>
 
       <Group justify="space-between">
-        <Text size="sm">{sends.length} archivos · {selection.selectedFailed.length} seleccionados para reintento</Text>
+        <Text size="sm">
+          {t("sends.files", { count: sends.length })} ·{" "}
+          {t("sends.selectedForRetry", { count: selection.selectedFailed.length })}
+        </Text>
         <Group>
           <Button
             variant="light"
@@ -91,7 +100,7 @@ export function SftpSendsPanel() {
             disabled={selection.selectedFailed.length === 0 || resending}
             loading={resending}
           >
-            Reintentar seleccionados
+            {t("sends.retrySelected")}
           </Button>
           <Button
             color="red"
@@ -99,14 +108,14 @@ export function SftpSendsPanel() {
             disabled={failedCount === 0 || resending}
             loading={resending}
           >
-            Reintentar fallidos y atorados
+            {t("sends.retryFailed")}
           </Button>
         </Group>
       </Group>
 
       {selection.skippedCount > 0 && (
         <Alert color="yellow">
-          {selection.skippedCount} seleccionado(s) no se pueden reenviar (enviados o aún en sus intentos automáticos) y se omitirán.
+          {t("sends.skipped", { count: selection.skippedCount })}
         </Alert>
       )}
 
@@ -115,14 +124,14 @@ export function SftpSendsPanel() {
       {loading ? (
         <Loader />
       ) : sends.length === 0 ? (
-        <Text c="dimmed">No hay archivos con estos filtros.</Text>
+        <Text c="dimmed">{t("sends.empty")}</Text>
       ) : (
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>
                 <Checkbox
-                  aria-label="Seleccionar todos"
+                  aria-label={t("common.selectAll")}
                   checked={selection.allSelected}
                   indeterminate={selection.someSelected}
                   onChange={selection.toggleAll}
@@ -130,7 +139,7 @@ export function SftpSendsPanel() {
               </Table.Th>
               {SEND_COLUMNS.map((column) => (
                 <SortableTh key={column.key} sortKey={column.key} sort={view.sort} onSort={view.toggleSort}>
-                  {column.label}
+                  {t(column.label)}
                 </SortableTh>
               ))}
             </Table.Tr>
@@ -140,7 +149,7 @@ export function SftpSendsPanel() {
               <Table.Tr key={send.id}>
                 <Table.Td>
                   <Checkbox
-                    aria-label={`Seleccionar ${send.filename}`}
+                    aria-label={t("common.selectItem", { name: send.filename })}
                     checked={selection.selected.has(send.id)}
                     onChange={() => selection.toggleOne(send.id)}
                   />
@@ -150,7 +159,7 @@ export function SftpSendsPanel() {
                 <Table.Td>{send.reference}</Table.Td>
                 <Table.Td>
                   <Badge color={STATUS_COLOR[send.status]} variant="light">
-                    {STATUS_LABEL[send.status] ?? send.status}
+                    {statusLabelKey(send.status) ? t(statusLabelKey(send.status)) : send.status}
                   </Badge>
                 </Table.Td>
                 <Table.Td>{send.retries} / {MAX_AUTO_ATTEMPTS}</Table.Td>

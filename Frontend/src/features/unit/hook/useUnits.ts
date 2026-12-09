@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { getErrorMessage, toApiError } from "@/components/utils/errorMessage";
 import { unitService } from "../service/ApiUnitService";
@@ -36,7 +37,7 @@ export function useUnits() {
         setUnits([]);
         setError(null);
       } else {
-        setError(getErrorMessage(err, "No se pudieron cargar las unidades"));
+        setError(getErrorMessage(err, i18n.t("errors.loadUnits")));
       }
     } finally {
       setLoading(false);
@@ -60,19 +61,19 @@ export function useUnits() {
   );
 
   const createUnit = (input: TUnitRequest) =>
-    run(() => unitService.create(input), "No se pudo crear la unidad");
+    run(() => unitService.create(input), i18n.t("units.createError"));
 
   const updateUnit = (id: number, input: TUnitRequest) =>
-    run(() => unitService.update(id, input), "No se pudo actualizar la unidad");
+    run(() => unitService.update(id, input), i18n.t("units.updateError"));
 
   const assignDriver = (unitId: number, driverId: number) =>
     run(
       () => unitService.assign(unitId, driverId),
-      "No se pudo asignar el operador",
+      i18n.t("units.assignError"),
     );
 
   const releaseDriver = (unitId: number) =>
-    run(() => unitService.release(unitId), "No se pudo liberar la unidad");
+    run(() => unitService.release(unitId), i18n.t("units.releaseError"));
 
   return {
     units,

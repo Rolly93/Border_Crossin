@@ -1,5 +1,6 @@
 /** @format */
 
+import { useTranslation } from 'react-i18next';
 import { useState, type ReactNode } from "react";
 import { Alert, FileButton, Group, Stack, Text, TextInput } from "@mantine/core";
 import { IconFileCode } from "@tabler/icons-react";
@@ -12,10 +13,7 @@ import {
   readCartaPorte,
 } from "../../domain/cartaPorte";
 
-const OPERATION_LABEL: Record<string, string> = {
-  northbound: "Northbound",
-  southbound: "Southbound",
-};
+
 
 interface CartaPorteUuidFieldProps {
   value: string;
@@ -41,6 +39,9 @@ export function CartaPorteUuidField({
   plates,
   disabled,
 }: CartaPorteUuidFieldProps) {
+  const { t } = useTranslation();
+  const operationLabel = (op: string) =>
+    op === "northbound" || op === "southbound" ? t(`shipments.operations.${op}`) : op;
   const [readError, setReadError] = useState<string | null>(null);
   const [sourceFile, setSourceFile] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -55,9 +56,7 @@ export function CartaPorteUuidField({
     try {
       const info = await readCartaPorte(file);
       if (!info.uuid) {
-        setReadError(
-          "No se encontró el UUID (folio fiscal) en el archivo. Verifica que sea el XML timbrado o captúralo a mano.",
-        );
+        setReadError(t("shipments.cartaPorte.noUuid"));
         return;
       }
       onChange(info.uuid);
@@ -66,7 +65,10 @@ export function CartaPorteUuidField({
       const found: string[] = [];
       if (info.direction && typeOperation && info.direction !== typeOperation) {
         found.push(
-          `La Carta Porte es ${OPERATION_LABEL[info.direction]} y el embarque está como ${OPERATION_LABEL[typeOperation] ?? typeOperation}.`,
+          t("shipments.cartaPorte.directionMismatch", {
+            document: operationLabel(info.direction),
+            shipment: operationLabel(typeOperation),
+          }),
         );
       }
       const formPlate = normalizePlate(plates);
@@ -77,15 +79,18 @@ export function CartaPorteUuidField({
         !info.trailerPlates.includes(formPlate)
       ) {
         found.push(
-          `Las placas del remolque en la Carta Porte (${info.trailerPlates.join(", ")}) no coinciden con las capturadas (${formPlate}).`,
+          t("shipments.cartaPorte.platesMismatch", {
+            document: info.trailerPlates.join(", "),
+            form: formPlate,
+          }),
         );
       }
       setWarnings(found);
     } catch (err) {
       setReadError(
         err instanceof CartaPorteReadError
-          ? err.message
-          : "No se pudo leer el archivo.",
+          ? t(`shipments.cartaPorte.errors.${err.code}`)
+          : t("shipments.cartaPorte.readError"),
       );
     }
   };
@@ -93,15 +98,15 @@ export function CartaPorteUuidField({
   const normalized = normalizeCfdiUuid(value ?? "");
   const formatError =
     normalized && !CFDI_UUID_PATTERN.test(normalized)
-      ? "Formato: XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+      ? t("shipments.cartaPorte.format")
       : null;
 
   return (
     <Stack gap={4}>
       <Group align="flex-end" gap="xs" wrap="nowrap">
         <TextInput
-          label="UUID Carta Porte (opcional)"
-          description="Folio fiscal del CFDI timbrado; se envía al cliente para el DODA."
+          label={t("shipments.cartaPorte.label")}
+          description={t("shipments.cartaPorte.description")}
           placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
           style={{ flex: 1 }}
           maxLength={36}
@@ -122,18 +127,18 @@ export function CartaPorteUuidField({
               variant="light"
               disabled={disabled}
               leftSection={<IconFileCode size={16} />}>
-              Leer XML
+              {t("shipments.cartaPorte.readXml")}
             </AtomButton>
           )}
         </FileButton>
       </Group>
       {sourceFile && (
         <Text size="xs" c="green">
-          UUID leído de {sourceFile}
+          {t("shipments.cartaPorte.readFrom", { file: sourceFile })}
         </Text>
       )}
       {warnings.length > 0 && (
-        <Alert color="yellow" variant="light" title="Revisa la Carta Porte">
+        <Alert color="yellow" variant="light" title={t("shipments.cartaPorte.checkTitle")}>
           <Stack gap={2}>
             {warnings.map((w) => (
               <Text key={w} size="sm">

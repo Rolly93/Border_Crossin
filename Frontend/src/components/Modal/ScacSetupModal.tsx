@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { useState } from "react";
 
@@ -7,6 +8,7 @@ interface ScacSetupModalProps {
 }
 
 export function ScacSetupModal({ opened, onSave }: ScacSetupModalProps) {
+  const { t } = useTranslation();
   const [value, setValue] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +16,7 @@ export function ScacSetupModal({ opened, onSave }: ScacSetupModalProps) {
   const handleSave = async () => {
     const scac = value.trim().toUpperCase();
     if (!/^[A-Z]{2,4}$/.test(scac)) {
-      setError("El SCAC debe tener de 2 a 4 letras");
+      setError(t("scac.invalid"));
       return;
     }
     setSaving(true);
@@ -22,7 +24,7 @@ export function ScacSetupModal({ opened, onSave }: ScacSetupModalProps) {
     try {
       await onSave(scac);
     } catch (err: any) {
-      setError(err?.response?.data?.detail ?? "No se pudo guardar el SCAC");
+      setError(err?.response?.data?.detail ?? t("scac.saveError"));
     } finally {
       setSaving(false);
     }
@@ -32,7 +34,7 @@ export function ScacSetupModal({ opened, onSave }: ScacSetupModalProps) {
     <Modal
       opened={opened}
       onClose={() => {}}
-      title="Configuración inicial"
+      title={t("scac.title")}
       centered
       withCloseButton={false}
       closeOnClickOutside={false}
@@ -40,11 +42,11 @@ export function ScacSetupModal({ opened, onSave }: ScacSetupModalProps) {
     >
       <Stack>
         <Text size="sm">
-          Escribe el SCAC del sistema. Se guardará por defecto y no se volverá a pedir.
+          {t("scac.description")}
         </Text>
         <TextInput
           label="SCAC"
-          placeholder="Ej. GALA"
+          placeholder={t("scac.placeholder")}
           value={value}
           maxLength={4}
           required
@@ -52,7 +54,7 @@ export function ScacSetupModal({ opened, onSave }: ScacSetupModalProps) {
           onChange={(event) => setValue(event.currentTarget.value)}
         />
         <Button color="teal" onClick={handleSave} loading={saving}>
-          Guardar SCAC
+          {t("scac.save")}
         </Button>
       </Stack>
     </Modal>

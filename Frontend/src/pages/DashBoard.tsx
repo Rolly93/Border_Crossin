@@ -1,5 +1,6 @@
 /** @format */
 
+import { useTranslation } from 'react-i18next';
 import Headers from "@/components/Header/Header";
 import { Container, Stack, Title, Text } from "@mantine/core";
 
@@ -28,6 +29,7 @@ function DashBoard() {
     hasMore,
     fetchNextPage,
   } = useShipments();
+  const { t } = useTranslation();
   const [isCreating, setIsCreating] = useState(false);
   const observer = useRef<IntersectionObserver | null>(null);
   // Búsqueda y orden en el navegador: el dashboard solo tiene embarques activos.
@@ -81,10 +83,10 @@ function DashBoard() {
     <Container size="xl">
       <Stack gap="md" mb="lg">
         <Title order={3} fw={800} c="navy">
-          Dashboard
+          {t('dashboard.title')}
         </Title>
         <Text size="sm" c="slate">
-          Seguimiento de envíos en tiempo real
+          {t('dashboard.subtitle')}
         </Text>
       </Stack>
 
