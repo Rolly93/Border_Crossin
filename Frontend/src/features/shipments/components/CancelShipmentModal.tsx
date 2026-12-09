@@ -1,5 +1,6 @@
 /** @format */
 
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from "react";
 import { Alert, Group, Modal, Stack, Text, Textarea } from "@mantine/core";
 import { AtomButton } from "@/components/atoms/AtomButton";
@@ -21,6 +22,7 @@ export function CancelShipmentModal({
   trackingNumber,
   onConfirm,
 }: CancelShipmentModalProps) {
+  const { t } = useTranslation();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -37,7 +39,7 @@ export function CancelShipmentModal({
 
   const handleConfirm = async () => {
     if (tooShort) {
-      setError(`Escribe el motivo (mínimo ${MIN_REASON} caracteres).`);
+      setError(t("shipments.cancelReasonShort", { count: MIN_REASON }));
       return;
     }
     setSaving(true);
@@ -45,7 +47,7 @@ export function CancelShipmentModal({
     try {
       await onConfirm(trimmed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cancelar el embarque");
+      setError(err instanceof Error ? err.message : t("errors.cancelShipment"));
     } finally {
       setSaving(false);
     }
@@ -55,16 +57,15 @@ export function CancelShipmentModal({
     <Modal
       opened={opened}
       onClose={saving ? () => {} : onClose}
-      title={`Cancelar embarque ${trackingNumber ?? ""}`}
+      title={t("shipments.cancelTitle", { tracking: trackingNumber ?? "" })}
       centered>
       <Stack gap="sm">
         <Text size="sm" c="dimmed">
-          El embarque sale del dashboard y queda en Historial › Cancelados con
-          este motivo. No se puede deshacer.
+          {t("shipments.cancelDetail")}
         </Text>
         <Textarea
-          label="Motivo de la cancelación"
-          placeholder="Ej. El cliente canceló el servicio"
+          label={t("shipments.cancelReason")}
+          placeholder={t("shipments.cancelReasonPlaceholder")}
           required
           autosize
           minRows={3}
@@ -81,10 +82,10 @@ export function CancelShipmentModal({
         )}
         <Group justify="flex-end">
           <AtomButton variant="default" onClick={onClose} disabled={saving}>
-            Volver
+            {t("common.back")}
           </AtomButton>
           <AtomButton color="red" onClick={handleConfirm} loading={saving}>
-            Cancelar embarque
+            {t("shipments.cancel")}
           </AtomButton>
         </Group>
       </Stack>

@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { clientService } from "../service/clientService";
 import { usePaginatedList } from "@/components/hook/usePaginaterList";
@@ -75,7 +76,7 @@ export function useClients() {
       setMetrics(data);
     } catch (err) {
       // No se relanza: lo guardado ya se guardó, solo falló recargar.
-      setError(getErrorMessage(err, "No se pudieron cargar las métricas"));
+      setError(getErrorMessage(err, i18n.t("errors.loadMetrics")));
     }
   }, [setError]);
 
@@ -105,7 +106,7 @@ export function useClients() {
       await fetchClientsMetrics();
       return clientDelete;
     } catch (err) {
-      setError(getErrorMessage(err, "No se pudo eliminar el cliente"));
+      setError(getErrorMessage(err, i18n.t("errors.deleteClient")));
     }
   };
 
@@ -116,7 +117,7 @@ export function useClients() {
       await fetchClientsMetrics();
       return clientDelete;
     } catch (err) {
-      setError(getErrorMessage(err, "No se pudo reactivar el cliente"));
+      setError(getErrorMessage(err, i18n.t("errors.reactivateClient")));
     }
   };
 

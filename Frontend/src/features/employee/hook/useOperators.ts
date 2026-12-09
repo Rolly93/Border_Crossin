@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useEffect, useState } from "react";
 import { getErrorMessage } from "@/components/utils/errorMessage";
 import { employeeService } from "../service/EmployeeService";
@@ -24,7 +25,7 @@ export function useOperators(enabled: boolean) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(getErrorMessage(err, "No se pudieron cargar los operadores"));
+          setError(getErrorMessage(err, i18n.t("errors.loadDrivers")));
         }
       })
       .finally(() => {

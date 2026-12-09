@@ -1,6 +1,7 @@
 /** @format */
 
 import { Modal, Table, Text, Badge } from "@mantine/core";
+import { useTranslation } from "react-i18next";
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
 import { useUnitHistory } from "../hook/useUnitHistory";
 
@@ -19,12 +20,13 @@ export function UnitHistoryModal({
   onClose,
 }: UnitHistoryModalProps) {
   const { history, loading, error } = useUnitHistory(unitId);
+  const { t } = useTranslation();
 
   return (
     <Modal
       opened={unitId !== null}
       onClose={onClose}
-      title={`Historial · ${unitLabel}`}
+      title={t("units.historyTitle", { unit: unitLabel })}
       centered
       size="lg">
       {error && (
@@ -36,10 +38,10 @@ export function UnitHistoryModal({
         <Table verticalSpacing="xs" horizontalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Operador</Table.Th>
-              <Table.Th>Desde</Table.Th>
-              <Table.Th>Hasta</Table.Th>
-              <Table.Th>Estado</Table.Th>
+              <Table.Th>{t("units.fields.driver")}</Table.Th>
+              <Table.Th>{t("units.history.from")}</Table.Th>
+              <Table.Th>{t("units.history.to")}</Table.Th>
+              <Table.Th>{t("units.fields.status")}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -49,7 +51,7 @@ export function UnitHistoryModal({
               <Table.Tr>
                 <Table.Td colSpan={4}>
                   <Text c="dimmed" size="sm">
-                    Sin asignaciones
+                    {t("units.history.empty")}
                   </Text>
                 </Table.Td>
               </Table.Tr>
@@ -63,7 +65,7 @@ export function UnitHistoryModal({
                     <Badge
                       color={h.releasedAt ? "gray" : "green"}
                       variant="light">
-                      {h.releasedAt ? "Cerrada" : "Vigente"}
+                      {h.releasedAt ? t("units.history.closed") : t("units.history.current")}
                     </Badge>
                   </Table.Td>
                 </Table.Tr>

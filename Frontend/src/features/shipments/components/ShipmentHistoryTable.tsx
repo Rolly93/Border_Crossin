@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Table, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { useTranslation } from "react-i18next";
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
 import { ShipmentRow } from "./ShipmentRow";
 import { SHIPMENT_COLUMN_COUNT, ShipmentTableHead } from "./ShipmentTableHead";
@@ -11,11 +12,11 @@ import { THistoryStatus } from "../types/Shipment";
 import { TShipmentResponse } from "../hooks/useShipments";
 import { ShipmentColumnKey, ShipmentSort } from "../domain/shipmentColumns";
 
-const EMPTY_MESSAGES: Record<THistoryStatus, string> = {
-  delivered: "No hay embarques entregados con estos filtros.",
-  pending: "No hay embarques pendientes de entrega con estos filtros.",
-  canceled: "No hay embarques cancelados con estos filtros.",
-};
+const EMPTY_MESSAGES = {
+  delivered: "history.empty.delivered",
+  pending: "history.empty.pending",
+  canceled: "history.empty.canceled",
+} as const satisfies Record<THistoryStatus, string>;
 
 interface ShipmentHistoryTableProps {
   shipments: TShipmentResponse[];
@@ -36,6 +37,7 @@ export function ShipmentHistoryTable({
   onSort,
   searching = false,
 }: ShipmentHistoryTableProps) {
+  const { t } = useTranslation();
   const [opened, { open, close }] = useDisclosure(false);
   const [selected, setSelected] = useState<TShipmentResponse | null>(null);
 
@@ -61,8 +63,8 @@ export function ShipmentHistoryTable({
                 <Table.Td colSpan={SHIPMENT_COLUMN_COUNT}>
                   <Text size="sm" c="dimmed" ta="center" py="md">
                     {searching
-                      ? "Ningún embarque coincide con la búsqueda y los filtros."
-                      : EMPTY_MESSAGES[status]}
+                      ? t("history.empty.search")
+                      : t(EMPTY_MESSAGES[status])}
                   </Text>
                 </Table.Td>
               </Table.Tr>

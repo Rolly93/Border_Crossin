@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useState, useCallback, useEffect } from "react";
 import { getErrorMessage } from "@/components/utils/errorMessage";
 
@@ -30,7 +31,7 @@ export function usePaginatedList<T>(
       setPage(targetPage);
 
     } catch (err: any) {
-      setError(getErrorMessage(err, "No se pudieron cargar los datos"));
+      setError(getErrorMessage(err, i18n.t("errors.loadData")));
     } finally {
       setLoading(false);
     }

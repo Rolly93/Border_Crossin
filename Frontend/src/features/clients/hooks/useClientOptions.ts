@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { clientService } from "../service/clientService";
 import { TClientOption } from "./useClients";
@@ -13,7 +14,7 @@ export function useClientOptions() {
       setError(null);
       setOptions(await clientService.getOptions());
     } catch (err: any) {
-      setError(err.message ?? "No se pudieron cargar los clientes");
+      setError(err.message ?? i18n.t("errors.loadClients"));
     } finally {
       setLoading(false);
     }

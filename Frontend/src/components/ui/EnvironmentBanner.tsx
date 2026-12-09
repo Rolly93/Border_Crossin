@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Box } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { getBaseUrl } from "@/service/api";
@@ -13,6 +14,7 @@ async function fetchEnvironment(): Promise<string | null> {
 }
 
 export function EnvironmentBanner() {
+  const { t } = useTranslation();
   const { data } = useQuery({
     queryKey: ["environment"],
     queryFn: fetchEnvironment,
@@ -37,7 +39,7 @@ export function EnvironmentBanner() {
       fw={700}
       py={2}
       style={{ zIndex: 1000, pointerEvents: "none" }}>
-      PRUEBAS: los datos y envíos no son reales
+      {t("env.testing")}
     </Box>
   );
 }

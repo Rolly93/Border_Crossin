@@ -1,5 +1,6 @@
 /** @format */
 
+import { Trans, useTranslation } from 'react-i18next';
 import { useState } from "react";
 import { Button, CopyButton, Group, Modal, Stack, Text } from "@mantine/core";
 import { IconDevices } from "@tabler/icons-react";
@@ -20,6 +21,7 @@ interface LanAddress {
 const api = createApiClient();
 
 export function LanAddressButton() {
+  const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
   const { data } = useQuery({
     queryKey: ["lan-address"],
@@ -37,13 +39,13 @@ export function LanAddressButton() {
   return (
     <>
       <Button size="xs" variant="light" leftSection={<IconDevices size={16} />} onClick={() => setOpened(true)}>
-        Conectar otro equipo
+        {t("lan.button")}
       </Button>
-      <Modal opened={opened} onClose={() => setOpened(false)} title="Conectar otro equipo" centered>
+      <Modal opened={opened} onClose={() => setOpened(false)} title={t("lan.button")} centered>
         {main ? (
           <Stack gap="sm" align="center">
             <Text size="sm">
-              En otra computadora o celular <b>conectado a la misma red</b>, abre el navegador y escribe:
+              <Trans i18nKey="lan.instructions" components={{ b: <b /> }} />
             </Text>
             <Text fw={700} fz="lg" c="blue">
               {main}
@@ -53,25 +55,25 @@ export function LanAddressButton() {
               <div style={{ width: 200, height: 200 }} dangerouslySetInnerHTML={{ __html: data.qr }} />
             )}
             <Text size="xs" c="dimmed">
-              O escanea el código con la cámara del celular.
+              {t("lan.scan")}
             </Text>
             {data.ip && data.name && (
               <Text size="xs" c="dimmed">
-                También funciona con el nombre del equipo: {data.name}
+                {t("lan.byName", { name: data.name })}
               </Text>
             )}
             <Group>
               <CopyButton value={main}>
                 {({ copied, copy }) => (
                   <AtomButton size="xs" onClick={copy} color={copied ? "teal" : undefined}>
-                    {copied ? "Copiado" : "Copiar dirección"}
+                    {copied ? t("common.copied") : t("lan.copy")}
                   </AtomButton>
                 )}
               </CopyButton>
             </Group>
           </Stack>
         ) : (
-          <Text size="sm">El equipo con XBorder no está conectado a una red.</Text>
+          <Text size="sm">{t("lan.noNetwork")}</Text>
         )}
       </Modal>
     </>

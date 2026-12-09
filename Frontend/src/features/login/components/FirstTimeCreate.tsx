@@ -5,10 +5,12 @@ import { employeeService } from "@/features/employee/service/EmployeeService";
 import { todayIso, useEmployeeForm } from "@/features/employee/hook/useEmployeeForm";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { DateInput } from "@mantine/dates";
+import { useTranslation } from "react-i18next";
 
 function FirstTimeLog() {
   const [isComplete, setIsComplete] = useState<boolean>(false);
   const navigate = useNavigate()
+  const { t } = useTranslation();
   const employeeForm = useEmployeeForm({
     onSubmitAction: async (payload) => {
 
@@ -38,13 +40,13 @@ function FirstTimeLog() {
     <Container size="sm" py={50}>
       <Paper withBorder shadow="md" p="xl" radius="md">
         <Title order={2} ta="center" mb={5}>
-          Initial System Setup
+          {t('firstTime.title')}
         </Title>
         <Text c="dimmed" size="sm" ta="center" mb={30}>
-          Create the primary employee record and administrator account
+          {t('firstTime.subtitle')}
         </Text>
         {isComplete ? (<Text ta="center" fw={500} c="green" py="xl">
-          Setup complete! Rederecting to dashboard
+          {t('firstTime.done')}
         </Text>) : (<form onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <Stack gap="sm">
             {submitError && (
@@ -57,29 +59,29 @@ function FirstTimeLog() {
             <SegmentedControl
               fullWidth
               data={[
-                { value: "csr", label: "C.S.R (Representante de Cuenta)" },
+                { value: "csr", label: t('employees.types.csrLong') },
               ]}
               {...form.getInputProps("employeeType")}
             />
 
             <Group grow>
-              <TextInput label="Nombre" required {...form.getInputProps('firstName')} />
-              <TextInput label="Apellido" required {...form.getInputProps('lastName')} />
+              <TextInput label={t('employees.fields.firstName')} required {...form.getInputProps('firstName')} />
+              <TextInput label={t('employees.fields.lastName')} required {...form.getInputProps('lastName')} />
             </Group>
 
             <Group grow>
-              <DateInput label="Fecha de nacimiento" required maxDate={todayIso()} {...form.getInputProps('dateOfBirth')} />
+              <DateInput label={t('employees.fields.dateOfBirth')} required maxDate={todayIso()} {...form.getInputProps('dateOfBirth')} />
               <TextInput label="RFC" required style={{ textTransform: 'uppercase' }} {...form.getInputProps('rfc')} />
             </Group>
 
             <>
               <Group grow>
-                <TextInput label="Usuario" required autoComplete="off" {...form.getInputProps('username')} />
-                <TextInput label="Correo" required type="email" {...form.getInputProps('email')} />
+                <TextInput label={t('employees.fields.username')} required autoComplete="off" {...form.getInputProps('username')} />
+                <TextInput label={t('employees.fields.email')} required type="email" {...form.getInputProps('email')} />
               </Group>
               <Group grow>
-                <PasswordInput label="Contraseña" required autoComplete="new-password" {...form.getInputProps('password')} />
-                <PasswordInput label="Confirmar contraseña" required autoComplete="new-password" {...form.getInputProps('confirmPassword')} />
+                <PasswordInput label={t('employees.fields.password')} required autoComplete="new-password" {...form.getInputProps('password')} />
+                <PasswordInput label={t('employees.fields.confirmPassword')} required autoComplete="new-password" {...form.getInputProps('confirmPassword')} />
               </Group>
             </>
 
@@ -88,10 +90,10 @@ function FirstTimeLog() {
                 variant="default"
                 onClick={() => navigate('/login')}
               >
-                Cancelar
+                {t('common.cancel')}
               </AtomButton>
               <AtomButton type="submit" loading={submitting}>
-                Guardar y Continuar
+                {t('firstTime.save')}
               </AtomButton>
             </Group>
           </Stack>

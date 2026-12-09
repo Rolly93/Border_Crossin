@@ -21,7 +21,15 @@ export interface CartaPorteInfo {
   trailerPlates: string[];
 }
 
-export class CartaPorteReadError extends Error {}
+/** `code` permite mostrar el mensaje en el idioma de la interfaz (`shipments.cartaPorte.errors.<code>`). */
+export class CartaPorteReadError extends Error {
+  constructor(
+    message: string,
+    public readonly code: "invalidXml" | "notXml" | "tooLarge",
+  ) {
+    super(message);
+  }
+}
 
 export const normalizePlate = (value: string | null | undefined): string =>
   (value ?? "").toUpperCase().replace(/[\s-]/g, "");
@@ -36,7 +44,7 @@ const byLocalName = (doc: Document, name: string): Element[] =>
 export function parseCartaPorte(xml: string): CartaPorteInfo {
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   if (doc.getElementsByTagName("parsererror").length > 0) {
-    throw new CartaPorteReadError("El archivo no es un XML válido.");
+    throw new CartaPorteReadError("El archivo no es un XML válido.", "invalidXml");
   }
 
   const stamp =
@@ -65,10 +73,10 @@ export function parseCartaPorte(xml: string): CartaPorteInfo {
 
 export async function readCartaPorte(file: File): Promise<CartaPorteInfo> {
   if (!file.name.toLowerCase().endsWith(".xml")) {
-    throw new CartaPorteReadError("Selecciona el archivo .xml de la Carta Porte.");
+    throw new CartaPorteReadError("Selecciona el archivo .xml de la Carta Porte.", "notXml");
   }
   if (file.size > MAX_FILE_BYTES) {
-    throw new CartaPorteReadError("El archivo es demasiado grande (máximo 5 MB).");
+    throw new CartaPorteReadError("El archivo es demasiado grande (máximo 5 MB).", "tooLarge");
   }
   return parseCartaPorte(await file.text());
 }

@@ -1,15 +1,17 @@
+import { useTranslation } from 'react-i18next';
 import { Container, Stack, Title, Text } from '@mantine/core';
 import { SftpSendsPanel } from '@/features/sftp/components/SftpSendsPanel';
 
 function SftpSends() {
+  const { t } = useTranslation();
   return (
     <Container size="xl">
       <Stack gap="md" mb="lg">
         <Title order={3} fw={800} c="navy">
-          Envíos XML
+          {t('sends.title')}
         </Title>
         <Text size="sm" c="slate">
-          Historial y reintento de transmisiones de eventos
+          {t('sends.subtitle')}
         </Text>
       </Stack>
       <SftpSendsPanel />

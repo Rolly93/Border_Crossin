@@ -1,6 +1,7 @@
 import { useState } from "react";
 import dayjs from "dayjs";
 import { useForm } from "@mantine/form";
+import { useTranslation } from "react-i18next";
 import { getErrorMessage, getFieldErrors } from "@/components/utils/errorMessage";
 import { TEmployeeAllRequest, TEmployeeCreateUnionResponse, TEmployeeType } from "./useEmployee";
 
@@ -82,6 +83,7 @@ export function useEmployeeForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const isEditing = !!initialEmployee;
+  const { t } = useTranslation();
 
   const form = useForm<EmployeeFormValues>({
     initialValues: getInitialValues(initialEmployee),
@@ -89,52 +91,52 @@ export function useEmployeeForm({
       const errors: Partial<Record<keyof EmployeeFormValues, string>> = {};
 
       if (!values.firstName.trim()) {
-        errors.firstName = "Requerido";
+        errors.firstName = t("validation.required");
       }
       if (!values.lastName.trim()) {
-        errors.lastName = "Requerido";
+        errors.lastName = t("validation.required");
       }
       if (!values.dateOfBirth) {
-        errors.dateOfBirth = "Requerido";
+        errors.dateOfBirth = t("validation.required");
       }
 
       const rfc = values.rfc.trim().toUpperCase();
       if (!rfc) {
-        errors.rfc = "Requerido";
+        errors.rfc = t("validation.required");
       } else if (!RFC_PATTERN.test(rfc)) {
-        errors.rfc = "RFC con formato inválido";
+        errors.rfc = t("validation.rfcFormat");
       }
 
       if (values.employeeType === "csr") {
         if (values.username.trim().length < 3) {
-          errors.username = "Mínimo 3 caracteres";
+          errors.username = t("validation.minChars", { count: 3 });
         }
         if (!EMAIL_PATTERN.test(values.email.trim())) {
-          errors.email = "Correo inválido";
+          errors.email = t("validation.email");
         }
 
         if (!isEditing || values.password.length > 0) {
           if (values.password.length < 8) {
-            errors.password = "Mínimo 8 caracteres";
+            errors.password = t("validation.minChars", { count: 8 });
           }
           if (values.confirmPassword !== values.password) {
-            errors.confirmPassword = "Las contraseñas no coinciden";
+            errors.confirmPassword = t("validation.passwordMismatch");
           }
         }
       } else {
         const gafet = values.gafetId.trim();
         if (!gafet) {
-          errors.gafetId = "Requerido";
+          errors.gafetId = t("validation.required");
         } else if (gafet.length > 24) {
-          errors.gafetId = "Máximo 24 caracteres";
+          errors.gafetId = t("validation.maxChars", { count: 24 });
         }
         if (!values.licenseNumber.trim()) {
-          errors.licenseNumber = "Requerido";
+          errors.licenseNumber = t("validation.required");
         }
         if (!values.licenseExpiration) {
-          errors.licenseExpiration = "Requerido";
+          errors.licenseExpiration = t("validation.required");
         } else if (values.licenseExpiration <= todayIso() && !isEditing) {
-          errors.licenseExpiration = "La licencia está vencida";
+          errors.licenseExpiration = t("validation.licenseExpired");
         }
       }
 
@@ -194,7 +196,7 @@ export function useEmployeeForm({
       const fields = Object.keys(fieldErrors);
       form.setErrors(fieldErrors);
       if (fields.length === 0 || fields.some((field) => !(field in form.values))) {
-        setSubmitError(getErrorMessage(err, "No se pudo guardar la información del empleado"));
+        setSubmitError(getErrorMessage(err, t("employees.saveError")));
       }
       return undefined;
     } finally {

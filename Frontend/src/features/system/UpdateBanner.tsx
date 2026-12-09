@@ -1,5 +1,7 @@
 /** @format */
 
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Alert, Group, Modal, Stack, Text } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
@@ -44,18 +46,19 @@ function writeStorage(key: string, value: string) {
   }
 }
 
-function untilText(at: string): string {
+function untilText(at: string, t: TFunction): string {
   const minutes = Math.max(0, dayjs(at).diff(dayjs(), "minute"));
   if (minutes < 1) {
-    return "en menos de un minuto";
+    return t("updates.inUnderMinute");
   }
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return `en ${h ? `${h} h ` : ""}${m} min`;
+  return h ? t("updates.inHoursMinutes", { h, m }) : t("updates.inMinutes", { m });
 }
 
 export function UpdateBanner() {
   const { isAdmin } = useAuth();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [, setTick] = useState(0);
   const [modal, setModal] = useState<"now" | "schedule" | null>(null);
@@ -90,7 +93,7 @@ export function UpdateBanner() {
       queryClient.setQueryData(["updates"], reply.data);
       setModal(null);
     } catch (err) {
-      setError(getErrorMessage(err, "No se pudo programar la actualización"));
+      setError(getErrorMessage(err, t("updates.scheduleError")));
     } finally {
       setBusy(false);
     }
@@ -101,7 +104,7 @@ export function UpdateBanner() {
       const reply = await api.delete<UpdatesView>("/system/updates/schedule");
       queryClient.setQueryData(["updates"], reply.data);
     } catch (err) {
-      setError(getErrorMessage(err, "No se pudo cancelar"));
+      setError(getErrorMessage(err, t("updates.cancelError")));
     }
   };
 
@@ -112,9 +115,9 @@ export function UpdateBanner() {
   };
 
   const presets: [string, dayjs.Dayjs][] = [
-    ["Hoy 22:00", dayjs().hour(22).minute(0).second(0)],
-    ["Mañana 07:00", dayjs().add(1, "day").hour(7).minute(0).second(0)],
-    ["Sábado 08:00", dayjs().day(6).hour(8).minute(0).second(0).add(dayjs().day() === 6 ? 7 : 0, "day")],
+    [t("updates.presetTonight"), dayjs().hour(22).minute(0).second(0)],
+    [t("updates.presetTomorrow"), dayjs().add(1, "day").hour(7).minute(0).second(0)],
+    [t("updates.presetSaturday"), dayjs().day(6).hour(8).minute(0).second(0).add(dayjs().day() === 6 ? 7 : 0, "day")],
   ];
 
   const unseenResult = data.result && seen !== data.result.finishedAt ? data.result : null;
@@ -128,10 +131,8 @@ export function UpdateBanner() {
           writeStorage(SEEN_KEY, result.finishedAt);
           setSeen(result.finishedAt);
         }}
-        title={ok ? `Sistema actualizado a la versión ${result.version}` : `No se completó la actualización a ${result.version}`}>
-        {ok
-          ? "Recarga la página si algo se ve distinto."
-          : `El sistema sigue en la versión ${result.from} con todos sus datos. El detalle está en el registro de actualizaciones del servidor (carpeta updates).`}
+        title={ok ? t("updates.okTitle", { version: result.version }) : t("updates.failedTitle", { version: result.version })}>
+        {ok ? t("updates.okDetail") : t("updates.failedDetail", { version: result.from })}
       </Alert>
     );
   };
@@ -139,22 +140,24 @@ export function UpdateBanner() {
   let banner = null;
   if (data.running) {
     banner = (
-      <Alert withCloseButton={false} variant="filled" color="sky.8" icon={<IconRefresh size={18} />} title={`Actualizando a la versión ${data.running.version}`}>
-        El sistema puede no responder unos minutos. Los datos se respaldaron antes de empezar.
+      <Alert withCloseButton={false} variant="filled" color="sky.8" icon={<IconRefresh size={18} />} title={t("updates.runningTitle", { version: data.running.version })}>
+        {t("updates.runningDetail")}
       </Alert>
     );
   } else if (data.scheduled) {
     banner = (
-      <Alert withCloseButton={false} color="yellow" icon={<IconCalendarClock size={18} />} title={`Actualización programada a la versión ${data.scheduled.version}`}>
+      <Alert withCloseButton={false} color="yellow" icon={<IconCalendarClock size={18} />} title={t("updates.scheduledTitle", { version: data.scheduled.version })}>
         <Group justify="space-between" gap="sm">
           <Text size="sm">
-            {dayjs(data.scheduled.at).format("DD/MM/YYYY HH:mm")} ({untilText(data.scheduled.at)}). El sistema no estará
-            disponible unos minutos; guarda tu trabajo antes.
+            {t("updates.scheduledDetail", {
+              when: dayjs(data.scheduled.at).format("DD/MM/YYYY HH:mm"),
+              until: untilText(data.scheduled.at, t),
+            })}
           </Text>
           {isAdmin && (
             <Group gap="xs">
-              <AtomButton size="xs" variant="default" onClick={openSchedule}>Cambiar fecha</AtomButton>
-              <AtomButton size="xs" variant="light" color="red" onClick={cancel}>Cancelar</AtomButton>
+              <AtomButton size="xs" variant="default" onClick={openSchedule}>{t("updates.changeDate")}</AtomButton>
+              <AtomButton size="xs" variant="light" color="red" onClick={cancel}>{t("common.cancel")}</AtomButton>
             </Group>
           )}
         </Group>
@@ -166,17 +169,16 @@ export function UpdateBanner() {
   } else if (data.available && isAdmin && laterFor !== `${data.available.version}:${dayjs().format("YYYY-MM-DD")}`) {
     banner = (
       // Fondo sólido con texto blanco: se lee igual en modo claro y oscuro.
-      <Alert withCloseButton={false} variant="filled" color="sky.8" icon={<IconDownload size={18} />} title={`Hay una versión nueva: ${data.available.version}`}>
+      <Alert withCloseButton={false} variant="filled" color="sky.8" icon={<IconDownload size={18} />} title={t("updates.availableTitle", { version: data.available.version })}>
         <Group justify="space-between" gap="sm">
           <Text size="sm">
-            Instalada: {data.current}. Se respalda la base de datos antes y, si algo falla, regresa sola a la
-            versión actual.
+            {t("updates.availableDetail", { version: data.current })}
           </Text>
           <Group gap="xs">
             <AtomButton size="xs" variant="white" color="sky.9" onClick={() => { setError(null); setModal("now"); }}>
-              Actualizar ahora
+              {t("updates.updateNow")}
             </AtomButton>
-            <AtomButton size="xs" variant="outline" color="white" onClick={openSchedule}>Programar</AtomButton>
+            <AtomButton size="xs" variant="outline" color="white" onClick={openSchedule}>{t("updates.schedule")}</AtomButton>
             <AtomButton
               size="xs"
               variant="subtle"
@@ -186,7 +188,7 @@ export function UpdateBanner() {
                 writeStorage(LATER_KEY, key);
                 setLaterFor(key);
               }}>
-              Más tarde
+              {t("updates.later")}
             </AtomButton>
           </Group>
         </Group>
@@ -199,20 +201,17 @@ export function UpdateBanner() {
   return (
     <>
       {banner && <div style={{ marginBottom: 16 }}>{banner}</div>}
-      <Modal opened={modal === "now"} onClose={() => setModal(null)} title="Actualizar ahora" centered>
+      <Modal opened={modal === "now"} onClose={() => setModal(null)} title={t("updates.updateNow")} centered>
         <Stack gap="sm">
-          <Text size="sm">
-            Se instalará la versión {data.available?.version}. El sistema dejará de responder unos minutos para todos
-            los usuarios; empieza en menos de 5 minutos.
-          </Text>
+          <Text size="sm">{t("updates.nowDetail", { version: data.available?.version })}</Text>
           {error && <Alert color="red" withCloseButton={false}>{error}</Alert>}
           <Group justify="flex-end">
-            <AtomButton variant="default" onClick={() => setModal(null)}>Cancelar</AtomButton>
-            <AtomButton loading={busy} onClick={() => send(null)}>Sí, actualizar</AtomButton>
+            <AtomButton variant="default" onClick={() => setModal(null)}>{t("common.cancel")}</AtomButton>
+            <AtomButton loading={busy} onClick={() => send(null)}>{t("updates.confirmNow")}</AtomButton>
           </Group>
         </Stack>
       </Modal>
-      <Modal opened={modal === "schedule"} onClose={() => setModal(null)} title="Programar actualización" centered>
+      <Modal opened={modal === "schedule"} onClose={() => setModal(null)} title={t("updates.scheduleTitle")} centered>
         <Stack gap="sm">
           <Group gap="xs">
             {presets.map(([label, d]) => (
@@ -222,7 +221,7 @@ export function UpdateBanner() {
             ))}
           </Group>
           <DateTimePicker
-            label="Fecha y hora"
+            label={t("shipment.labels.dateTime")}
             value={when}
             onChange={(v) => setWhen(v)}
             minDate={dayjs().format("YYYY-MM-DD")}
@@ -230,12 +229,12 @@ export function UpdateBanner() {
             valueFormat="DD/MM/YYYY HH:mm"
             timePickerProps={{ format: "24h" }}
           />
-          <Text size="xs" c="dimmed">Elige una hora con poco uso: el sistema se detiene unos minutos.</Text>
+          <Text size="xs" c="dimmed">{t("updates.scheduleHint")}</Text>
           {error && <Alert color="red" withCloseButton={false}>{error}</Alert>}
           <Group justify="flex-end">
-            <AtomButton variant="default" onClick={() => setModal(null)}>Cancelar</AtomButton>
+            <AtomButton variant="default" onClick={() => setModal(null)}>{t("common.cancel")}</AtomButton>
             <AtomButton loading={busy} disabled={!when} onClick={() => when && send(dayjs(when).format())}>
-              Programar
+              {t("updates.schedule")}
             </AtomButton>
           </Group>
         </Stack>

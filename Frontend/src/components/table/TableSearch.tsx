@@ -1,5 +1,6 @@
 /** @format */
 
+import { useTranslation } from 'react-i18next';
 import { CloseButton, TextInput, TextInputProps } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 
@@ -10,11 +11,12 @@ interface TableSearchProps extends Omit<TextInputProps, "value" | "onChange"> {
 
 /** Buscador de tabla con lupa y botón para limpiar. */
 export function TableSearch({ value, onChange, ...props }: TableSearchProps) {
+  const { t } = useTranslation();
   return (
     <TextInput
       leftSection={<IconSearch size={16} />}
       rightSection={
-        value ? <CloseButton aria-label="Limpiar búsqueda" onClick={() => onChange("")} /> : null
+        value ? <CloseButton aria-label={t("common.clearSearch")} onClick={() => onChange("")} /> : null
       }
       maxLength={100}
       maw={420}

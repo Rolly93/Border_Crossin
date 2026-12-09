@@ -34,8 +34,11 @@ export function EmbarqueModal({
       onClose={onClose}
       title={
         selectedElement
-          ? `${t("modal.titles.selectedTrailer")} ${selectedElement.service_type}`
-          : "Form"
+          ? t("shipments.editTitle", {
+              tracking: selectedElement.tracking_number,
+              type: t(`shipments.serviceTypes.${selectedElement.service_type}`),
+            })
+          : ""
       }
       overlayProps={{ backgroundOpacity: 0.55, blur: 3 }}
       size="auto">
@@ -50,7 +53,7 @@ export function EmbarqueModal({
               size="xs"
               leftSection={<IconBan size={14} />}
               onClick={onRequestCancel}>
-              Cancelar embarque
+              {t("shipments.cancel")}
             </AtomButton>
           </Group>
         )}

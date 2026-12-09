@@ -31,23 +31,23 @@ export function TrailerFieldsSection({
               {...form.getInputProps("trailer_number")}
             />
             <EditableTextInput
-              label="Sello"
+              label={t("shipments.trailer.seal")}
               required
-              placeholder="Sello"
+              placeholder={t("shipments.trailer.seal")}
               disabled={disabled}
               {...form.getInputProps("seal")}
             />
             <EditableTextInput
-              label="Placas"
+              label={t("units.fields.plates")}
               required
-              placeholder="Placa de Caja"
+              placeholder={t("shipments.trailer.platesPlaceholder")}
               disabled={disabled}
               {...form.getInputProps("plates")}
             />
             <EditableTextInput
-              label="Estado"
+              label={t("shipments.trailer.state")}
               required
-              placeholder="Ej. Mex, USA..."
+              placeholder={t("shipments.trailer.statePlaceholder")}
               disabled={disabled}
               {...form.getInputProps("state")}
             />

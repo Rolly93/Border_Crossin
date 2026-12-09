@@ -6,6 +6,8 @@ import { IconPlus, IconRefresh } from "@tabler/icons-react";
 import ClientModalProps from "./ClientModalProps";
 import { useState, useRef, useCallback } from "react";
 import { useDisclosure } from "@mantine/hooks";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { ClientMetrics } from "./ClientMetrics";
 import { ClientTableRow } from "./ClientTableRow";
 import { TClientResponse, useClients } from "../hooks/useClients";
@@ -38,19 +40,19 @@ const CLIENT_SORT_VALUES: Record<ClientColumnKey, (c: TClientResponse) => CellVa
   emails: (c) => c.email?.length || null,
 };
 
-const CLIENT_COLUMNS: { key: ClientColumnKey; label: string }[] = [
-  { key: "name", label: "Cliente" },
-  { key: "phonenumber", label: "Telefono" },
-  { key: "still_active", label: "estatus" },
-  { key: "sftService", label: "SFTP Service" },
-  { key: "emailService", label: "Email Service" },
-  { key: "emails", label: "Email Registrate" },
-];
+const CLIENT_COLUMNS = [
+  { key: "name", label: "clients.columns.name" },
+  { key: "phonenumber", label: "clients.columns.phone" },
+  { key: "still_active", label: "clients.columns.status" },
+  { key: "sftService", label: "clients.columns.sftp" },
+  { key: "emailService", label: "clients.columns.email" },
+  { key: "emails", label: "clients.columns.emails" },
+] as const satisfies readonly { key: ClientColumnKey; label: string }[];
 
 const clientSearchFields = (c: TClientResponse): CellValue[] => [
   c.name,
   c.phonenumber,
-  c.still_active ? "activo" : "inactivo",
+  c.still_active ? i18n.t("common.active") : i18n.t("common.inactive"),
   ...(c.email ?? []),
 ];
 
@@ -63,6 +65,7 @@ export function ClientTable() {
   const [clientToDelete, setClientToDelete] =
     useState<TClientResponse | null>(null);
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [modalOpened, { open: openModal, close: closeModal }] = useDisclosure();
   const { isAdmin } = useAuth();
   const {
@@ -166,9 +169,9 @@ export function ClientTable() {
     <>
       <Group justify="space-between" mb="lg">
         <div>
-          <Title order={2}>Cartelera de Clientes</Title>
+          <Title order={2}>{t("clients.boardTitle")}</Title>
           <Text size="sm" c="dimmed">
-            Directorio y gestión de clientes activos
+            {t("clients.boardSubtitle")}
           </Text>
         </div>
         <Group>
@@ -177,21 +180,20 @@ export function ClientTable() {
               leftSection={<IconPlus size={16} />}
               color="blue"
               onClick={handleCreateClient}>
-              Agregar Cliente
+              {t("clients.add")}
             </AtomButton>
           )}
           <AtomButton
             variant="default"
             leftSection={<IconRefresh size={16} />}
             onClick={handleRefresh}>
-            {" "}
-            Actualizar
+            {t("common.refresh")}
           </AtomButton>
         </Group>
       </Group>
       <ClientMetrics onMetrics={metrics} />
       <TableSearch
-        placeholder="Buscar cliente, teléfono o correo..."
+        placeholder={t("clients.searchPlaceholder")}
         value={view.search}
         onChange={view.setSearch}
         mt="md"
@@ -218,10 +220,10 @@ export function ClientTable() {
                   sortKey={column.key}
                   sort={view.sort}
                   onSort={view.toggleSort}>
-                  {column.label}
+                  {t(column.label)}
                 </SortableTh>
               ))}
-              <Table.Th>Actions</Table.Th>
+              <Table.Th>{t("common.actions")}</Table.Th>
             </Table.Tr>
           </Table.Thead>
 
@@ -233,8 +235,8 @@ export function ClientTable() {
                 <Table.Td colSpan={7}>
                   <Text size="sm" c="dimmed" ta="center" py="md">
                     {view.searching
-                      ? "Ningún cliente coincide con la búsqueda."
-                      : "No hay clientes registrados."}
+                      ? t("clients.noMatches")
+                      : t("clients.empty")}
                   </Text>
                 </Table.Td>
               </Table.Tr>
@@ -264,15 +266,14 @@ export function ClientTable() {
       <Modal
         opened={createdClient !== null}
         onClose={() => setCreatedClient(null)}
-        title="Cliente creado"
+        title={t("clients.createdTitle")}
         centered>
         <Text size="sm" mb="md">
-          {createdClient?.name} se registró correctamente. ¿Quieres configurar
-          su conexión SFTP ahora?
+          {t("clients.createdDetail", { name: createdClient?.name })}
         </Text>
         <Group justify="flex-end">
           <AtomButton variant="default" onClick={() => setCreatedClient(null)}>
-            Más tarde
+            {t("updates.later")}
           </AtomButton>
           <AtomButton
             color="teal"
@@ -281,25 +282,24 @@ export function ClientTable() {
               setCreatedClient(null);
               navigate(`/sftp_connection?client=${id}`);
             }}>
-            Configurar SFTP
+            {t("clients.configureSftp")}
           </AtomButton>
         </Group>
       </Modal>
       <Modal
         opened={clientToDelete !== null}
         onClose={() => setClientToDelete(null)}
-        title="Dar de baja cliente"
+        title={t("clients.deactivateTitle")}
         centered>
         <Text size="sm" mb="md">
-          {clientToDelete?.name} ya no aparecerá para nuevos embarques y se
-          apagarán sus correos. Lo puedes reactivar después.
+          {t("clients.deactivateDetail", { name: clientToDelete?.name })}
         </Text>
         <Group justify="flex-end">
           <AtomButton variant="default" onClick={() => setClientToDelete(null)}>
-            Cancelar
+            {t("common.cancel")}
           </AtomButton>
           <AtomButton color="red" onClick={confirmDelete}>
-            Dar de baja
+            {t("clients.deactivate")}
           </AtomButton>
         </Group>
       </Modal>

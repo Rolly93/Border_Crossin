@@ -3,22 +3,23 @@
 import { Group, SegmentedControl, Select, Stack, Text } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { IconCalendar } from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
 import { AtomButton } from "@/components/atoms/AtomButton";
 import { useClientOptions } from "@/features/clients/hooks/useClientOptions";
 import { THistoryStatus, TShipmentHistoryFilters } from "../types/Shipment";
 import { TTypeOperation } from "../hooks/useShipments";
 
 const STATUS_OPTIONS = [
-  { value: "delivered", label: "Entregados" },
-  { value: "pending", label: "Pendientes" },
-  { value: "canceled", label: "Cancelados" },
-] satisfies { value: THistoryStatus; label: string }[];
+  { value: "delivered", label: "history.filters.delivered" },
+  { value: "pending", label: "history.filters.pending" },
+  { value: "canceled", label: "history.filters.canceled" },
+] as const satisfies readonly { value: THistoryStatus; label: string }[];
 
 // Mismas etiquetas que el formulario de asignación.
 const OPERATION_OPTIONS = [
-  { value: "northbound", label: "Exportación (northbound)" },
-  { value: "southbound", label: "Importación (southbound)" },
-] satisfies { value: TTypeOperation; label: string }[];
+  { value: "northbound", label: "shipments.operations.northbound" },
+  { value: "southbound", label: "shipments.operations.southbound" },
+] as const satisfies readonly { value: TTypeOperation; label: string }[];
 
 const DATE_FORMAT = "DD/MM/YYYY";
 
@@ -46,12 +47,13 @@ export function ShipmentHistoryFilters({
 }: ShipmentHistoryFiltersProps) {
   const { options: clients, loading: loadingClients } = useClientOptions();
   const today = todayIso();
+  const { t } = useTranslation();
 
   return (
     <Stack gap="sm" mb="md">
       <Group align="flex-end" gap="sm" wrap="wrap">
         <DateInput
-          label="Desde"
+          label={t("units.history.from")}
           placeholder={DATE_FORMAT}
           valueFormat={DATE_FORMAT}
           leftSection={<IconCalendar size={16} />}
@@ -71,8 +73,8 @@ export function ShipmentHistoryFilters({
           }
         />
         <DateInput
-          label="Hasta (opcional)"
-          placeholder={filters.dateFrom ? "Hoy" : DATE_FORMAT}
+          label={t("history.filters.toOptional")}
+          placeholder={filters.dateFrom ? t("history.filters.today") : DATE_FORMAT}
           valueFormat={DATE_FORMAT}
           leftSection={<IconCalendar size={16} />}
           clearable
@@ -83,23 +85,23 @@ export function ShipmentHistoryFilters({
           onChange={(value) => onChange({ dateTo: value })}
         />
         <AtomButton variant="subtle" onClick={onReset}>
-          Limpiar filtros
+          {t("history.filters.clear")}
         </AtomButton>
       </Group>
 
       <Text size="xs" c="dimmed" fw={600} tt="uppercase">
-        Afinar búsqueda
+        {t("history.filters.refine")}
       </Text>
       <Group align="flex-end" gap="sm" wrap="wrap">
         <SegmentedControl
-          aria-label="Estado del embarque"
+          aria-label={t("history.filters.status")}
           value={filters.status}
-          data={STATUS_OPTIONS}
+          data={STATUS_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
           onChange={(value) => onChange({ status: value as THistoryStatus })}
         />
         <Select
-          aria-label="Cliente"
-          placeholder={loadingClients ? "Cargando..." : "Todos los clientes"}
+          aria-label={t("shipment.labels.cliente")}
+          placeholder={loadingClients ? t("common.loading") : t("history.filters.allClients")}
           data={clients.map((c) => ({ value: String(c.id), label: c.name }))}
           value={filters.clientId !== null ? String(filters.clientId) : null}
           onChange={(value) =>
@@ -110,9 +112,9 @@ export function ShipmentHistoryFilters({
           w={240}
         />
         <Select
-          aria-label="Tipo de operación"
-          placeholder="Exportación e importación"
-          data={OPERATION_OPTIONS}
+          aria-label={t("shipment.labels.operation_type")}
+          placeholder={t("history.filters.allOperations")}
+          data={OPERATION_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
           value={filters.typeOperation}
           onChange={(value) =>
             onChange({ typeOperation: (value as TTypeOperation | null) ?? null })

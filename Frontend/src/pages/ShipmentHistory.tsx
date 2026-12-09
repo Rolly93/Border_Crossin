@@ -1,5 +1,6 @@
 /** @format */
 
+import { useTranslation } from 'react-i18next';
 import { Container, Group, Pagination, Stack, Text, Title } from "@mantine/core";
 import { TableSearch } from "@/components/table/TableSearch";
 import { TableError } from "@/components/ui/TableError";
@@ -8,6 +9,7 @@ import { ShipmentHistoryFilters } from "@/features/shipments/components/Shipment
 import { ShipmentHistoryTable } from "@/features/shipments/components/ShipmentHistoryTable";
 
 function ShipmentHistory() {
+  const { t } = useTranslation();
   const {
     shipments,
     totalRecords,
@@ -33,11 +35,10 @@ function ShipmentHistory() {
     <Container size="xl">
       <Stack gap="md" mb="lg">
         <Title order={3} fw={800} c="navy">
-          Historial de embarques
+          {t('history.title')}
         </Title>
         <Text size="sm" c="slate">
-          Embarques entregados, pendientes de entrega o cancelados de todos los
-          clientes. Doble clic en una fila para ver sus eventos.
+          {t('history.subtitle')}
         </Text>
       </Stack>
 
@@ -50,7 +51,7 @@ function ShipmentHistory() {
       <TableError error={error} onClose={clearError} onRetry={reload} />
 
       <TableSearch
-        placeholder="Buscar en todo el historial: embarque, referencia, cliente, tractor, tráiler, guía, UUID..."
+        placeholder={t('history.searchPlaceholder')}
         value={searchText}
         onChange={setSearchText}
         mb="sm"
@@ -68,8 +69,9 @@ function ShipmentHistory() {
 
       <Group justify="space-between" mt="md">
         <Text size="sm" c="dimmed">
-          {totalRecords} embarque{totalRecords === 1 ? "" : "s"}
-          {searching ? ` coinciden con "${filters.search}"` : ""}
+          {searching
+            ? t('history.countMatching', { count: totalRecords, search: filters.search })
+            : t('history.count', { count: totalRecords })}
         </Text>
         <Pagination
           total={totalPages}

@@ -4,6 +4,7 @@ import { Group, Table, Text, Title } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useRef, useCallback, useState } from "react";
 import { useDisclosure } from "@mantine/hooks";
+import { useTranslation } from "react-i18next";
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
 import { TableError } from "@/components/ui/TableError";
 import { getErrorMessage } from "@/components/utils/errorMessage";
@@ -55,13 +56,13 @@ const EMPLOYEE_SORT_VALUES: Record<
   rfc: (e) => e.rfc,
 };
 
-const EMPLOYEE_COLUMNS: { key: EmployeeColumnKey; label: string }[] = [
-  { key: "firstName", label: "Nombre" },
-  { key: "lastName", label: "Apellido" },
-  { key: "role", label: "Cargo" },
-  { key: "hireDate", label: "Fecha de Ingreso" },
-  { key: "rfc", label: "R.F.C" },
-];
+const EMPLOYEE_COLUMNS = [
+  { key: "firstName", label: "employees.fields.firstName" },
+  { key: "lastName", label: "employees.fields.lastName" },
+  { key: "role", label: "employees.fields.role" },
+  { key: "hireDate", label: "employees.fields.hireDate" },
+  { key: "rfc", label: "employees.fields.rfc" },
+] as const satisfies readonly { key: EmployeeColumnKey; label: string }[];
 
 const employeeSearchFields = (e: TEmployeeBaseResponse): CellValue[] => [
   e.firstName,
@@ -73,6 +74,7 @@ const employeeSearchFields = (e: TEmployeeBaseResponse): CellValue[] => [
 
 export function EmployeeTable() {
   const { isAdmin } = useAuth();
+  const { t } = useTranslation();
   const {
     employeeData,
     loading,
@@ -136,7 +138,7 @@ export function EmployeeTable() {
       );
     } catch (err) {
       // El formulario no llegó a abrirse: el error es de la tabla.
-      setError(getErrorMessage(err, "No se pudo abrir el empleado"));
+      setError(getErrorMessage(err, t("employees.openError")));
       return;
     }
     if (!employeeToEdit) {
@@ -195,13 +197,13 @@ export function EmployeeTable() {
   return (
     <>
       <Group justify="space-between" mt="md">
-        <Title order={3}>Empleados</Title>
+        <Title order={3}>{t("employees.title")}</Title>
         {isAdmin && (
           <AtomButton
             leftSection={<IconPlus size={16} />}
             color="blue"
             onClick={handleOpenCreate}>
-            Nuevo empleado
+            {t("employees.new")}
           </AtomButton>
         )}
       </Group>
@@ -213,7 +215,7 @@ export function EmployeeTable() {
       />
 
       <TableSearch
-        placeholder="Buscar nombre, cargo, fecha o RFC..."
+        placeholder={t("employees.searchPlaceholder")}
         value={view.search}
         onChange={view.setSearch}
         mt="md"
@@ -242,7 +244,7 @@ export function EmployeeTable() {
                   sortKey={column.key}
                   sort={view.sort}
                   onSort={view.toggleSort}>
-                  {column.label}
+                  {t(column.label)}
                 </SortableTh>
               ))}
             </Table.Tr>
@@ -256,8 +258,8 @@ export function EmployeeTable() {
                 <Table.Td colSpan={5}>
                   <Text size="sm" c="dimmed" ta="center" py="md">
                     {view.searching
-                      ? "Ningún empleado coincide con la búsqueda."
-                      : "No hay empleados registrados."}
+                      ? t("employees.noMatches")
+                      : t("employees.empty")}
                   </Text>
                 </Table.Td>
               </Table.Tr>

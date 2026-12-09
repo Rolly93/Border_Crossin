@@ -12,6 +12,7 @@ import { useLoginForm } from '../hook/useLoginForm';
 import { AtomButton } from '@/components/atoms/AtomButton';
 import { useNavigate, Link } from 'react-router-dom';
 import { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconTruck, IconLock } from '@tabler/icons-react';
 
 export function LoginForm() {
@@ -22,6 +23,7 @@ export function LoginForm() {
     Login,
   } = useLoginForm();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   async function handleSubmit(values: FormEvent<HTMLFormElement>) {
     values.preventDefault();
@@ -56,7 +58,7 @@ export function LoginForm() {
           XBorder
         </Title>
         <Text c="slate" size="sm">
-          Sistema de seguimiento transfronterizo
+          {t('login.tagline')}
         </Text>
       </Stack>
 
@@ -64,13 +66,13 @@ export function LoginForm() {
         <form onSubmit={handleSubmit}>
           <Stack gap="md">
             {error && (
-              <Alert color="rose" title="Error de acceso" radius="sm">
+              <Alert color="rose" title={t('login.errorTitle')} radius="sm">
                 {error}
               </Alert>
             )}
 
             <TextInput
-              label="Usuario"
+              label={t('login.username')}
               placeholder="admin@test.com"
               value={userData.username}
               onChange={(e) => setUserData((prev) => ({ ...prev, username: e.target.value }))}
@@ -80,7 +82,7 @@ export function LoginForm() {
             />
 
             <PasswordInput
-              label="Contraseña"
+              label={t('login.password')}
               placeholder="••••••••"
               value={userData.password}
               onChange={(e) => setUserData((prev) => ({ ...prev, password: e.target.value }))}
@@ -90,13 +92,13 @@ export function LoginForm() {
             />
 
             <AtomButton type="submit" fullWidth size="md" loading={loading} mt="sm">
-              Iniciar sesión
+              {t('login.submit')}
             </AtomButton>
 
             <Text c="slate" size="sm" ta="center">
-              ¿Primera vez?{' '}
+              {t('login.firstTime')}{' '}
               <Anchor component={Link} to="/onetime" size="sm" fw={600} c="amber">
-                Crear cuenta
+                {t('login.createAccount')}
               </Anchor>
             </Text>
           </Stack>

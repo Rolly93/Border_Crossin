@@ -1,5 +1,6 @@
 /** @format */
 
+import { useTranslation } from 'react-i18next';
 import { useState } from "react";
 import { Alert, Container, Group, Title, Stack, Text } from "@mantine/core";
 import { IconPlus, IconRefresh } from "@tabler/icons-react";
@@ -30,6 +31,7 @@ function UnitPage() {
     assignDriver,
     releaseDriver,
   } = useUnits();
+  const { t } = useTranslation();
   const [modal, setModal] = useState<ModalState>({ kind: "none" });
   const [historyUnit, setHistoryUnit] = useState<TUnitRespose | null>(null);
 
@@ -41,10 +43,10 @@ function UnitPage() {
         <Group justify="space-between" wrap="wrap" gap="sm">
           <div>
             <Title order={3} fw={800} c="navy">
-              Unidades
+              {t('units.title')}
             </Title>
             <Text size="sm" c="slate">
-              Gestión de flota y asignación de operadores
+              {t('units.subtitle')}
             </Text>
           </div>
           <Group gap="sm">
@@ -53,7 +55,7 @@ function UnitPage() {
               leftSection={<IconRefresh size={16} />}
               onClick={refresh}
               size="sm">
-              Actualizar
+              {t('common.refresh')}
             </AtomButton>
             {isAdmin && (
               <AtomButton
@@ -61,7 +63,7 @@ function UnitPage() {
                 color="amber"
                 onClick={() => setModal({ kind: "create" })}
                 size="sm">
-                Nueva unidad
+                {t('units.new')}
               </AtomButton>
             )}
           </Group>

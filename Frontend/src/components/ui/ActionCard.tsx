@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Card, Group, Switch, Text, ThemeIcon } from "@mantine/core";
 import { ReactNode } from "react";
 
@@ -23,6 +24,7 @@ export default function ActionCard({
     onHandelModal, onToggle, checked
 
 }: StatusCardProps) {
+    const { t } = useTranslation();
     return (<Card
         shadow="sm"
         padding="lg"
@@ -47,7 +49,7 @@ export default function ActionCard({
                 {icon}
             </ThemeIcon>
 
-            {metric === undefined && <Switch size="lg" onLabel="Activo" offLabel="Inctivo" checked={checked}
+            {metric === undefined && <Switch size="lg" onLabel={t("common.active")} offLabel={t("common.inactive")} checked={checked}
                 onChange={(event) => {
                     event.stopPropagation();
                     onToggle?.()

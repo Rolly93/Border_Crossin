@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { TClientReferenceRule } from "@/features/clients/hooks/useClients";
 
 export interface IValidateClientProps {
@@ -33,20 +34,20 @@ export const ValidateClientReference = ({
     .toLowerCase();
 
   if (!clientName) {
-    return { isValid: false, field: "cliente", error: "Cliente es requerido" };
+    return { isValid: false, field: "cliente", error: i18n.t("shipments.validation.clientRequired") };
   }
   if (!typeOperation) {
     return {
       isValid: false,
       field: "type_operation",
-      error: "Tipo de operación requerido",
+      error: i18n.t("shipments.validation.operationRequired"),
     };
   }
   if (!reference) {
     return {
       isValid: false,
       field: "customer_tracking",
-      error: "Referencia requerida",
+      error: i18n.t("shipments.validation.referenceRequired"),
     };
   }
 
@@ -59,7 +60,10 @@ export const ValidateClientReference = ({
     return {
       isValid: false,
       field: "type_operation",
-      error: `${clientName} no opera ${typeOperation}`,
+      error: i18n.t("shipments.validation.clientNoOperation", {
+        client: clientName,
+        operation: i18n.t(`shipments.operations.${typeOperation === "southbound" ? "southbound" : "northbound"}`),
+      }),
     };
   }
 
@@ -75,11 +79,13 @@ export const ValidateClientReference = ({
 
   const prefixes = [
     ...new Set(opRules.map((rule) => rule.prefix.toUpperCase())),
-  ].join(" o ");
+  ].join(i18n.t("common.or"));
   const length = opRules.find(
     (rule) => rule.reference_length,
   )?.reference_length;
-  const error = `La referencia debe empezar con ${prefixes}${length ? ` y tener ${length} caracteres` : ""}`;
+  const error = length
+    ? i18n.t("shipments.validation.referencePrefixLength", { prefixes, length })
+    : i18n.t("shipments.validation.referencePrefix", { prefixes });
   return { isValid: false, field: "customer_tracking", error };
 };
 

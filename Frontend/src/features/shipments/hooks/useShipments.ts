@@ -1,5 +1,6 @@
 /** @format */
 
+import i18n from "@/i18n";
 import { useState, useEffect, useCallback } from "react";
 import { shipmentService } from "@/features/shipments/service/shipmentService";
 import { components } from "@/types/api";
@@ -80,7 +81,7 @@ export function useShipments() {
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "No se pudieron cargar los embarques",
+        err instanceof Error ? err.message : i18n.t("errors.loadShipments"),
       );
     } finally {
       setLoading(false);

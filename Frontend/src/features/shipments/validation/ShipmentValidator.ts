@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 /** @format */
 
 import { getEventSequence } from "../domain/shipmentModel";
@@ -10,6 +11,18 @@ const REQUIERE_EVENTS = new Set<TEventCategory>([
   "clear_usa",
   "deliver",
 ]);
+const EVENT_LABEL_CATEGORIES: TEventCategory[] = [
+  "pick_up",
+  "departure",
+  "delay",
+  "mex_inspeccion",
+  "clear_mex",
+  "usa_inspeccion",
+  "clear_usa",
+  "safety_yard",
+  "deliver",
+];
+
 type TValidatorInput = {
   tracking_number?: string;
   customer_tracking?: string;
@@ -33,37 +46,37 @@ export class ShipmentValidator {
 
   public validateTrackingNumber(): string | null {
     return (this.data.tracking_number?.trim().length || 0) < 5
-      ? "No. Embarque Invalido"
+      ? i18n.t("shipments.validation.trackingNumber")
       : null;
   }
 
   public validateCustomerTracking(): string | null {
     return (this.data.customer_tracking?.trim().length || 0) < 5
-      ? "No. Cliente Invalido"
+      ? i18n.t("shipments.validation.customerTracking")
       : null;
   }
 
   public validateTruck(): string | null {
     return (this.data.truck?.trim().length || 0) === 0
-      ? "Undiad Invalida"
+      ? i18n.t("shipments.validation.truck")
       : null;
   }
 
   public validateOrigin(): string | null {
     return (this.data.origen?.trim().length || 0) < 5
-      ? "Origen Invalido"
+      ? i18n.t("shipments.validation.origin")
       : null;
   }
 
   public validateDestination(): string | null {
     return (this.data.destination?.trim().length || 0) < 3
-      ? "Destino Invalido"
+      ? i18n.t("shipments.validation.destination")
       : null;
   }
 
   public validateTypeOperation(): string | null {
     return (this.data.type_operation?.trim().length || 0) < 3
-      ? "Pick Southbound or Northbound"
+      ? i18n.t("shipments.validation.operationRequired")
       : null;
   }
   public validateEventChronology(): Record<string, string> {
@@ -112,7 +125,10 @@ export class ShipmentValidator {
         );
         if (realIndex !== -1) {
           errors[`events.${realIndex}.dateTime`] =
-            `Evento "${this.FieldsName(nextEvent.category)}" no puede ser antes "${this.FieldsName(currentEvent.category)}"`;
+            i18n.t("shipments.validation.eventOrder", {
+              event: this.FieldsName(nextEvent.category),
+              previous: this.FieldsName(currentEvent.category),
+            });
         }
       }
     }
@@ -159,7 +175,10 @@ export class ShipmentValidator {
 
           if (realIndex !== -1) {
             errors[`events.${realIndex}.dateTime`] =
-              `No puedes registrar "${this.FieldsName(latestCategoryFilled)}" si hace falta llenar el campo obligatorio anterior "${this.FieldsName(category)}"`;
+              i18n.t("shipments.validation.eventMissing", {
+                event: this.FieldsName(latestCategoryFilled),
+                missing: this.FieldsName(category),
+              });
           }
         }
       }
@@ -169,38 +188,8 @@ export class ShipmentValidator {
   }
 
   private FieldsName(fieldName: string): string {
-    let displayName = fieldName;
-    switch (fieldName) {
-      case "pick_up":
-        displayName = " Recoleccion";
-        break;
-      case "departure":
-        displayName = " Salida de patio";
-        break;
-      case "delay":
-        displayName = " retraso";
-        break;
-      case "mex_inspeccion":
-        displayName = " inspeccion Mexican";
-        break;
-      case "clear_mex":
-        displayName = "Liberacion Aduana Mexicana";
-        break;
-      case "usa_inspeccion":
-        displayName = "Inspeccion Aduana Usa";
-        break;
-      case "clear_usa":
-        displayName = "Liberacion Aduana Americana";
-        break;
-      case "safety_yard":
-        displayName = "Resguardo de yarda";
-        break;
-      case "deliver":
-        displayName = "Entrega";
-        break;
-      default:
-        break;
-    }
-    return displayName;
+    return EVENT_LABEL_CATEGORIES.includes(fieldName as TEventCategory)
+      ? i18n.t(`shipment.labels.${fieldName as TEventCategory}`)
+      : fieldName;
   }
 }

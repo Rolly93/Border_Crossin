@@ -5,7 +5,7 @@
 ![Status](https://img.shields.io/badge/Status-Pre--release-green?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Logistics%20%26%20Automation-orange?style=for-the-badge)
 
-![Python Version](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Python Version](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
@@ -17,8 +17,16 @@ Logistics dashboard for carriers that move freight between Mexico and the United
 assign shipments to units and drivers and record each border event. The system then sends the event
 XML to the client over SFTP and emails status updates to the client's contacts.
 
-Each carrier company runs its own installation on a Windows server with Docker. A central AWS
-service licenses the installations and sends the emails and support alerts (email and WhatsApp).
+Each carrier company runs its own installation, in one of two ways. Both are built from the same
+code and version, and update themselves from the same GitHub release:
+
+| Option | For | Runs on | Database |
+| :--- | :--- | :--- | :--- |
+| **Docker server** | Companies with a server, many users | Windows + Docker Desktop | MySQL |
+| **XBorder Desktop** | Small offices, one PC shared over the Wi-Fi | A single `XBorder.exe`, nothing to install | SQLite |
+
+A central AWS service licenses the installations and sends the emails and support alerts (email
+and WhatsApp).
 
 ---
 
@@ -44,6 +52,8 @@ service licenses the installations and sends the emails and support alerts (emai
 - **Self-update:** the admin is told when a new version is out and chooses *update now*,
   *schedule* or *later*. The server then installs it on its own, with a checked backup and an
   automatic return to the previous version if something fails.
+- **Desktop mode:** the same app in its own window, kept running in the tray, reachable from
+  other PCs and phones on the network through an address and QR code shown in the app.
 
 ---
 
@@ -131,8 +141,10 @@ Checks: `npm run typecheck`, `npm run lint`, `npm run vitest`, `npm run build`.
   ```
 
   It runs the e2e tests, pushes the images to GitHub Container Registry (`1.2.0`, then `stable`)
-  and attaches the installer zip to a draft GitHub release. Installed servers see the new version
-  within 6 hours and their admin chooses when to update.
+  and attaches the installer zip, `XBorder-1.2.0.exe` and `latest.json` to a draft GitHub
+  release. Docker servers see the new version within 6 hours and their admin chooses when to
+  update. Desktop installs read the **latest published** release, so publish the draft once
+  it's checked.
 
 ### XBorder Desktop (single .exe)
 
@@ -142,6 +154,9 @@ its own window (pywebview) and serves the other PCs and phones on the same netwo
 tray. Data lives in `C:\ProgramData\XBorder Desktop`, outside the .exe, with daily backups and
 the same in-app updates (backup first, automatic rollback). Build it with
 `deploy/build-desktop.ps1 -Version x.y.z`; see [deploy/README.md](deploy/README.md).
+
+The frontend talks to the backend on the same address it was opened from, so no IP is configured
+anywhere: `Frontend/.env.desktop` (committed, no secrets) builds it that way.
 
 ### Production
 
@@ -163,8 +178,10 @@ Company servers are installed and updated only through the PowerShell scripts in
 - [x] Licensing per company (DynamoDB) and owner's admin tool (Cognito + MFA)
 - [x] In-app self-update with backup and rollback
 - [x] XBorder Desktop: single .exe with SQLite, desktop window and LAN access
-- [ ] Southbound XML (`TipoOperacion=1`)
 - [x] CI/CD with GitHub Actions (tests on every push, releases to GHCR from a version tag)
+- [ ] Southbound XML (`TipoOperacion=1`)
+- [ ] System settings page (menu entry hidden for now)
+- [ ] Code-signing certificate for the .exe (avoids the Windows SmartScreen warning)
 
 ---
 

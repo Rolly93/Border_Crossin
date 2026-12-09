@@ -15,11 +15,11 @@ import { useTranslation } from "react-i18next";
 import { THistoryStatus } from "../types/Shipment";
 import { TShipmentResponse } from "../hooks/useShipments";
 
-export const HISTORY_STATUS_LABELS: Record<THistoryStatus, string> = {
-  delivered: "Entregado",
-  pending: "Pendiente de entrega",
-  canceled: "Cancelado",
-};
+export const HISTORY_STATUS_LABELS = {
+  delivered: "history.status.delivered",
+  pending: "history.status.pending",
+  canceled: "history.status.canceled",
+} as const satisfies Record<THistoryStatus, string>;
 
 const STATUS_COLORS: Record<THistoryStatus, string> = {
   delivered: "green",
@@ -84,9 +84,9 @@ export function ShipmentDetailModal({
       title={
         shipment && (
           <Group gap="sm">
-            <Text fw={700}>Embarque {shipment.tracking_number}</Text>
+            <Text fw={700}>{t("history.detailTitle", { tracking: shipment.tracking_number })}</Text>
             <Badge color={STATUS_COLORS[status]} variant="light">
-              {HISTORY_STATUS_LABELS[status]}
+              {t(HISTORY_STATUS_LABELS[status])}
             </Badge>
           </Group>
         )
@@ -94,35 +94,38 @@ export function ShipmentDetailModal({
       {shipment && (
         <Stack gap="md">
           <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
-            <Field label="Referencia cliente" value={shipment.customer_tracking} />
-            <Field label="Cliente" value={shipment.cliente} />
-            <Field label="Tipo de operación" value={shipment.type_operation} />
-            <Field label="Origen" value={shipment.origen} />
-            <Field label="Destino" value={shipment.destination} />
-            <Field label="Tractor" value={shipment.truck} />
-            <Field label="Asignación" value={formatDateTime(shipment.assignation)} />
-            <Field label="UUID Carta Porte" value={shipment.cfdi_uuid} />
+            <Field label={t("shipment.table.customer_tracking")} value={shipment.customer_tracking} />
+            <Field label={t("shipment.labels.cliente")} value={shipment.cliente} />
+            <Field
+              label={t("shipment.labels.operation_type")}
+              value={t(`shipments.operations.${shipment.type_operation}`)}
+            />
+            <Field label={t("shipment.labels.origen")} value={shipment.origen} />
+            <Field label={t("shipment.labels.destination")} value={shipment.destination} />
+            <Field label={t("shipment.labels.truck")} value={shipment.truck} />
+            <Field label={t("shipments.columns.assignation")} value={formatDateTime(shipment.assignation)} />
+            <Field label={t("shipments.cartaPorte.uuid")} value={shipment.cfdi_uuid} />
             {shipment.service_type === "consolidated" ? (
               <Field
-                label="Guías"
+                label={t("shipments.guides.title")}
                 value={(shipment.consolidate_guide ?? [])
                   .map((g) => g.guide_number)
                   .join(", ")}
               />
             ) : (
               <>
-                <Field label="Trailer" value={shipment.trailer_number} />
-                <Field label="Placas" value={shipment.plates} />
-                <Field label="Sello" value={shipment.seal} />
+                <Field label={t("shipment.labels.trailer")} value={shipment.trailer_number} />
+                <Field label={t("units.fields.plates")} value={shipment.plates} />
+                <Field label={t("shipments.trailer.seal")} value={shipment.seal} />
               </>
             )}
           </SimpleGrid>
 
-          <Divider label="Eventos" labelPosition="left" />
+          <Divider label={t("history.events")} labelPosition="left" />
 
           {events.length === 0 ? (
             <Text size="sm" c="dimmed">
-              Sin eventos capturados.
+              {t("history.noEvents")}
             </Text>
           ) : (
             <Timeline active={events.length - 1} bulletSize={14} lineWidth={2}>
@@ -140,13 +143,13 @@ export function ShipmentDetailModal({
           )}
 
           {status === "canceled" && (
-            <Alert color="red" variant="light" title="Motivo de la cancelación">
+            <Alert color="red" variant="light" title={t("shipments.cancelReason")}>
               <Text size="sm">
-                {shipment.cancel_reason || "No se registró motivo (cancelado antes de pedirlo)."}
+                {shipment.cancel_reason || t("history.noReason")}
               </Text>
               {shipment.canceled_at && (
                 <Text size="xs" c="dimmed" mt={4}>
-                  Cancelado el {formatDateTime(shipment.canceled_at)}
+                  {t("history.canceledAt", { when: formatDateTime(shipment.canceled_at) })}
                 </Text>
               )}
             </Alert>

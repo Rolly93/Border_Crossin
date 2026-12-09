@@ -1,7 +1,8 @@
+import i18n from '@/i18n';
 import { notifications } from '@mantine/notifications';
 
 export const notify = {
-  warning: (message: string, title = 'Aviso') => {
+  warning: (message: string, title = i18n.t('notify.warning')) => {
     notifications.show({
       title,
       message,
@@ -9,7 +10,7 @@ export const notify = {
       autoClose: 4000,
     });
   },
-  success: (message: string, title = 'Éxito') => {
+  success: (message: string, title = i18n.t('notify.success')) => {
     notifications.show({
       title,
       message,
@@ -17,7 +18,7 @@ export const notify = {
       autoClose: 3000,
     });
   },
-  error: (message: string, title = 'Error') => {
+  error: (message: string, title = i18n.t('notify.error')) => {
     notifications.show({
       title,
       message,

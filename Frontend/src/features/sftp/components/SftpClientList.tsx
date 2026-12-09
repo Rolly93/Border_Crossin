@@ -12,6 +12,8 @@ import {
   Text,
   Title,
 } from "@mantine/core";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import SftModal from "@/components/Modal/SftModalProps";
 import { useClientOptions } from "@/features/clients/hooks/useClientOptions";
 import { TClientOption } from "@/features/clients/hooks/useClients";
@@ -29,11 +31,12 @@ const SORT_VALUES: Record<SftpClientColumnKey, (c: TClientOption) => CellValue> 
 
 const searchFields = (c: TClientOption): CellValue[] => [
   c.name,
-  c.has_sftp ? "configurado" : "sin configurar",
+  c.has_sftp ? i18n.t("sftp.configured") : i18n.t("sftp.notConfigured"),
 ];
 
 export function SftpClientList() {
   const { options: clients, loading, error, reload } = useClientOptions();
+  const { t } = useTranslation();
   const view = useTableView(clients, { sortValues: SORT_VALUES, searchFields });
   const [selectedId, setSelectedId] = useState<number | undefined>(undefined);
   const [opened, setOpened] = useState<boolean>(false);
@@ -59,12 +62,12 @@ export function SftpClientList() {
 
   return (
     <Stack>
-      <Title order={3}>Conexiones SFTP por cliente</Title>
+      <Title order={3}>{t("sftp.listTitle")}</Title>
 
       {error && <Alert color="red">{error}</Alert>}
 
       <TableSearch
-        placeholder="Buscar cliente o estado..."
+        placeholder={t("sftp.searchPlaceholder")}
         value={view.search}
         onChange={view.setSearch}
       />
@@ -72,18 +75,18 @@ export function SftpClientList() {
       {loading ? (
         <Loader />
       ) : clients.length === 0 ? (
-        <Text c="dimmed">No hay clientes activos.</Text>
+        <Text c="dimmed">{t("sftp.noClients")}</Text>
       ) : (
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <SortableTh sortKey="name" sort={view.sort} onSort={view.toggleSort}>
-                Cliente
+                {t("clients.columns.name")}
               </SortableTh>
               <SortableTh sortKey="has_sftp" sort={view.sort} onSort={view.toggleSort}>
-                Estado SFTP
+                {t("sftp.status")}
               </SortableTh>
-              <Table.Th>Opciones</Table.Th>
+              <Table.Th>{t("common.options")}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -91,7 +94,7 @@ export function SftpClientList() {
               <Table.Tr>
                 <Table.Td colSpan={3}>
                   <Text size="sm" c="dimmed" ta="center" py="md">
-                    Ningún cliente coincide con la búsqueda.
+                    {t("clients.noMatches")}
                   </Text>
                 </Table.Td>
               </Table.Tr>
@@ -103,7 +106,7 @@ export function SftpClientList() {
                   <Badge
                     color={client.has_sftp ? "green" : "gray"}
                     variant="light">
-                    {client.has_sftp ? "Configurado" : "Sin configurar"}
+                    {client.has_sftp ? t("sftp.configured") : t("sftp.notConfigured")}
                   </Badge>
                 </Table.Td>
                 <Table.Td>
@@ -111,7 +114,7 @@ export function SftpClientList() {
                     size="xs"
                     variant="light"
                     onClick={() => openConfig(client.id)}>
-                    {client.has_sftp ? "Editar" : "Configurar"}
+                    {client.has_sftp ? t("common.edit") : t("sftp.configure")}
                   </Button>
                 </Table.Td>
               </Table.Tr>

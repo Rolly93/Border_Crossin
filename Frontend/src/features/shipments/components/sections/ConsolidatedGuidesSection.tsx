@@ -1,5 +1,6 @@
 /** @format */
 
+import { Trans, useTranslation } from 'react-i18next';
 import { TableSkeletonRows } from "@/components/ui/TableSkeletonRows";
 import {
   ActionIcon,
@@ -54,6 +55,7 @@ export function ConsolidatedGuidesSection({
     0,
   );
 
+  const { t } = useTranslation();
   const handleOpenModal = () => {
     const initialDraft =
       guides.length > 0
@@ -119,8 +121,11 @@ export function ConsolidatedGuidesSection({
       <Group justify="space-between" align="center">
         <Group gap="xs">
           <Badge variant="light" color="blue">
-            {totalPieces} pzs • {totalWeight.toFixed(2)} kg Guías (
-            {guides.length})
+            {t("shipments.guides.summary", {
+              pieces: totalPieces,
+              weight: totalWeight.toFixed(2),
+              count: guides.length,
+            })}
           </Badge>
         </Group>
 
@@ -137,7 +142,7 @@ export function ConsolidatedGuidesSection({
               )
             }
             onClick={handleOpenModal}>
-            {guides.length > 0 ? "Gestionar / Agregar Guías" : "Agregar Guías"}
+            {guides.length > 0 ? t("shipments.guides.manage") : t("shipments.guides.addMany")}
           </Button>
         )}
       </Group>
@@ -148,7 +153,7 @@ export function ConsolidatedGuidesSection({
           <Table.Thead>
             <Table.Tr>
               <Table.Th w={50}>#</Table.Th>
-              <Table.Th>Número de Guía</Table.Th>
+              <Table.Th>{t("shipments.guides.number")}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -158,7 +163,7 @@ export function ConsolidatedGuidesSection({
               <Table.Tr>
                 <Table.Td colSpan={2}>
                   <Text size="xs" c="dimmed" ta="center" py="xs">
-                    No hay guías registradas aún.
+                    {t("shipments.guides.empty")}
                   </Text>
                 </Table.Td>
               </Table.Tr>
@@ -178,15 +183,21 @@ export function ConsolidatedGuidesSection({
       <Modal
         opened={opened}
         onClose={close}
-        title="Gestión de Guías del Consolidado"
+        title={t("shipments.guides.modalTitle")}
         size="lg"
         centered>
         <Stack gap="md">
           <Group justify="space-between" align="center">
             <Text size="sm" c="dimmed">
-              Total: <strong>{draftGuides.length}</strong> guías •{" "}
-              <strong>{draftTotalPieces}</strong> pzs •{" "}
-              <strong>{draftTotalWeight.toFixed(2)}</strong> kg
+              <Trans
+                i18nKey="shipments.guides.total"
+                values={{
+                  count: draftGuides.length,
+                  pieces: draftTotalPieces,
+                  weight: draftTotalWeight.toFixed(2),
+                }}
+                components={{ strong: <strong /> }}
+              />
             </Text>
 
             <Button
@@ -195,7 +206,7 @@ export function ConsolidatedGuidesSection({
               size="xs"
               leftSection={<IconPlus size={14} />}
               onClick={handleAddDraftGuide}>
-              Agregar Guía
+              {t("shipments.guides.addOne")}
             </Button>
           </Group>
 
@@ -209,8 +220,8 @@ export function ConsolidatedGuidesSection({
                   gap="sm">
                   <Box style={{ flex: 2 }}>
                     <TextInput
-                      label={index === 0 ? "Número de Guía" : undefined}
-                      placeholder="Ej. TNL-001"
+                      label={index === 0 ? t("shipments.guides.number") : undefined}
+                      placeholder={t("shipments.guides.placeholder")}
                       required
                       value={guide.guide_number}
                       onChange={(e) =>
@@ -225,7 +236,7 @@ export function ConsolidatedGuidesSection({
 
                   <Box w={110}>
                     <NumberInput
-                      label={index === 0 ? "Piezas" : undefined}
+                      label={index === 0 ? t("shipments.guides.pieces") : undefined}
                       placeholder="1"
                       min={1}
                       value={guide.pieces}
@@ -241,7 +252,7 @@ export function ConsolidatedGuidesSection({
 
                   <Box w={130}>
                     <NumberInput
-                      label={index === 0 ? "Peso (kg)" : undefined}
+                      label={index === 0 ? t("shipments.guides.weight") : undefined}
                       placeholder="0.00"
                       min={0}
                       decimalScale={2}
@@ -262,7 +273,7 @@ export function ConsolidatedGuidesSection({
                     mb={4}
                     onClick={() => handleRemoveDraftGuide(index)}
                     disabled={draftGuides.length <= 1}
-                    title="Eliminar guía">
+                    title={t("shipments.guides.remove")}>
                     <IconTrash size={18} />
                   </ActionIcon>
                 </Group>
@@ -272,10 +283,10 @@ export function ConsolidatedGuidesSection({
 
           <Group justify="flex-end" mt="sm">
             <Button type="button" variant="default" onClick={close}>
-              Cancelar
+              {t("common.cancel")}
             </Button>
             <Button type="button" onClick={handleSaveModal}>
-              Guardar Guías
+              {t("shipments.guides.save")}
             </Button>
           </Group>
         </Stack>
