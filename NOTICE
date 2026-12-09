@@ -1,0 +1,14 @@
+XBorder
+Copyright (c) 2026 Rolando Guadalupe Rios Lopez (abxidev)
+
+Licensed under the Elastic License 2.0 (see LICENSE). You may read and study this
+code, but you may not provide it to others as a hosted or managed service, and you
+may not move, change, disable or circumvent its license key functionality: the
+company key sent to the licensing service (header x-api-key, checked by
+aws/assignation_notifier) and the blocks it applies (expired, suspended, limits).
+
+Using XBorder in a company requires an active subscription. For licensing and
+pricing, contact abxidev through the GitHub profile of this repository.
+
+Third-party open-source components and their licenses: THIRD_PARTY_NOTICES.txt
+(Frontend/public/, also served by the app at /THIRD_PARTY_NOTICES.txt).

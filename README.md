@@ -245,3 +245,13 @@ SCAC_REFERENCIA_EVENTO_YYYYMMDDHHMMSS.xml
 ```xml
 <AvisoEventos ReferenciaExpd="92B1319284" TipoOperacion="2" CodigoTransportista="GALA" ReferenciaTransportista="92B1319284" CodigoEvento="AFS" FechaHoraEvento="2025-10-30T18:05:00" Comentarios="Llegando a Patio Origen"/>
 ```
+
+## License
+
+XBorder is **source-available** under the [Elastic License 2.0](LICENSE), copyright (c) 2026 Rolando Guadalupe Rios Lopez (abxidev).
+
+- You may read and study the code.
+- You may **not** offer it to others as a hosted or managed service, and you may **not** remove or bypass the license key (company key) checks.
+- Using XBorder in a company requires an active subscription. See [NOTICE](NOTICE).
+
+The open-source libraries it includes and their licenses are listed in [THIRD_PARTY_NOTICES.txt](Frontend/public/THIRD_PARTY_NOTICES.txt). Regenerate it with `deploy/third_party_notices.py` when dependencies change.

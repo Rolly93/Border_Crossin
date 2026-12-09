@@ -1,3 +1,5 @@
+# License key functionality (Elastic License 2.0, see LICENSE/NOTICE): the company key
+# (x-api-key) and the blocks the licensing service returns must not be removed or bypassed.
 import httpx
 import logging
 

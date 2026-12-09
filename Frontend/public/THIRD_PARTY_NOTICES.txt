@@ -1,0 +1,197 @@
+XBorder - Avisos de terceros / Third-party notices
+
+XBorder es software de Rolando Guadalupe Rios Lopez (abxidev) bajo la Elastic License 2.0
+(ver LICENSE y NOTICE). Incluye las siguientes librerias de codigo abierto, cada una
+bajo su propia licencia. Los textos completos de cada licencia vienen con cada paquete
+y estan publicados en PyPI (https://pypi.org) y npm (https://www.npmjs.com).
+
+Las librerias marcadas LGPL se usan sin modificar y pueden reemplazarse por otra version
+compatible. Su codigo fuente esta disponible en PyPI (https://pypi.org/project/<nombre>/)
+o se entrega a solicitud del usuario.
+
+== Backend / escritorio (Python) ==
+
+Deprecated         1.3.1        MIT License
+Jinja2             3.1.6        BSD License
+MarkupSafe         3.0.4        BSD-3-Clause
+PyJWT              2.15.1       MIT
+PyMySQL            1.2.4        MIT
+PyNaCl             1.6.2        Apache Software License
+SQLAlchemy         2.1.9        MIT
+aiosmtplib         5.1.3        MIT
+annotated-doc      0.0.7        MIT
+annotated-types    0.8.0        MIT
+anyio              4.16.0       MIT
+bcrypt             5.0.0        Apache Software License
+blinker            1.9.0        MIT License
+boto3              1.44.13      Apache-2.0
+botocore           1.44.13      Apache-2.0
+bottle             0.13.5       MIT License
+certifi            2026.11.20   Mozilla Public License 2.0 (MPL 2.0)
+cffi               2.1.1        MIT-0
+click              8.5.1        BSD-3-Clause
+clr_loader         0.3.1        MIT
+colorama           0.4.6        BSD License
+cryptography       50.0.2       Apache-2.0 OR BSD-3-Clause
+dnspython          2.9.2        ISC
+email-validator    2.4.0        The Unlicense (Unlicense)
+fastapi            0.165.0      MIT
+fastapi-mail       1.6.8        MIT License
+fastapi-restful    0.6.0        MIT License
+fastapi-utils      0.8.0        MIT License
+h11                0.16.0       MIT License
+httpcore           1.0.9        BSD-3-Clause
+httpx              0.29.0       BSD-3-Clause
+idna               3.20         BSD-3-Clause
+invoke             3.0.3        BSD-2-Clause
+jmespath           1.1.0        MIT License
+limits             5.8.0        MIT
+mypy_extensions    1.2.0        MIT
+opentelemetry-api  1.45.2       Apache-2.0
+packaging          26.4         Apache-2.0 OR BSD-2-Clause
+paramiko           5.1.0        LGPL-2.1
+pillow             13.0.0       MIT-CMU
+proxy_tools        0.1.0        MIT License
+psutil             5.9.8        BSD License
+psycopg2-binary    2.9.13       GNU Library or Lesser General Public License (LGPL)
+pycparser          3.12         BSD-3-Clause
+pydantic           2.14.4       MIT
+pydantic-settings  2.16.3       MIT
+pydantic_core      2.50.5       MIT
+pystray            0.19.5       GNU Lesser General Public License v3 (LGPLv3)
+python-dateutil    2.9.0.post0  BSD License, Apache Software License
+python-dotenv      1.2.4        BSD-3-Clause
+python-stdnum      2.2          GNU Lesser General Public License v2 or later (LGPLv2+)
+pythonnet          3.2.1        MIT
+pywebview          6.2.1        BSD License
+qrcode             8.2          BSD License, Other/Proprietary License
+regex              2026.11.25   Apache-2.0 AND CNRI-Python
+s3transfer         0.19.3       Apache Software License
+six                1.17.0       MIT License
+slowapi            0.1.10       MIT License
+starlette          1.10.0       BSD-3-Clause
+structlog          26.1.0       MIT OR Apache-2.0
+typing-inspect     0.9.0        MIT License
+typing-inspection  0.4.5        MIT
+typing_extensions  4.16.0       PSF-2.0
+urllib3            2.8.0        MIT
+uvicorn            0.55.0       BSD-3-Clause
+wrapt              2.5.2        BSD-2-Clause
+
+== Interfaz web (JavaScript) ==
+
+@babel/runtime                      7.29.7   MIT
+@corvu/utils                        0.4.2    MIT
+@floating-ui/core                   1.7.5    MIT
+@floating-ui/dom                    1.7.6    MIT
+@floating-ui/react                  0.27.19  MIT
+@floating-ui/react-dom              2.1.8    MIT
+@floating-ui/utils                  0.2.11   MIT
+@internationalized/number           3.6.9    Apache-2.0
+@kobalte/core                       0.13.14  MIT
+@kobalte/utils                      0.9.2    MIT
+@mantine/core                       9.4.1    MIT
+@mantine/dates                      9.4.1    MIT
+@mantine/form                       9.4.1    MIT
+@mantine/hooks                      9.4.1    MIT
+@mantine/notifications              9.4.1    MIT
+@mantine/store                      9.4.1    MIT
+@solid-primitives/event-listener    2.4.6    MIT
+@solid-primitives/keyed             1.5.3    MIT
+@solid-primitives/map               0.4.13   MIT
+@solid-primitives/media             2.3.6    MIT
+@solid-primitives/props             3.2.4    MIT
+@solid-primitives/refs              1.1.4    MIT
+@solid-primitives/resize-observer   2.2.0    MIT
+@solid-primitives/rootless          1.5.4    MIT
+@solid-primitives/static-store      0.1.4    MIT
+@solid-primitives/storage           1.3.11   MIT
+@solid-primitives/transition-group  1.1.2    MIT
+@solid-primitives/trigger           1.2.4    MIT
+@solid-primitives/utils             6.4.1    MIT
+@standard-schema/spec               1.1.0    MIT
+@swc/helpers                        0.5.23   Apache-2.0
+@tabler/icons                       3.46.0   MIT
+@tabler/icons-react                 3.46.0   MIT
+@tanstack/match-sorter-utils        9.2.6    MIT
+@tanstack/query-core                5.104.5  MIT
+@tanstack/query-devtools            5.104.5  MIT
+@tanstack/react-query               5.104.5  MIT
+@tanstack/react-query-devtools      5.104.5  MIT
+@types/react                        19.2.17  MIT
+agent-base                          6.0.2    MIT
+asynckit                            0.4.0    MIT
+axios                               1.18.1   MIT
+call-bind-apply-helpers             1.0.2    MIT
+clsx                                2.1.1    MIT
+combined-stream                     1.0.8    MIT
+cookie                              1.1.1    MIT
+copy-anything                       4.1.5    MIT
+csstype                             3.2.3    MIT
+dayjs                               1.11.21  MIT
+debug                               4.4.3    MIT
+delayed-stream                      1.0.0    MIT
+detect-node-es                      1.1.0    MIT
+dom-helpers                         5.2.1    MIT
+dunder-proto                        1.0.1    MIT
+es-define-property                  1.0.1    MIT
+es-errors                           1.3.0    MIT
+es-object-atoms                     1.1.2    MIT
+es-set-tostringtag                  2.1.0    MIT
+fast-deep-equal                     3.1.3    MIT
+follow-redirects                    1.16.0   MIT
+form-data                           4.0.6    MIT
+function-bind                       1.1.2    MIT
+get-intrinsic                       1.3.0    MIT
+get-nonce                           1.0.1    MIT
+get-proto                           1.0.1    MIT
+goober                              2.1.19   MIT
+gopd                                1.2.0    MIT
+has-symbols                         1.1.0    MIT
+has-tostringtag                     1.0.2    MIT
+hasown                              2.0.4    MIT
+html-parse-stringify                4.0.1    MIT
+https-proxy-agent                   5.0.1    MIT
+i18next                             26.7.2   MIT
+i18next-browser-languagedetector    8.2.1    MIT
+js-tokens                           4.0.0    MIT
+klona                               2.0.6    MIT
+loose-envify                        1.4.0    MIT
+math-intrinsics                     1.1.0    MIT
+mime-db                             1.52.0   MIT
+mime-types                          2.1.35   MIT
+ms                                  2.1.3    MIT
+object-assign                       4.1.1    MIT
+prop-types                          15.8.1   MIT
+proxy-from-env                      2.1.0    MIT
+react                               19.2.7   MIT
+react-dom                           19.2.7   MIT
+react-i18next                       17.0.11  MIT
+react-is                            17.0.2   MIT
+react-number-format                 5.4.5    MIT
+react-remove-scroll                 2.7.2    MIT
+react-remove-scroll-bar             2.3.8    MIT
+react-router                        7.18.0   MIT
+react-router-dom                    7.18.0   MIT
+react-style-singleton               2.2.3    MIT
+react-transition-group              4.4.5    BSD-3-Clause
+remove-accents                      0.5.0    MIT
+scheduler                           0.27.0   MIT
+seroval                             1.6.12   MIT
+seroval-plugins                     1.6.12   MIT
+set-cookie-parser                   2.7.2    MIT
+solid-js                            1.9.17   MIT
+solid-presence                      0.2.0    MIT
+solid-prevent-scroll                0.1.11   MIT
+solid-transition-group              0.2.3    MIT
+superjson                           2.2.6    MIT
+tabbable                            6.5.0    MIT
+tagged-tag                          1.0.0    MIT
+tslib                               2.8.1    0BSD
+tweetnacl                           1.0.3    Unlicense
+type-fest                           5.7.0    (MIT OR CC0-1.0)
+typescript                          6.0.3    Apache-2.0
+use-callback-ref                    1.3.3    MIT
+use-sidecar                         1.1.3    MIT
+use-sync-external-store             1.6.0    MIT
+y                                   0.3.2    MIT
