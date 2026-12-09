@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "PowerShell(cd c:\\\\Users\\\\rolan\\\\Desktop\\\\Visual_Studio_code\\\\github_repo\\\\border_crossin; git status --short | Measure-Object | ForEach-Object Count; git status --short --untracked-files=all | Where-Object { $_ -match '\\\\.\\(exe|zip|db|env\\)$|/build/|/dist/|\\\\.venv' }; git check-ignore -v desktop/build/x deploy/dist/x desktop/.venv/x Frontend/dist/x)"
-    ]
-  }
-}
