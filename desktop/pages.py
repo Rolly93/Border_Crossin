@@ -6,14 +6,23 @@ import os
 import settings
 
 STYLE = """
+<meta name="color-scheme" content="light">
 <style>
- body{font-family:'Segoe UI',sans-serif;margin:24px;color:#1f2937}
- h2{margin:0 0 8px;font-size:20px} p{margin:6px 0;font-size:14px}
+ /* Siempre claro: con Windows en modo oscuro, WebView2 pinta fondo y controles oscuros. */
+ :root{color-scheme:light}
+ html,body{background:#fff;color:#1f2937}
+ body{font-family:'Segoe UI',sans-serif;margin:24px}
+ h2{margin:0 0 8px;font-size:20px;color:#111827} p{margin:6px 0;font-size:14px}
  .url{font-size:18px;font-weight:600;color:#125ea8;word-break:break-all}
  .muted{color:#6b7280;font-size:12px} .qr{margin:12px auto;width:220px}
- .qr svg{width:220px;height:220px}
- input{width:100%;padding:8px;font-size:14px;box-sizing:border-box}
- button{margin-top:12px;padding:8px 16px;font-size:14px;cursor:pointer}
+ .qr svg{width:220px;height:220px;background:#fff}
+ input{width:100%;padding:8px 10px;font-size:14px;box-sizing:border-box;background:#fff;color:#111827;
+  border:1px solid #9ca3af;border-radius:6px}
+ input::placeholder{color:#9ca3af}
+ input:focus{outline:2px solid #125ea8;outline-offset:1px;border-color:#125ea8}
+ button{margin-top:12px;padding:8px 16px;font-size:14px;cursor:pointer;background:#125ea8;color:#fff;
+  border:none;border-radius:6px}
+ button:hover{background:#0f4c88} button:disabled{background:#9ca3af;cursor:default}
  .ok{color:#15803d} .err{color:#b91c1c}
 </style>
 """
@@ -55,9 +64,12 @@ def aws_page() -> str:
 <script>
 async function save() {{
   const msg = document.getElementById('msg');
-  msg.className = ''; msg.textContent = 'Comprobando...';
-  const r = await window.pywebview.api.save(document.getElementById('key').value);
-  msg.className = r.ok ? 'ok' : 'err'; msg.textContent = r.message;
+  const btn = document.querySelector('button');
+  msg.className = ''; msg.textContent = 'Comprobando...'; btn.disabled = true;
+  try {{
+    const r = await window.pywebview.api.save(document.getElementById('key').value);
+    msg.className = r.ok ? 'ok' : 'err'; msg.textContent = r.message;
+  }} finally {{ btn.disabled = false; }}
 }}
 </script></body></html>"""
 

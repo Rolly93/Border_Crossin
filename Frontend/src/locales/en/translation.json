@@ -127,7 +127,8 @@
     "sends": "XML sends",
     "employees": "Employees",
     "units": "Units",
-    "logout": "Log out"
+    "logout": "Log out",
+    "contact": "Contact"
   },
   "clients": {
     "title": "Customers",
@@ -334,6 +335,16 @@
       "pending": "No shipments pending delivery with these filters.",
       "canceled": "No canceled shipments with these filters.",
       "search": "No shipment matches the search and filters."
+    },
+    "export": {
+      "button": "Download Excel",
+      "preparing": "Preparing {{done}} of {{total}}...",
+      "fileName": "history",
+      "done_one": "Downloaded {{count}} shipment.",
+      "done_other": "Downloaded {{count}} shipments.",
+      "limited": "Downloaded the first {{max}} of {{total}} shipments. Use the filters to narrow the search.",
+      "failed": "The Excel file could not be created.",
+      "empty": "There are no shipments to download with these filters."
     }
   },
   "units": {
@@ -599,5 +610,16 @@
       "usaRed": "US red light",
       "usaNotes": "US notes"
     }
+  },
+  "contact": {
+    "title": "Contact",
+    "product": "XBorder is a product of {{company}}.",
+    "purpose": "To subscribe, renew your license or get support, email us:",
+    "loginCta": "Want XBorder for your company? Email us at",
+    "renew": "To renew or fix it, email {{company}}:",
+    "subject": "XBorder: information and subscription",
+    "copy": "Copy email",
+    "copied": "Copied",
+    "thirdParty": "Third-party software licenses"
   }
 }

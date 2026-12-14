@@ -13,7 +13,8 @@ import { ScacSetupModal } from '../Modal/ScacSetupModal';
 import { ServiceStatusBanner } from '@/features/system/ServiceStatusBanner';
 import { UpdateBanner } from '@/features/system/UpdateBanner';
 import { LanAddressButton } from '@/features/system/LanAddressButton';
-import { IconTruck, IconBuilding, IconRoute, IconFileText, IconUsers, IconLogout, IconDashboard, IconHistory } from '@tabler/icons-react';
+import { ContactModal } from '../Contact/ContactModal';
+import { IconTruck, IconBuilding, IconRoute, IconFileText, IconUsers, IconLogout, IconDashboard, IconHistory, IconMail } from '@tabler/icons-react';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'nav.dashboard', icon: IconDashboard },
@@ -38,6 +39,7 @@ const sectionLabelStyle = {
 
 export function Layout() {
   const [opened, { toggle, close }] = useDisclosure();
+  const [contactOpened, contact] = useDisclosure(false);
   const location = useLocation();
   const { logout } = useAuth();
   const navigate = useNavigate();
@@ -117,6 +119,14 @@ export function Layout() {
           style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
         >
           {/* "Sistema → Configuración" oculto para todos hasta decidir su uso (no tiene página). */}
+          <NavLink
+            component="button"
+            label={t('nav.contact')}
+            leftSection={<IconMail size={16} />}
+            onClick={contact.open}
+            c="dimmed"
+            mb="xs"
+          />
           <AtomButton
             variant="light"
             color="rose"
@@ -130,6 +140,7 @@ export function Layout() {
         </AppShell.Section>
 
         <ScacSetupModal opened={needsSetup} onSave={saveScac} />
+        <ContactModal opened={contactOpened} onClose={contact.close} />
       </AppShell.Navbar>
 
       <AppShell.Main>

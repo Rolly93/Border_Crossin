@@ -2,7 +2,6 @@
 
 import { useForm } from "@mantine/form";
 import { SimpleGrid, Group, Stack, Text, Divider, Box } from "@mantine/core";
-import "@mantine/notifications/styles.css";
 import "@mantine/core/styles.css";
 import "@mantine/dates/styles.css";
 import { setupShipmentWatchers } from "../validation/ShipmentFormRules";

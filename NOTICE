@@ -8,7 +8,7 @@ company key sent to the licensing service (header x-api-key, checked by
 aws/assignation_notifier) and the blocks it applies (expired, suspended, limits).
 
 Using XBorder in a company requires an active subscription. For licensing and
-pricing, contact abxidev through the GitHub profile of this repository.
+pricing, contact abxidev: rolando_rios@abxidev.net
 
 Third-party open-source components and their licenses: THIRD_PARTY_NOTICES.txt
 (Frontend/public/, also served by the app at /THIRD_PARTY_NOTICES.txt).

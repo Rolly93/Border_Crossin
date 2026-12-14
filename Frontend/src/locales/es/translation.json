@@ -127,7 +127,8 @@
     "sends": "Envíos XML",
     "employees": "Empleados",
     "units": "Unidades",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "contact": "Contacto"
   },
   "clients": {
     "title": "Clientes",
@@ -334,6 +335,16 @@
       "pending": "No hay embarques pendientes de entrega con estos filtros.",
       "canceled": "No hay embarques cancelados con estos filtros.",
       "search": "Ningún embarque coincide con la búsqueda y los filtros."
+    },
+    "export": {
+      "button": "Descargar Excel",
+      "preparing": "Preparando {{done}} de {{total}}...",
+      "fileName": "historial",
+      "done_one": "Se descargó {{count}} embarque.",
+      "done_other": "Se descargaron {{count}} embarques.",
+      "limited": "Se descargaron los primeros {{max}} de {{total}} embarques. Usa los filtros para acotar la búsqueda.",
+      "failed": "No se pudo generar el archivo de Excel.",
+      "empty": "No hay embarques para descargar con estos filtros."
     }
   },
   "units": {
@@ -599,5 +610,16 @@
       "usaRed": "Rojo americano",
       "usaNotes": "Notas americano"
     }
+  },
+  "contact": {
+    "title": "Contacto",
+    "product": "XBorder es un producto de {{company}}.",
+    "purpose": "Para contratar, renovar tu licencia o pedir soporte, escríbenos:",
+    "loginCta": "¿Quieres XBorder para tu empresa? Escríbenos a",
+    "renew": "Para renovar o resolverlo, escribe a {{company}}:",
+    "subject": "XBorder: información y contratación",
+    "copy": "Copiar correo",
+    "copied": "Copiado",
+    "thirdParty": "Licencias de software de terceros"
   }
 }

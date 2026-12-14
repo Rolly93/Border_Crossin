@@ -1,6 +1,7 @@
 /** @format */
 
 import "@mantine/core/styles.css";
+import "@mantine/notifications/styles.css";
 import { Router } from "./Router";
 import { Notifications } from "@mantine/notifications";
 import { EnvironmentBanner } from "./components/ui/EnvironmentBanner";

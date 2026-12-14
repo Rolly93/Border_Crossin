@@ -26,6 +26,7 @@ DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 CREATE_NO_WINDOW = 0x08000000
 MB_OK, MB_YESNO, MB_ICONWARNING, MB_ICONERROR, MB_ICONINFO, MB_TOPMOST = 0x0, 0x4, 0x30, 0x10, 0x40, 0x40000
+MB_SETFOREGROUND = 0x10000
 IDYES = 6
 TITLE = "XBorder Desktop"
 
@@ -137,7 +138,10 @@ class Server:
 
         self.port = port
         config = uvicorn.Config(
-            backend_main.app, host="0.0.0.0", port=port, log_config=None, access_log=False, lifespan="on"
+            backend_main.app, host="0.0.0.0", port=port, log_config=None, access_log=False, lifespan="on",
+            # Cada página abierta mantiene /events/stream (SSE) sin fin: sin este límite, uvicorn
+            # espera para siempre a que se cierren y "Salir" (o una actualización) se queda colgado.
+            timeout_graceful_shutdown=3,
         )
         self.server = uvicorn.Server(config)
         self.thread: threading.Thread | None = None
@@ -156,7 +160,11 @@ class Server:
     def stop(self) -> None:
         self.server.should_exit = True
         if self.thread:
-            self.thread.join(timeout=15)
+            self.thread.join(timeout=8)
+            if self.thread.is_alive():
+                print("[desktop] el servidor no se detuvo a tiempo: cierre forzado")
+                self.server.force_exit = True
+                self.thread.join(timeout=2)
 
 
 class App:
@@ -166,6 +174,7 @@ class App:
         self.window = None
         self.icon = None
         self.quitting = False
+        self.asking = False
         self.hidden_notice_shown = False
 
     # --- ventana -------------------------------------------------------------------------
@@ -179,7 +188,11 @@ class App:
         self.window.hide()
         if not self.hidden_notice_shown and self.icon:
             self.hidden_notice_shown = True
-            self.icon.notify("XBorder sigue funcionando para los demas equipos. Abrelo o salte desde este icono.", TITLE)
+            self.icon.notify(
+                "XBorder sigue abierto en el icono junto al reloj para los demas equipos. "
+                "Para cerrarlo por completo: clic derecho en el icono > Salir.",
+                TITLE,
+            )
         return False
 
     def show(self, *_):
@@ -226,32 +239,85 @@ class App:
         from pages import lan_page
 
         found = self.lan_urls()
-        webview.create_window("Conectar otro equipo", html=lan_page(found), width=460, height=600, resizable=False)
+        webview.create_window(
+            "Conectar otro equipo", html=lan_page(found), width=460, height=600, resizable=False,
+            background_color="#FFFFFF",
+        )
 
     def show_aws(self, *_):
         import webview
 
         from pages import AwsApi, aws_page
 
-        webview.create_window("Llave de AWS", html=aws_page(), js_api=AwsApi(), width=520, height=420, resizable=False)
+        webview.create_window(
+            "Llave de AWS", html=aws_page(), js_api=AwsApi(), width=520, height=420, resizable=False,
+            background_color="#FFFFFF",
+        )
 
     def ask_quit(self, *_):
-        answer = message_box(
-            "Si sales, los demas equipos de la red dejan de tener acceso a XBorder.\n\nSalir?",
-            MB_YESNO | MB_ICONWARNING,
-        )
-        if answer == IDYES:
-            self.quit()
+        """Menú "Salir": el ícono (pystray) no debe quedar bloqueado esperando la respuesta."""
+        if self.asking or self.quitting:
+            return
+        self.asking = True
+        threading.Thread(target=self._confirm_and_quit, name="quit-ask", daemon=True).start()
+
+    def _confirm_and_quit(self):
+        try:
+            print("[desktop] salir: pregunta")
+            answer = message_box(
+                "Si sales, los demas equipos de la red dejan de tener acceso a XBorder.\n\nSalir?",
+                MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND,
+            )
+            print(f"[desktop] salir: respuesta {'si' if answer == IDYES else 'no'}")
+            if answer == IDYES:
+                self.quit()
+        finally:
+            self.asking = False
 
     def quit(self):
+        """Cierra todo sin bloquear a quien lo llama (el menú del ícono no se congela)."""
+        if self.quitting:
+            return
+        self.quitting = True
+        # Red de seguridad: pase lo que pase, el proceso termina y libera la instancia única.
+        watchdog = threading.Timer(10, os._exit, (0,))
+        watchdog.daemon = True
+        watchdog.start()
+        threading.Thread(target=self._shutdown, name="quit", daemon=True).start()
+
+    def _shutdown(self):
         import webview
 
-        self.quitting = True
-        self.server.stop()
-        if self.icon:
-            self.icon.stop()
+        print("[desktop] salir: ocultando ventanas")
         for window in list(webview.windows):
-            window.destroy()
+            try:
+                window.hide()
+            except Exception as exc:  # noqa: BLE001
+                print(f"[desktop] salir: hide {exc}")
+        print("[desktop] salir: deteniendo servidor")
+        self.server.stop()
+        print("[desktop] salir: quitando icono")
+        if self.icon:
+            try:
+                self.icon.stop()
+            except Exception as exc:  # noqa: BLE001
+                print(f"[desktop] salir: icono {exc}")
+        print("[desktop] salir: liberando base de datos")
+        release_database()
+        print("[desktop] salir: cerrando ventanas")
+        sys.stdout.flush()
+        sys.stderr.flush()
+        for window in list(webview.windows):
+            try:
+                window.destroy()
+            except Exception as exc:  # noqa: BLE001
+                print(f"[desktop] salir: destroy {exc}")
+        # No depende de que webview.start() regrese: servidor, base e icono ya estan cerrados.
+        time.sleep(0.5)
+        print("[desktop] salir: listo")
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(0)
 
     # --- trabajo de fondo ----------------------------------------------------------------
     def background(self):
@@ -391,6 +457,9 @@ class App:
     def run(self, values: dict[str, str]):
         import webview
 
+        # Descargas desde la app (p. ej. Excel del historial): pywebview las bloquea por defecto.
+        webview.settings["ALLOW_DOWNLOADS"] = True
+
         self.window = webview.create_window(
             "XBorder", self.local_url, width=1366, height=860, min_size=(1000, 650), text_select=True
         )
@@ -442,7 +511,13 @@ def main() -> int:
 
     print(f"[desktop] XBorder {os.environ['APP_VERSION']} en http://0.0.0.0:{port} (after_update={args.after_update})")
     App(port, server).run(values)
-    return 0
+    # La ventana ya cerró: se termina aquí aunque quede algún hilo vivo (ícono, webview,
+    # trabajadores del servidor), para no dejar un proceso fantasma con la instancia tomada.
+    print("[desktop] salir: listo")
+    release_database()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
 
 
 if __name__ == "__main__":
