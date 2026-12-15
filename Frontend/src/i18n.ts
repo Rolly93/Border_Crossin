@@ -48,7 +48,10 @@ i18n
       escapeValue: false,
     },
     detection: {
-      order: ['localStorage', 'navigator'],
+      // ?lng=en|es: XBorder Desktop abre la app en el idioma elegido en su ventana de bienvenida
+      // (y al cambiarlo desde el ícono); queda guardado en localStorage como el selector ES/EN.
+      order: ['querystring', 'localStorage', 'navigator'],
+      lookupQuerystring: 'lng',
       caches: ['localStorage'],
     },
   });

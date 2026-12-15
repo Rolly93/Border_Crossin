@@ -21,6 +21,8 @@ import urllib.request
 from pathlib import Path
 
 import paths
+import texts
+from texts import t
 
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
@@ -88,7 +90,14 @@ def choose_port(values: dict[str, str]) -> int:
             if port != preferred:
                 settings.update(PORT=str(port))
             return port
-    raise SystemExit(f"Los puertos {preferred}-{preferred + 19} estan ocupados.")
+    raise SystemExit(t("start.ports", first=preferred, last=preferred + 19))
+
+
+def texts_saved() -> bool:
+    """El usuario ya eligió idioma (LANGUAGE en settings.env)."""
+    import settings
+
+    return bool(settings.read().get("LANGUAGE"))
 
 
 def health(port: int, timeout: float = 3) -> dict | None:
@@ -155,7 +164,7 @@ class Server:
             if not self.thread.is_alive():
                 break
             time.sleep(0.1)
-        raise SystemExit(f"El servidor no arranco en el puerto {self.port}. Revisa {paths.LOGS}.")
+        raise SystemExit(t("start.server", port=self.port, logs=paths.LOGS))
 
     def stop(self) -> None:
         self.server.should_exit = True
@@ -176,6 +185,9 @@ class App:
         self.quitting = False
         self.asking = False
         self.hidden_notice_shown = False
+        self.setup_window = None
+        # El aviso del firewall espera a que se cierre la bienvenida (no se enciman dos ventanas).
+        self.setup_done = threading.Event()
 
     # --- ventana -------------------------------------------------------------------------
     @property
@@ -188,11 +200,7 @@ class App:
         self.window.hide()
         if not self.hidden_notice_shown and self.icon:
             self.hidden_notice_shown = True
-            self.icon.notify(
-                "XBorder sigue abierto en el icono junto al reloj para los demas equipos. "
-                "Para cerrarlo por completo: clic derecho en el icono > Salir.",
-                TITLE,
-            )
+            self.icon.notify(t("notice.hidden"), TITLE)
         return False
 
     def show(self, *_):
@@ -206,15 +214,20 @@ class App:
 
         from icon import make_image
 
+        def text(key):  # se lee cada vez que se abre el menú: sigue el idioma elegido
+            return lambda _item: t(key)
+
         menu = pystray.Menu(
-            pystray.MenuItem("Abrir XBorder", self.show, default=True),
-            pystray.MenuItem("Conectar otro equipo...", self.show_lan),
-            pystray.MenuItem("Copiar direccion para otros equipos", self.copy_lan),
+            pystray.MenuItem(text("tray.open"), self.show, default=True),
+            pystray.MenuItem(text("tray.lan"), self.show_lan),
+            pystray.MenuItem(text("tray.copy"), self.copy_lan),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Llave de AWS...", self.show_aws),
-            pystray.MenuItem("Abrir carpeta de datos", lambda *_: __import__("winutil").open_folder(paths.ROOT)),
+            pystray.MenuItem(text("tray.aws"), self.show_aws),
+            pystray.MenuItem(text("tray.folder"), lambda *_: __import__("winutil").open_folder(paths.ROOT)),
+            pystray.MenuItem(text("tray.shortcuts"), lambda *_: self.open_setup("shortcuts")),
+            pystray.MenuItem(text("tray.language"), lambda *_: self.open_setup("language")),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Salir", self.ask_quit),
+            pystray.MenuItem(text("tray.quit"), self.ask_quit),
         )
         self.icon = pystray.Icon("xborder", make_image(64), TITLE, menu)
         self.icon.run_detached()
@@ -231,7 +244,7 @@ class App:
         text = found["ip"] or found["name"] or self.local_url
         winutil.copy_to_clipboard(text)
         if self.icon:
-            self.icon.notify(f"Copiado: {text}", TITLE)
+            self.icon.notify(t("notice.copied", text=text), TITLE)
 
     def show_lan(self, *_):
         import webview
@@ -240,7 +253,7 @@ class App:
 
         found = self.lan_urls()
         webview.create_window(
-            "Conectar otro equipo", html=lan_page(found), width=460, height=600, resizable=False,
+            t("lan.window"), html=lan_page(found), width=460, height=600, resizable=False,
             background_color="#FFFFFF",
         )
 
@@ -250,9 +263,54 @@ class App:
         from pages import AwsApi, aws_page
 
         webview.create_window(
-            "Llave de AWS", html=aws_page(), js_api=AwsApi(), width=520, height=420, resizable=False,
+            t("aws.window"), html=aws_page(), js_api=AwsApi(), width=520, height=420, resizable=False,
             background_color="#FFFFFF",
         )
+
+    def open_setup(self, mode: str):
+        """Bienvenida ("welcome": idioma y accesos), o desde el ícono: "language" / "shortcuts"."""
+        import webview
+
+        from pages import SetupApi, language_page, shortcuts_page
+
+        if self.setup_window is not None:
+            try:
+                self.setup_window.show()
+                self.setup_window.restore()
+                return
+            except Exception:  # noqa: BLE001 - ya estaba cerrada
+                self.setup_window = None
+        ask_language = mode == "language" or (mode == "welcome" and not texts_saved())
+        api = SetupApi(mode, on_language=self.language_changed)
+        window = webview.create_window(
+            "Idioma / Language" if ask_language else t("setup.window"),
+            html=language_page() if ask_language else shortcuts_page(),
+            js_api=api, width=500, height=440, resizable=False, background_color="#FFFFFF",
+            on_top=mode == "welcome",
+        )
+        api.attach(window)
+        self.setup_window = window
+        window.events.closed += lambda: self.setup_closed(mode)
+
+    def setup_closed(self, mode: str):
+        import settings
+
+        self.setup_window = None
+        if mode == "welcome":
+            settings.update(SHORTCUTS_ASKED="1")
+            self.show()
+            self.setup_done.set()
+
+    def language_changed(self, lang: str):
+        """La aplicación web toma el idioma de ?lng= (y lo recuerda); el menú del ícono, al abrirse."""
+        print(f"[desktop] idioma: {lang}")
+        if self.window:
+            self.window.load_url(f"{self.local_url}/?lng={lang}")
+        if self.icon:
+            try:
+                self.icon.update_menu()
+            except Exception:  # noqa: BLE001
+                pass
 
     def ask_quit(self, *_):
         """Menú "Salir": el ícono (pystray) no debe quedar bloqueado esperando la respuesta."""
@@ -265,7 +323,7 @@ class App:
         try:
             print("[desktop] salir: pregunta")
             answer = message_box(
-                "Si sales, los demas equipos de la red dejan de tener acceso a XBorder.\n\nSalir?",
+                t("quit.question"),
                 MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND,
             )
             print(f"[desktop] salir: respuesta {'si' if answer == IDYES else 'no'}")
@@ -324,6 +382,13 @@ class App:
         import backup
         import updater
 
+        try:
+            import settings
+            import shortcuts
+
+            shortcuts.refresh_if_moved(settings.read())
+        except Exception as exc:  # noqa: BLE001
+            print(f"[shortcuts] {type(exc).__name__}: {exc}")
         last_slow = 0.0
         while not self.quitting:
             time.sleep(1)
@@ -368,7 +433,7 @@ class App:
         self.show()
         self.window.load_html(
             "<body style='font-family:sans-serif;text-align:center;padding-top:20vh'>"
-            f"<h2>Actualizando XBorder a la version {version}</h2><p>Esto tarda menos de un minuto.</p></body>"
+            f"<h2>{t('update.title', version=version)}</h2><p>{t('update.body')}</p></body>"
         )
         self.server.stop()
         release_database()  # que la versión nueva (o el regreso) tenga la base libre
@@ -438,19 +503,13 @@ class App:
 
         if os.name != "nt" or values.get("FIREWALL_ASKED") == str(self.port):
             return
+        self.setup_done.wait()
+        if self.quitting:
+            return
         if not winutil.firewall_rule_exists(self.port):
-            answer = message_box(
-                "Para que otros equipos de la misma red (Wi-Fi) puedan abrir XBorder, Windows debe "
-                f"permitir el puerto {self.port} en redes privadas.\n\nA continuacion Windows pedira "
-                "permiso de administrador. Continuar?",
-                MB_YESNO | MB_ICONINFO,
-            )
+            answer = message_box(t("firewall.question", port=self.port), MB_YESNO | MB_ICONINFO | MB_SETFOREGROUND)
             if answer == IDYES and not winutil.request_firewall_rule(self.port):
-                message_box(
-                    "No se agrego el permiso. Este equipo puede usar XBorder, pero los demas no podran "
-                    "conectarse hasta permitirlo (vuelve a abrir XBorder para intentarlo).",
-                    MB_OK | MB_ICONWARNING,
-                )
+                message_box(t("firewall.failed"), MB_OK | MB_ICONWARNING)
                 return
         settings.update(FIREWALL_ASKED=str(self.port))
 
@@ -460,11 +519,20 @@ class App:
         # Descargas desde la app (p. ej. Excel del historial): pywebview las bloquea por defecto.
         webview.settings["ALLOW_DOWNLOADS"] = True
 
+        # Primera vez (también la primera tras actualizar desde una versión sin esto): idioma y
+        # accesos directos antes de mostrar la aplicación.
+        welcome = os.name == "nt" and not values.get("SHORTCUTS_ASKED")
+        start_url = self.local_url + (f"/?lng={texts.language()}" if values.get("LANGUAGE") and welcome else "")
         self.window = webview.create_window(
-            "XBorder", self.local_url, width=1366, height=860, min_size=(1000, 650), text_select=True
+            "XBorder", start_url, width=1366, height=860, min_size=(1000, 650), text_select=True,
+            hidden=welcome,
         )
         self.window.events.closing += self.on_closing
         self.build_tray()
+        if welcome:
+            self.open_setup("welcome")
+        else:
+            self.setup_done.set()
         threading.Thread(target=self.first_run_firewall, args=(values,), daemon=True).start()
         threading.Thread(target=self.background, name="background", daemon=True).start()
         webview.start(private_mode=False, storage_path=str(paths.ROOT / "webview"))
@@ -491,6 +559,7 @@ def main() -> int:
         import updater
 
         values = settings.load_or_create()
+        texts.set_language(values.get("LANGUAGE"))
         port = choose_port(values)
         configure_environment(values, port)
         updater.settle_interrupted()
@@ -500,13 +569,13 @@ def main() -> int:
         init_database()
         server.start()
     except SystemExit as exc:
-        message_box(f"XBorder no pudo iniciar:\n\n{exc}", MB_OK | MB_ICONERROR)
+        message_box(t("start.failed", detail=exc), MB_OK | MB_ICONERROR)
         return 1
     except Exception as exc:  # noqa: BLE001 - se muestra y queda en el log
         import traceback
 
         traceback.print_exc()
-        message_box(f"XBorder no pudo iniciar:\n\n{type(exc).__name__}: {exc}\n\nDetalle en {paths.LOGS}", MB_OK | MB_ICONERROR)
+        message_box(t("start.failed_log", detail=f"{type(exc).__name__}: {exc}", logs=paths.LOGS), MB_OK | MB_ICONERROR)
         return 1
 
     print(f"[desktop] XBorder {os.environ['APP_VERSION']} en http://0.0.0.0:{port} (after_update={args.after_update})")
