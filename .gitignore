@@ -172,6 +172,8 @@ MANIFEST
 #   before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
 *.spec
+# Excepcion: el spec de XBorder Desktop es codigo fuente (lo usa deploy/build-desktop.ps1 y el release).
+!desktop/xborder.spec
 
 # Installer logs
 pip-log.txt
